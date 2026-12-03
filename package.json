@@ -9,7 +9,9 @@
     "build": "astro build",
     "preview": "astro preview",
     "astro": "astro",
-    "check": "astro check"
+    "check": "astro check",
+    "test": "node --test --test-concurrency=1 \"tests/**/*.test.*\"",
+    "test:rapido": "node --test \"tests/unit/*.test.*\" \"tests/build/*.test.*\""
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.2.1",

@@ -16,6 +16,16 @@ esa estética (paleta hormigón cálido + tinta + acento petróleo; tipografías
 Grotesk / Inter / IBM Plex Mono; el "21" sobredimensionado de fondo; marcas de
 registro), no rediseñar. Todo el copy va en **español rioplatense**.
 
+**Hero nuevo en exploración** (2026-12-02): a los arquitectos no les gusta el
+"21" grande como protagonista y piden que el hero se lo dé a los proyectos.
+`design/heroes/` tiene cinco maquetas con fotos y datos reales (Celosía, Del
+trazo a la obra, Índice, Mesa de trabajo, Umbral) y una página índice con el
+análisis de referentes. Se ven con `node design/heroes/servir.mjs` →
+`http://localhost:4400/design/heroes/` (o la config `maquetas-hero` de
+`.claude/launch.json`); con doble click no andan, porque WebGL no acepta fotos
+leídas desde `file://`. Todavía no hay una elegida: el hero publicado sigue
+siendo el del "21" que se describe más abajo.
+
 ## Stack
 
 - **Astro** (estático) + **TypeScript**, sin frameworks de UI, JS mínimo.
@@ -61,7 +71,8 @@ registro), no rediseñar. Todo el copy va en **español rioplatense**.
   ver "Fotos — formato, peso y entrega", que explica por qué AVIF y no WebP, y
   qué hay que respetar al agregar una foto o un `<Picture>` nuevo.
 - Comandos: `npm install`, `npm run dev` (→ `http://localhost:4321`), `npm run build`
-  (→ `dist/`), `npm run preview`, `npm run check` (astro check).
+  (→ `dist/`), `npm run preview`, `npm run check` (astro check), `npm test` y
+  `npm run test:rapido` — ver "Pruebas".
 
 ## Deploy
 
@@ -380,6 +391,9 @@ leería como "ya visto" y nunca dibujaría en la primera carga).
   (`html.pl-lock`) y cierra con `is-done`. Robustez: si la pestaña carga oculta espera a
   ser visible (rAF/animaciones están pausadas en background); `<noscript>` lo oculta sin
   JS; con `prefers-reduced-motion` no se muestra; se saltea con cualquier interacción.
+  Si la pestaña estuvo oculta **más de 8 s**, el salvavidas del boot ya ocultó el
+  overlay: al hacerse visible el módulo no dibuja el plano invisible, cierra directo y
+  avisa `e21:hero-ready` en el acto (antes demoraba ~3 s el wireframe sin nada que ver).
 - **Duración ~2,9 s** hasta ver el hero: 1,95 s de trazado (`--pl-load`, que el script
   calcula y mide la barra de carga) + `HOLD` 0,15 + `TRANS` 0,8 de barrida. Estaba en
   **6,07 s** y se recalibró a la mitad bajando todo en proporción (2026-11-05), para que
@@ -963,7 +977,13 @@ dibujo se edita el modelo, no un SVG.
   salvavidas para los entornos donde el `change` no llega.
 - **Fallback:** el markup base es una lista semántica accesible (links navegables por
   teclado). Sin JS o con `prefers-reduced-motion` → grilla estática accesible; el 3D es
-  sólo capa de presentación. `rAF` activo sólo con la sección visible
+  sólo capa de presentación. **Sin JS se ocultan la barra de filtros y los
+  contadores** (`<noscript>` al pie del componente): los maneja el script y sin
+  él eran botones que no hacían nada.
+- **`clearCylinderStyles()` borra también `transition` y `transform-origin`**, los
+  estilos inline del FLIP/bloom. Si un resize saca al cilindro a mitad de la
+  animación, `finishFlip` no llega a limpiarlos, y el hover de la card en grilla
+  heredaba 640 ms de duración y hasta 200 ms de retardo. `rAF` activo sólo con la sección visible
   (`IntersectionObserver`); sólo se tocan `transform`/`opacity`.
 
 ### Cómo operamos / Equipo / Contacto
@@ -1100,7 +1120,14 @@ dibujo se edita el modelo, no un SVG.
     página**: se manda por `fetch` y la respuesta se escribe en la misma
     lámina, que se reemplaza por "Listo, <nombre>. Te respondemos a <mail>…".
     Si falla, el aviso da el mail y el botón vuelve a habilitarse con los
-    campos intactos.
+    campos intactos. **El envío tiene un tope de 12 s** (`ESPERA_MAX_MS`,
+    con `AbortController`): un servicio que no contesta dejaba "Enviando…" y
+    el botón deshabilitado para siempre; pasado el tope cae en el mismo aviso
+    de error.
+  - **El nombre lleva `pattern`** (`.*\S.*`, escrito como
+    `{String.raw`…`}` porque Astro se come la barra invertida de un atributo
+    literal): con `required` solo, un nombre de puros espacios pasaba la
+    validación y llegaba una consulta sin nombre.
   - **Contra el spam, un campo trampa** (`_gotcha`, fuera de pantalla, sin
     tabulación ni lectura), **no un CAPTCHA**: resolver un cuadriculado de
     semáforos para mandar cuatro campos es exactamente lo que un sitio premium
@@ -1277,6 +1304,11 @@ Orden de la página: **título · (portada | descripción) · ficha técnica · 
   (de la última vuelve a la primera), flechas del teclado, Escape, click en el
   velo, foco atrapado mientras está abierto y precarga de las dos vecinas.
   La miniatura de la foto abierta queda marcada y se trae a la vista.
+  **Lo que se pide durante la animación miniatura ⇄ visor no se pierde**: no
+  se puede arrancar una view transition encima de otra, así que el último
+  pedido (Escape apenas abierto, click en otra miniatura apenas cerrado) queda
+  en cola (`pendiente`) y corre apenas termina la que está en curso. Antes se
+  descartaba en silencio y había que repetir la tecla o el click.
 - **Sin JS sigue sirviendo**: cada miniatura es un `<a>` a la foto grande (la
   versión de 1800px que genera `getImage` en build), que es también la que
   levanta el visor. El `<img>` del visor arranca sin `src` → no se descarga
@@ -1567,7 +1599,10 @@ como siempre y no se pierde nada.
 
 - **JS global** (`BaseLayout.astro`): menú móvil, sombra del header al scrollear
   (`.scrolled` / `.past-hero`), reveal-on-scroll (`IntersectionObserver`), y la capa
-  inmersiva. **Al recargar se vuelve al hero:** `history.scrollRestoration='manual'` +
+  inmersiva. ⚠ `.reveal` arranca en **opacidad 0** y sólo el script le pone `.in`:
+  por eso `BaseLayout` lleva en el `<head>` un `<noscript><style>` que lo deja
+  visible. Sin eso, navegando sin JS la home entera —títulos, textos, el
+  formulario de Contacto— quedaba invisible. **Al recargar se vuelve al hero:** `history.scrollRestoration='manual'` +
   `scrollTo(0,0)` si no hay ancla (respeta `/#seccion`). **"Atrás" es la excepción**:
   ahí se vuelve a donde uno estaba (ver "Transiciones entre páginas").
 - **SEO/accesibilidad:** `BaseHead` (meta únicos, canonical, OG/Twitter, JSON-LD),
@@ -1820,6 +1855,39 @@ la barra debe mostrar sólo los tres estados. Revisar Tab/Escape y el acordeón 
 390px; el tap en "Proyectos" no debe cerrar la hamburguesa ni navegar.
 Abrir una card y volver con Atrás debe conservar el fundido completo y aterrizar
 en la card correcta, sin telón entre páginas.
+
+## Pruebas
+
+Sin dependencias nuevas: corren con el runner de Node (`node --test`; los `.ts`
+piden Node ≥ 22.18) y, las de navegador, con el **Chrome instalado**, al que se le
+habla por CDP (`tests/e2e/cdp.mjs`, un cliente de ~150 líneas; `CHROME=/ruta`
+para otro ejecutable). Nada de Playwright ni Puppeteer.
+
+- `npm run test:rapido` — sin servidor: `tests/unit/` (orden editorial y vecinos
+  de `lib/proyectos.ts`) y `tests/build/` (todo lo que referencian las páginas de
+  `dist/` existe, las anclas apuntan a ids reales, los links a fichas llevan la
+  barra final, `target=_blank` lleva `noopener`). Necesita un `npm run build`
+  local (con `base` = `/`).
+- `npm test` — todo, incluido `tests/e2e/`, que pide `npm run build && npm run
+  preview` en otra terminal (o `E21_URL`); sin servidor esas pruebas se saltean
+  y lo dicen. Cubren: humo de las 11 páginas en escritorio, celular y con menos
+  movimiento (cero errores de JS y cero pedidos fallidos); el sitio sin JS (nada
+  invisible, formulario usable); y las regresiones de la auditoría del
+  2026-12-03 (cola de la galería, tope y validación del formulario —con el
+  servicio simulado e interceptado—, estilos del FLIP, preloader en segundo plano).
+- Las transiciones entre páginas **no** tienen prueba automática: Chromium
+  headless a veces descarta una (en la consola aparece `InvalidStateError:
+  Transition was aborted… ViewTransition opt-in disabled`, que emite el navegador
+  y no el código del sitio) y daría falsos rojos. Se revisan a mano, ver
+  "Verificar menú y navegación".
+
+**Dependencias**: `npm audit` deja 5 avisos, todos de herramientas de build y
+del servidor de desarrollo —nada de eso llega al visitante, que recibe HTML,
+CSS y JS estáticos—, y los cinco piden saltos de versión mayor (Astro 7,
+sharp 0.35). El aviso crítico de Astro es de `define:vars` con valores que
+traen `</script>`: el único `define:vars` del sitio (`Transiciones.astro`) pasa
+el `base` de la config, una constante. Conviene migrar cuando se pueda probar
+el build entero con calma.
 
 ## Pendientes antes de publicar
 

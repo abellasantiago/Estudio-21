@@ -177,6 +177,9 @@ const pad = (n: number) => String(n).padStart(2, '0');
       <p class="ph-hint" aria-hidden="true">Scrolleá para recorrer la obra</p>
     </div>
   </div>
+  {/* Sin JS los filtros y los contadores no hacen nada (los maneja el script):
+      se ocultan y queda la lista completa, que es lo que sirve. */}
+  <noscript><style is:inline>#proyectos .ph-bar,#proyectos .ph-desliza{display:none}</style></noscript>
 </section>
 
 <script>
@@ -516,6 +519,12 @@ const pad = (n: number) => String(n).padStart(2, '0');
         c.el.style.filter = '';
         c.el.style.top = '';
         c.el.style.pointerEvents = '';
+        // los del FLIP/bloom: si la vista cambia a mitad de la animación (un
+        // resize que ya no deja lugar al cilindro), finishFlip no llega a
+        // limpiarlos y el hover de la card en grilla heredaba 640 ms de
+        // duración y hasta 200 ms de retardo
+        c.el.style.transition = '';
+        c.el.style.transformOrigin = '';
         c.el.classList.remove('is-active', 'is-front');
       });
     }

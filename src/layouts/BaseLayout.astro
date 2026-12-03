@@ -91,6 +91,11 @@ const speculationRules = JSON.stringify({
       <link rel="preload" as="font" type="font/woff2" href={f.url} crossorigin="anonymous" />
     ))}
     <style is:inline set:html={fontFaceCss} />
+    {/* Sin JS no hay IntersectionObserver que le ponga `.in` a los `.reveal`
+        (global.css los arranca en opacidad 0): sin esto, la home entera —el
+        formulario de Contacto incluido— quedaba invisible para quien navega
+        sin JavaScript. */}
+    <noscript><style is:inline>.reveal{opacity:1!important;transform:none!important}</style></noscript>
     <BaseHead title={title} description={description} image={image} jsonLd={jsonLd} />
     {immersive && <script is:inline set:html={immersiveBoot} />}
     <Transiciones />

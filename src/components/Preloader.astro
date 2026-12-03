@@ -320,6 +320,15 @@ import '../styles/preloader.css';
       const run = () => {
         if (started || done) return;
         started = true;
+        // La pestaña cargó en segundo plano y pasaron más de 8 s: el salvavidas
+        // del boot ya ocultó el overlay y soltó el scroll. Dibujar el plano a
+        // esta altura sería animar algo invisible y demorar ~3 s el aviso de
+        // "hero a la vista" (el wireframe aparecía tarde, sin nada en el medio):
+        // se cierra directo.
+        if (pre.style.display === 'none') {
+          finish();
+          return;
+        }
         pre.classList.add('is-drawing');
 
         // indicador de carga: la barra se llena en `drawEnd` (mismo tiempo que

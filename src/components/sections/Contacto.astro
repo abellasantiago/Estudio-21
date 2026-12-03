@@ -59,7 +59,18 @@ const endpoint = site.formEndpoint;
           <div class="cf-campos">
             <p class="cf-campo">
               <label for="cf-nombre">Nombre</label>
-              <input id="cf-nombre" name="nombre" type="text" autocomplete="name" required />
+              {/* `pattern`: con `required` solo, un nombre de puros espacios
+                  pasaba la validación y llegaba una consulta sin nombre. Pide
+                  al menos un carácter que no sea espacio (anda sin JS). */}
+              <input
+                id="cf-nombre"
+                name="nombre"
+                type="text"
+                autocomplete="name"
+                required
+                pattern={String.raw`.*\S.*`}
+                title="Escribí tu nombre"
+              />
             </p>
             <p class="cf-campo">
               <label for="cf-mail">Email</label>
@@ -178,14 +189,22 @@ const endpoint = site.formEndpoint;
       decir(`Te abrimos el correo con la consulta escrita. Si no se abrió, escribinos a ${correo}.`);
     };
 
+    // Tope de espera del envío. Sin esto, un servicio que no contesta (caído,
+    // una red que se cuelga) dejaba "Enviando…" y el botón deshabilitado para
+    // siempre: el visitante no tenía cómo reintentar ni a quién escribir.
+    const ESPERA_MAX_MS = 12000;
+
     const enviar = async () => {
       if (boton) boton.disabled = true;
       decir('Enviando…');
+      const corte = new AbortController();
+      const tope = window.setTimeout(() => corte.abort(), ESPERA_MAX_MS);
       try {
         const r = await fetch(endpoint, {
           method: 'POST',
           body: new FormData(form),
           headers: { Accept: 'application/json' },
+          signal: corte.signal,
         });
         if (!r.ok) throw new Error(String(r.status));
         const nombre = campo('nombre').split(' ')[0];
@@ -194,6 +213,8 @@ const endpoint = site.formEndpoint;
       } catch {
         if (boton) boton.disabled = false;
         decir(`No pudimos enviarlo. Escribinos a ${correo} o por WhatsApp.`, true);
+      } finally {
+        clearTimeout(tope);
       }
     };
 

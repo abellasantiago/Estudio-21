@@ -38,6 +38,8 @@ Otros comandos:
 npm run build      # genera el sitio estático en dist/
 npm run preview    # sirve dist/ para revisar el build final
 npm run check      # chequeo de tipos y del proyecto (astro check)
+npm run test:rapido  # pruebas sin servidor (lógica + enlaces de dist/, tras el build)
+npm test           # todas, incluidas las de navegador (con npm run preview corriendo)
 ```
 
 ---
