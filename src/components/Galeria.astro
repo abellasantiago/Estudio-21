@@ -413,6 +413,27 @@ const pad = (n: number) => String(n).padStart(2, '0');
     lbox.querySelector('[data-gal-prev]')?.addEventListener('click', () => show(cur - 1));
     lbox.querySelector('[data-gal-next]')?.addEventListener('click', () => show(cur + 1));
 
+    // ---- visor: deslizar con el dedo ----------------------------------------
+    // En un teléfono el gesto esperable para pasar de foto es deslizar; hasta
+    // acá la única forma eran los dos botones del cajetín. Sólo touch (con
+    // mouse están las flechas y el teclado), sólo si el gesto es claramente
+    // horizontal (si no, es un intento de scroll o de zoom) y con un umbral de
+    // 50px para no confundirlo con un toque. Deslizar hacia la izquierda trae
+    // la SIGUIENTE, como en cualquier visor de fotos.
+    let toque: { x: number; y: number } | null = null;
+    visor?.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'touch') toque = { x: e.clientX, y: e.clientY };
+    });
+    visor?.addEventListener('pointercancel', () => (toque = null));
+    visor?.addEventListener('pointerup', (e) => {
+      if (!toque || e.pointerType !== 'touch') return;
+      const dx = e.clientX - toque.x;
+      const dy = e.clientY - toque.y;
+      toque = null;
+      if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+      show(dx < 0 ? cur + 1 : cur - 1);
+    });
+
     document.addEventListener('keydown', (e) => {
       if (lbox!.hidden) {
         // el visor todavía no apareció (se está decodificando la foto antes de

@@ -28,7 +28,9 @@
   gap: 1.4rem;
   text-align: center;
   position: relative;
-  padding: clamp(4rem, 10vh, 8rem) var(--gutter);
+  /* el piso de 2rem (y no 4) sólo actúa por debajo de 640px de alto de
+     ventana —un celular acostado—, donde el lockup no entraba; ver .ht-num-layer */
+  padding: clamp(2rem, 10vh, 8rem) var(--gutter);
   /* perspectiva para el giro 3D del título (inofensiva en fallback) */
   perspective: 1200px;
   perspective-origin: 50% 50%;
@@ -146,7 +148,9 @@
   display: block;
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: clamp(1.55rem, 5vw, 3.3rem);
+  /* mismo tope por alto que el "21" (ver .ht-num-layer), para que la palabra
+     conserve la proporción con los dígitos */
+  font-size: clamp(1.55rem, min(5vw, 9vh), 3.3rem);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   line-height: 1;
@@ -171,7 +175,13 @@
   display: block;
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: clamp(7.7rem, 28.5vw, 22rem);
+  /* El tamaño sale del ANCHO, pero se topa también por el ALTO: en un celular
+     acostado (844×390) los 28,5vw daban 240px y el "21" terminaba 25px por
+     debajo del borde de la pantalla — la primera imagen del sitio, cortada.
+     El 55vh sólo manda en pantallas bajas y apaisadas: desde ~640px de alto
+     (un portátil de 1366×768 con la barra del navegador) ya vale más que el
+     tope de 22rem, así que en escritorio no cambia nada. */
+  font-size: clamp(7.7rem, min(28.5vw, 55vh), 22rem);
   line-height: 0.82;
   /* dígitos casi tocándose, como el objeto de la referencia */
   letter-spacing: -0.045em;

@@ -21,6 +21,11 @@ import { site, whatsappHref } from '../../data/site';
 const INTERESES = ['Invertir', 'Un proyecto', 'Otra consulta'] as const;
 
 const endpoint = site.formEndpoint;
+// El mail son 33 caracteres sin espacios. Donde la columna no le alcanza
+// (entre 900 y ~1150px, con el formulario al lado) el overflow-wrap lo partía
+// en cualquier letra y dejaba una "m" sola en el segundo renglón. Con un punto
+// de corte después de la arroba, si parte, parte donde se lee bien.
+const [mailUsuario, mailDominio] = site.email.split('@');
 ---
 
 <section class="contact" id="contacto">
@@ -116,7 +121,7 @@ const endpoint = site.formEndpoint;
         <div class="contact-rows">
           <a class="crow" href={`mailto:${site.email}`}>
             <span class="ck">Escribinos</span>
-            <span class="cv">{site.email}</span>
+            <span class="cv">{mailUsuario}@<wbr />{mailDominio}</span>
             <span class="arrow">→</span>
           </a>
           {whatsappHref && (

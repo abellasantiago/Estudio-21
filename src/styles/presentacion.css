@@ -53,7 +53,12 @@
   margin-top: clamp(3rem, 6vw, 4.75rem);
   border-top: 1px solid var(--ink);
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  /* `minmax(min-content, 1fr)` y no `1fr` a secas: una etiqueta de una sola
+     palabra ("PROFESIONALES") no puede partirse, y con tres columnas iguales en
+     un teléfono de 320px se salía de su celda y ensanchaba el documento 13px.
+     Así cada columna mide por lo menos su palabra más larga y el resto se
+     reparte igual que antes: en cualquier ancho mayor no cambia nada. */
+  grid-template-columns: repeat(3, minmax(min-content, 1fr));
 }
 /* column-reverse: en el marcado va <dt> (etiqueta) y después <dd> (cifra), así
    el lector de pantalla lee "Años de trayectoria: +10"; en pantalla manda la
@@ -73,8 +78,10 @@
 .pres-cifra:first-child {
   padding-left: 0;
 }
+/* simétrico al first-child: la banda cierra al ras del borde derecho */
 .pres-cifra:last-child {
   border-right: 0;
+  padding-right: 0;
 }
 .pres-cifras dd {
   font-family: var(--font-display);
@@ -165,5 +172,17 @@ html:not(.js) .pres-visual {
   .pres-cifras dt {
     font-size: var(--mono-fino);
     letter-spacing: 0.07em;
+  }
+}
+/* En 320px las tres etiquetas juntas ("TRAYECTORIA", "EJECUTADOS",
+   "PROFESIONALES": palabras que no se parten) piden más que los 280px de
+   contenido. Se cierra el tracking y el aire entre celdas lo justo para que
+   entren; el cuerpo de letra no baja del escalón fino. */
+@media (max-width: 400px) {
+  .pres-cifra {
+    padding-inline: 0.45rem;
+  }
+  .pres-cifras dt {
+    letter-spacing: 0.04em;
   }
 }

@@ -224,3 +224,32 @@ test('preloader: pestaña abierta en segundo plano → hero listo al traerla al 
     await pag.cerrarChrome();
   }
 });
+
+// ---------------------------------------------------------------------------
+// Ancho del documento en pantallas TÁCTILES (auditoría de diseño, 2026-12-03).
+// El submenú de Proyectos sólo se volteaba hacia la izquierda con mouse; en una
+// tablet quedaba posicionado fuera de pantalla, y aunque estuviera oculto un
+// navegador táctil ensanchaba el viewport para incluirlo: en 768, 844 y 1024
+// toda página medía ~140px de más (y el botón de WhatsApp quedaba afuera). En
+// 320 la banda de cifras se pasaba 13px. Con mouse no se ve: por eso esta
+// prueba emula touch + `mobile: true`.
+// ---------------------------------------------------------------------------
+test('touch: ninguna página es más ancha que la pantalla', { skip: saltear, timeout: 120000 }, async () => {
+  const problemas = [];
+  for (const [ancho, alto] of [[320, 568], [768, 1024], [844, 390], [1024, 768]]) {
+    const pag = await lanzarChrome({ ancho, alto });
+    try {
+      await pag.enviar('Emulation.setDeviceMetricsOverride', { width: ancho, height: alto, deviceScaleFactor: 1, mobile: true });
+      await pag.enviar('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+      await pag.enviar('Page.addScriptToEvaluateOnNewDocument', { source: `try { sessionStorage.setItem('e21-preloaded', '1'); } catch (e) {}` });
+      for (const ruta of ['/', '/proyectos/villa-platero/']) {
+        await pag.ir(BASE + ruta, { esperaMs: 1200 });
+        const sw = await pag.evaluar('document.documentElement.scrollWidth');
+        if (sw > ancho) problemas.push(`${ancho}×${alto} ${ruta}: el documento mide ${sw}px`);
+      }
+    } finally {
+      await pag.cerrarChrome();
+    }
+  }
+  assert.deepEqual(problemas, []);
+});

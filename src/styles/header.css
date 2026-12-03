@@ -292,13 +292,19 @@ body.menu-open .burger span:nth-child(3){top:21px;transform:rotate(-45deg)}
   .nav-links{
     position:fixed;inset:58px 0 auto 0;flex-direction:column;align-items:flex-start;
     gap:0;background:var(--paper);border-bottom:1px solid var(--line);padding:1rem var(--gutter) 1.6rem;
-    transform:translateY(-120%);transition:transform .4s cubic-bezier(.2,.7,.3,1);z-index:55;
+    transform:translateY(-120%);transition:transform .4s cubic-bezier(.2,.7,.3,1),visibility 0s .4s;z-index:55;
+    /* cerrado, el menú está corrido fuera de pantalla pero sus links seguían
+       en el orden de tabulación y en el árbol de accesibilidad: con el teclado
+       (o con 200% de zoom en un escritorio, que también cae acá) el foco se
+       iba a links invisibles. `visibility` los saca de los dos, y el retardo
+       de .4s deja terminar la animación de cierre antes de ocultarlos. */
+    visibility:hidden;
     /* con el acordeón de proyectos abierto la lista puede pasar el alto de la
        pantalla: que scrollee sola en vez de dejar links fuera de alcance */
     max-height:calc(100vh - 58px);max-height:calc(100dvh - 58px);
     overflow-y:auto;overscroll-behavior:contain;
   }
-  body.menu-open .nav-links{transform:translateY(0)}
+  body.menu-open .nav-links{transform:translateY(0);visibility:visible;transition:transform .4s cubic-bezier(.2,.7,.3,1)}
   .nav-links a{padding:.85rem 0;font-size:.95rem;width:100%;border-bottom:1px solid var(--line-soft)}
   .nav-links a::after{display:none}
   .burger{display:block}
@@ -311,12 +317,18 @@ body.menu-open .burger span:nth-child(3){top:21px;transform:rotate(-45deg)}
   .nav-item.is-open .nav-trigger .nav-caret{transform:rotate(180deg)}
   .nav-menu,
   .nav-flyout{
-    display:none;position:static;opacity:1;visibility:visible;transform:none;transition:none;
+    display:none;position:static;opacity:1;visibility:inherit;transform:none;transition:none;
     min-width:0;width:100%;margin:0;padding:0;
     background:none;backdrop-filter:none;-webkit-backdrop-filter:none;
     border:0;box-shadow:none;
   }
   .nav-item.is-open > .nav-menu{display:block}
+  /* `inherit` y no `visible`: con el menú cerrado (visibility:hidden en
+     .nav-links) un acordeón que quedó abierto no puede volver a mostrar sus
+     links. Lleva .nav-links delante para ganarle a las reglas de escritorio
+     que abren los paneles. */
+  .nav-links .nav-item.is-open > .nav-menu,
+  .nav-links .nav-item.is-open .nav-sub.is-open > .nav-flyout{visibility:inherit}
   .nav-sub.is-open > .nav-flyout{display:block}
   .nav-menu::before,.nav-flyout::after{display:none}
   .nav-menu-list{padding-left:.9rem}

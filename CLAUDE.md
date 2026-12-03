@@ -307,10 +307,22 @@ mismo orden editorial que la sección de proyectos. Detalles a respetar:
   entre el estado y su lista; sólo reciben el mouse mientras el menú está abierto.
 - Sale **hacia la izquierda** cuando no entra a la derecha (`.flyout-left`, lo mide el
   script al abrir y en cada resize). Como el navbar está alineado a la derecha, en la
-  práctica casi siempre cae de ese lado.
+  práctica casi siempre cae de ese lado. ⚠ **La medición se saltea sólo en el
+  acordeón (≤760px), NO en el modo tap.** Una tablet (`hover:none`, ≥761px) tiene el
+  mismo navbar horizontal y el mismo submenú flotante que un escritorio; hasta el
+  2026-12-03 `placeFlyout()` volvía antes en todo dispositivo sin hover, y en un iPad
+  el submenú se abría a la derecha **fuera de la pantalla** — y, aun cerrado, su caja
+  oculta ensanchaba el documento ~140px, así que en touch toda página del sitio se
+  podía arrastrar de costado.
 - En **mobile** (≤760px) no hay hover: el desplegable pasa a **acordeón** dentro del
   menú hamburguesa (los paneles entran en el flujo, indentados) y `.nav-links` scrollea
   solo (`max-height` + `overflow-y`) por si la lista abierta pasa el alto de pantalla.
+  **Cerrado, el panel va con `visibility:hidden`** (con un retardo igual a la animación
+  de cierre): corrido fuera de pantalla sus links seguían en el orden de tabulación y
+  en el árbol de accesibilidad, y con teclado —o con 200% de zoom en un escritorio,
+  que también cae en ≤760px— el foco se iba a links invisibles. **Escape lo cierra** y
+  devuelve el foco a la hamburguesa (escuchado en captura, para que si el acordeón
+  de Proyectos está abierto ese Escape cierre sólo el acordeón).
 - Cada proyecto del submenú muestra su **vista previa** del lado de afuera: portada
   chica + chip de estado + barrio, que se funde de un proyecto a otro (`.nav-prev`).
   Sólo con mouse y navbar horizontal. Tres cosas que parecen detalle y no lo son:
@@ -697,7 +709,11 @@ dos secciones se pisen — **identidad acá, modelo allá**.
   pantalla mande la cifra. **Ojo con `justify-content: flex-end`**: en `column-reverse`
   el eje va de abajo hacia arriba, así que eso apila contra el borde superior — sin
   eso, una etiqueta que parte en dos líneas (pasa en mobile) empuja su cifra hacia
-  abajo y los tres números quedan a distinta altura.
+  abajo y los tres números quedan a distinta altura. Las columnas son
+  **`minmax(min-content, 1fr)`** y la última va sin `padding-right` (simétrica a la
+  primera): "PROFESIONALES" no se puede partir y en 320px se salía de su celda y
+  ensanchaba el documento 13px. En ≤400px el tracking de las etiquetas baja a .04em
+  y el aire entre celdas a .45rem; el cuerpo no baja del escalón fino.
 - **Las cifras cuentan desde cero como un contador mecánico** la primera vez que la
   banda entra en pantalla (`IntersectionObserver` al 50%, script de
   `Presentacion.astro`). Cada dígito es una **rueda**: una tira 0…9 más un 0 final
@@ -1086,6 +1102,15 @@ dibujo se edita el modelo, no un SVG.
   - **El botón va relleno en papel, no en petróleo**: sobre la tinta el
     petróleo da 1,5:1 y desaparece (ver "Botón"). Medido con el auditor: el
     mono de la lámina pasa AA cómodo (chips 8,6:1, la nota 5,3:1).
+  - **Los focos de la lámina van en `--petrol-tint`, no en petróleo
+    brillante** (2026-12-03): la línea del campo enfocado, los renglones del
+    mensaje y el anillo de los chips. El petróleo brillante daba 2,5:1 contra
+    la lámina (WCAG 1.4.11 pide 3:1) y casi la misma luminancia que el filete
+    en reposo, así que enfocar un campo no se notaba; el tinte da 12:1 y la
+    línea del `input` enfocado suma un segundo píxel con `box-shadow` (no
+    borde, para no correr el texto). Lo mismo para el anillo de foco de toda
+    la sección y del pie (`.contact :focus-visible`, en `global.css`): el
+    petróleo de siempre daba 1,9:1 contra la tinta.
   - **La lámina tiene UNA regla vertical y está medida**: en reposo, lo que
     se ve de cada campo es su línea, y las cuatro caen a la misma distancia de
     su etiqueta — 47px el filete de nombre y email, 49 el pie de los chips,
@@ -1154,6 +1179,10 @@ dibujo se edita el modelo, no un SVG.
   lugar no pueden quedar con saludos distintos. Y el número vive en `site.ts`
   en **tres formas** —internacional para el JSON-LD, como se escribe acá para
   mostrarlo, y los dígitos pelados de wa.me—: si cambia, cambian las tres.
+  El mail lleva un **`<wbr>` después de la arroba**: entre 900 y ~1150px, con el
+  formulario al lado, la columna no le alcanza y el `overflow-wrap:anywhere`
+  dejaba una "m" sola en el segundo renglón. Ahora, si parte, parte en
+  "estudiodearquitectos21@ / gmail.com".
 
 ## Página de proyecto (`/proyectos/<slug>`)
 
@@ -1175,7 +1204,10 @@ Orden de la página: **título · (portada | descripción) · ficha técnica · 
   (`--cover-h:auto`, portada centrada en `min(100%, 440px)`) — con una sola
   columna, alto fijo no tiene sentido: una cuadrada se vería tan ancha como una
   vertical, pegada al ancho completo. ⚠ Ese corte es **1100 y no 900** como el
-  resto de la página: ver "El cuerpo de cada proyecto" acá abajo.
+  resto de la página: ver "El cuerpo de cada proyecto" acá abajo. Apilado, **el
+  texto se centra bajo la portada en una columna de 66ch**: iba a ancho completo
+  y en una tablet eran ~110 caracteres por renglón, el doble de lo cómodo. En un
+  teléfono 66ch es más que la pantalla y no cambia nada.
 - **El cuerpo de cada proyecto es un párrafo y después las características en
   viñetas** (2026-11-10). Antes eran dos párrafos de prosa: el primero decía
   dónde está la obra y el segundo enumeraba unidades, amenities, estructura y
@@ -1304,6 +1336,10 @@ Orden de la página: **título · (portada | descripción) · ficha técnica · 
   (de la última vuelve a la primera), flechas del teclado, Escape, click en el
   velo, foco atrapado mientras está abierto y precarga de las dos vecinas.
   La miniatura de la foto abierta queda marcada y se trae a la vista.
+  **En touch se pasa de foto deslizando** sobre la imagen (izquierda =
+  siguiente; umbral de 50px y sólo si el gesto es claramente horizontal). La
+  foto lleva `touch-action: pan-y pinch-zoom`: sin eso el navegador se queda
+  con el gesto y manda `pointercancel` en vez de `pointerup`.
   **Lo que se pide durante la animación miniatura ⇄ visor no se pierde**: no
   se puede arrancar una view transition encima de otra, así que el último
   pedido (Escape apenas abierto, click en otra miniatura apenas cerrado) queda
@@ -1719,9 +1755,25 @@ de ancho (y en alturas de 390 a 1440), en la home y en la ficha de proyecto.
   quieto y de frente igual: el 3D a 60fps de fondo no paga lo que gasta de batería en
   un celular. Ojo: el peine ya no es motivo del corte de 900px —el péndulo no llega
   nunca a ese ángulo—, pero la batería sí.
-- **Las notas mono del fondo vivo (`.lbg-note`) se ocultan en ≤760px.** Van con
-  `white-space: nowrap` y "EST·21 — ARQUITECTURA Y DESARROLLO" mide ~305px: en un
-  teléfono se salía de pantalla por la izquierda.
+- **Las notas mono del fondo vivo (`.lbg-note`) se ocultan en ≤760px y en ≤500px de
+  ALTO.** Van con `white-space: nowrap` y "EST·21 — ARQUITECTURA Y DESARROLLO" mide
+  ~305px: en un teléfono se salía de pantalla por la izquierda, y en un celular
+  acostado caía encima de los dígitos del "21".
+- **El "21" del hero se topa también por el alto** (`min(28.5vw, 55vh)` en
+  `.ht-num-layer`, `min(5vw, 9vh)` en la palabra, y el piso del padding del stage en
+  2rem). Sólo con el ancho, en un celular acostado (844×390) los dígitos terminaban
+  25px por debajo del borde: la primera imagen del sitio, cortada. Desde ~640px de
+  alto el 55vh ya pasa el tope de 22rem, así que en escritorio no cambia nada.
+- **El "21" fantasma grande del fondo (`.lbg-ghost-1`) sube `max(-8vh, -10vw)`, no
+  `-8vh`.** El tamaño sale del ancho y el corrimiento salía del alto: en un teléfono
+  vertical los −8vh lo subían tanto que sólo asomaba el pie de los dígitos bajo el
+  navbar, como dos rectángulos grises sueltos. En pantallas apaisadas sigue en −8vh.
+- **Ningún elemento oculto puede quedar posicionado fuera de pantalla.** Un
+  navegador táctil ensancha el viewport de layout para incluirlo aunque el `body`
+  lleve `overflow-x: hidden` (el escritorio no: por eso no se ve con el mouse). Fue
+  lo que pasó con el submenú de Proyectos en tablets (ver "Home — secciones"). Para
+  verificarlo hay que emular **touch + `mobile: true`** y comparar
+  `documentElement.scrollWidth` con el ancho: en escritorio da bien aunque esté mal.
 - **El panel sticky del helicoidal va en `svh`** (`100vh` primero, de fallback). En
   iPad/Android `100vh` es el viewport GRANDE: el panel quedaba ~90px más alto que lo
   visible y el cilindro se cortaba abajo. **`dvh` no sirve acá** — cambiaría de alto
@@ -1758,7 +1810,8 @@ de ancho (y en alturas de 390 a 1440), en la home y en la ficha de proyecto.
 
 **Sin scroll horizontal en ningún ancho.** `body` lleva `overflow-x: hidden` y los
 fantasmas "21" sangran a propósito; verificado que no se pueda scrollear en x de
-320 a 2560.
+320 a 2560 — y, desde el 2026-12-03, también con emulación táctil en 320, 375, 390,
+768, 844×390 y 1024 (ver arriba por qué el escritorio no alcanza).
 
 ## Notas técnicas / convenciones
 
@@ -1874,7 +1927,10 @@ para otro ejecutable). Nada de Playwright ni Puppeteer.
   movimiento (cero errores de JS y cero pedidos fallidos); el sitio sin JS (nada
   invisible, formulario usable); y las regresiones de la auditoría del
   2026-12-03 (cola de la galería, tope y validación del formulario —con el
-  servicio simulado e interceptado—, estilos del FLIP, preloader en segundo plano).
+  servicio simulado e interceptado—, estilos del FLIP, preloader en segundo plano,
+  y el ancho del documento con emulación TÁCTIL en 320, 768, 844×390 y 1024, que
+  es donde un elemento oculto fuera de pantalla ensancha la página y el
+  escritorio no lo muestra).
 - Las transiciones entre páginas **no** tienen prueba automática: Chromium
   headless a veces descarta una (en la consola aparece `InvalidStateError:
   Transition was aborted… ViewTransition opt-in disabled`, que emite el navegador

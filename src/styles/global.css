@@ -268,6 +268,12 @@ section.alt{background:var(--paper-2)}
 
 /* ---- foco visible (accesibilidad) ---- */
 :focus-visible{outline:2px solid var(--petrol);outline-offset:3px;border-radius:2px}
+/* Sobre la tinta (Contacto y el pie) el anillo petróleo da 1,9:1 contra el
+   fondo y prácticamente no se ve: un usuario de teclado perdía el foco justo
+   en la sección del formulario. WCAG 1.4.11 pide 3:1 para el indicador. El
+   tinte petróleo sigue siendo "el mismo color" del sitio y da 14:1. */
+.contact :focus-visible,
+footer :focus-visible{outline-color:var(--petrol-tint)}
 
 /* ---- enlace de salto para teclado / lectores ---- */
 .skip-link{

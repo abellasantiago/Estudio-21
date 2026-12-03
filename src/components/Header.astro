@@ -197,9 +197,18 @@ const PREV_FOTO_W = 208;
        así que los anchos son reales). */
     const flyouts = Array.from(item.querySelectorAll<HTMLElement>('.nav-flyout'));
     const prevEj = item.querySelector<HTMLElement>('.nav-prev');
+    // ⚠ El que se saltea la medición es el ACORDEÓN (≤760px, los paneles entran
+    // en el flujo), no el modo tap. Una tablet (hover:none) tiene el navbar
+    // horizontal y el submenú flotante igual que un escritorio: salteando la
+    // medición, se abría a la derecha FUERA de la pantalla (en un iPad acostado
+    // la lista de proyectos quedaba casi entera afuera) y, aun cerrado, su caja
+    // oculta ensanchaba el documento ~140px, así que en touch toda página se
+    // podía arrastrar de costado. Sin mouse la vista previa es display:none y
+    // `prevW` da 0, así que la cuenta es sólo la del submenú.
+    const acordeon = () => window.matchMedia('(max-width: 760px)').matches;
     function placeFlyout() {
       item.classList.remove('flyout-left', 'sin-preview');
-      if (tapMode() || !flyouts.length) return;
+      if (acordeon() || !flyouts.length) return;
       const margen = 12;
       const r = menu!.getBoundingClientRect();
       const flyW = Math.max(...flyouts.map((f) => f.offsetWidth));

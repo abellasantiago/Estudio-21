@@ -142,7 +142,12 @@ html.vt-sin-portada .proj-cover{view-transition-name:none}
      portada cuadrada se vería igual de ANCHA que una vertical, pegada al
      ancho completo, en vez de más chica en la columna que ahora no existe) */
   .proj-cover{--cover-h:auto;width:min(100%,440px);margin-inline:auto}
-  .proj-desc{max-width:none}
+  /* Apilado, el texto se centra bajo la portada como una columna de lectura
+     de 66 caracteres. Iba a ancho completo (`max-width:none`) y en una tablet
+     eso eran ~110 caracteres por renglón —el doble de lo cómodo— justo debajo
+     de una foto centrada de 440px. En un teléfono 66ch es más que la pantalla,
+     así que ahí no cambia nada. */
+  .proj-desc{max-width:66ch;margin-inline:auto}
 }
 @media(max-width:900px){
   .ficha{grid-template-columns:repeat(2,1fr)}

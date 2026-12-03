@@ -167,12 +167,34 @@ const speculationRules = JSON.stringify({
           burger.setAttribute('aria-expanded', String(open));
           burger.setAttribute('aria-label', open ? 'Cerrar menú' : 'Abrir menú');
         });
+        const cerrarMenu = () => {
+          document.body.classList.remove('menu-open');
+          burger.setAttribute('aria-expanded', 'false');
+          burger.setAttribute('aria-label', 'Abrir menú');
+        };
         document.querySelectorAll('#menu a').forEach((a) =>
           a.addEventListener('click', (e) => {
             if (e.defaultPrevented) return; // "Proyectos" despliega con tap
-            document.body.classList.remove('menu-open');
-            burger.setAttribute('aria-expanded', 'false');
+            cerrarMenu();
           }),
+        );
+        // Escape cierra el menú y devuelve el foco a la hamburguesa (antes el
+        // panel sólo se cerraba con el mismo botón o eligiendo un link). Si el
+        // desplegable de Proyectos está abierto, su propio Escape va primero:
+        // por eso se escucha en CAPTURA, para mirar el estado antes de que el
+        // handler del desplegable lo cierre.
+        document.addEventListener(
+          'keydown',
+          (e) => {
+            if (e.key !== 'Escape' || !document.body.classList.contains('menu-open')) return;
+            if (document.querySelector('#menu .nav-item.is-open')) return;
+            // el Escape termina acá: si siguiera hasta el desplegable, éste le
+            // devolvería el foco a "Proyectos", que queda oculto con el menú
+            e.stopPropagation();
+            cerrarMenu();
+            burger.focus();
+          },
+          true,
         );
       }
 
