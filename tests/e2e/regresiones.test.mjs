@@ -76,6 +76,41 @@ test('galería: un click en otra miniatura durante el cierre la abre', { skip: s
 });
 
 // ---------------------------------------------------------------------------
+// Menú móvil abierto + visor de la galería (revisión final, 2026-12-03). El
+// menú no tiene velo, así que con él abierto se puede tocar una miniatura y
+// abrir el visor encima. El Escape del menú (escuchado en captura) se quedaba
+// con la tecla: cerraba el menú que estaba DEBAJO del visor y mandaba el foco
+// a la hamburguesa, fuera del diálogo; hacía falta un segundo Escape.
+// ---------------------------------------------------------------------------
+test('menú móvil abierto: Escape cierra primero el visor de la galería', { skip: saltear, timeout: 60000 }, async () => {
+  const pag = await pagina(390, 844);
+  const escape = async () => {
+    for (const type of ['keyDown', 'keyUp'])
+      await pag.enviar('Input.dispatchKeyEvent', { type, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+  };
+  try {
+    await pag.ir(BASE + '/proyectos/sushi-wok/', { esperaMs: 800 });
+    await pag.evaluar(`(async () => {
+      const w = (ms) => new Promise((r) => setTimeout(r, ms));
+      document.getElementById('burger').click(); await w(500);
+      const items = [...document.querySelectorAll('.gal-item')];
+      items[0].scrollIntoView({ block: 'center', behavior: 'instant' }); await w(300);
+      items[0].click(); await w(1500);
+    })()`);
+    await escape();
+    await pag.esperar(1500);
+    const r = await pag.evaluar(`({
+      visorCerrado: document.getElementById('galLbox').hidden,
+      menuAbierto: document.body.classList.contains('menu-open'),
+    })`);
+    assert.deepEqual(r, { visorCerrado: true, menuAbierto: true }, 'el primer Escape tiene que cerrar el visor, no el menú de abajo');
+    assert.deepEqual(pag.errores, []);
+  } finally {
+    await pag.cerrarChrome();
+  }
+});
+
+// ---------------------------------------------------------------------------
 // Formulario de Contacto con servicio configurado (`formEndpoint`). Se simula
 // poniéndole `data-endpoint` al <form> antes de que corra su script, y se
 // interceptan los POST con el dominio Fetch de CDP.

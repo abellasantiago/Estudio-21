@@ -20,10 +20,17 @@ interface Props {
   noindex?: boolean;
 }
 
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+// La imagen de marca vive en public/, así que lleva el `base` como cualquier
+// otro archivo del sitio (ver "Deploy" en CLAUDE.md). Sin él, en el build de
+// GitHub Pages apuntaba a la raíz del dominio, fuera del sitio publicado,
+// mientras el logo y las portadas (que salen de getImage) sí lo llevaban.
+const imagenDelSitio = `${base}${site.ogImage}`;
+
 const {
   title,
   description,
-  image = site.ogImage,
+  image = imagenDelSitio,
   jsonLd,
   noindex = false,
 } = Astro.props;
@@ -31,7 +38,7 @@ const {
 // página no trae imagen propia, se declaran esas medidas. Con las medidas en
 // el HTML, Facebook/WhatsApp/LinkedIn arman la vista previa en el primer
 // intento en vez de bajar la imagen para medirla.
-const esImagenDelSitio = image === site.ogImage;
+const esImagenDelSitio = image === imagenDelSitio;
 const imageWidth = Astro.props.imageWidth ?? (esImagenDelSitio ? 1200 : undefined);
 const imageHeight = Astro.props.imageHeight ?? (esImagenDelSitio ? 630 : undefined);
 const imageAlt =
@@ -65,7 +72,7 @@ const business = {
   email: site.email,
   url: siteUrl,
   logo: new URL(logo.src, Astro.site).href,
-  image: new URL(site.ogImage, Astro.site).href,
+  image: new URL(imagenDelSitio, Astro.site).href,
   address: {
     '@type': 'PostalAddress',
     streetAddress: site.direccion.calle,
@@ -93,8 +100,6 @@ const jsonLdBlocks = [
   website,
   ...(jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : []),
 ];
-
-const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 
 <meta charset="UTF-8" />

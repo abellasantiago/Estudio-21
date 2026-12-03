@@ -191,7 +191,11 @@ Del lado de **la entrega**, siete cosas que son fáciles de romper:
     la caja se agranda hasta llenar el alto. Sin ese factor Villa Platero (1,50)
     se veía a 0,71 px de archivo por px de pantalla en una laptop a 1× y a 0,31
     en una tablet (medido) — blanda justo en la card. Lleva además el escalón de
-    1400 para pantallas 2×;
+    1400 para pantallas 2×. ⚠ **Los escalones se pasan ENTEROS, sin filtrarlos
+    por el ancho de la foto**: Astro ya descarta los que el archivo no alcanza y
+    agrega el ancho del archivo como último escalón. Filtrarlos en el componente
+    le sacaba ese último (Cavas de Haedo, de 946px, quedaba topada en 820);
+    lo vigila `tests/build/imagenes.test.mjs`;
   · la portada de la ficha (ver "Página de proyecto": ≤480 / ≤1100 / ≤1263 / tope),
     que tenía un `sizes` fijo con el ancho del escritorio y en un teléfono bajaba
     el escalón de 1680 (237 KB) para una caja de 392px;
@@ -349,7 +353,10 @@ mismo orden editorial que la sección de proyectos. Detalles a respetar:
   en el árbol de accesibilidad, y con teclado —o con 200% de zoom en un escritorio,
   que también cae en ≤760px— el foco se iba a links invisibles. **Escape lo cierra** y
   devuelve el foco a la hamburguesa (escuchado en captura, para que si el acordeón
-  de Proyectos está abierto ese Escape cierre sólo el acordeón).
+  de Proyectos está abierto ese Escape cierre sólo el acordeón). ⚠ **Si el visor de
+  la galería está abierto, ese Escape es del visor** (`html.gal-open`): el menú no
+  tiene velo y se puede abrir el visor encima; tomándolo el menú, cerraba lo que
+  estaba debajo y mandaba el foco fuera del diálogo.
 - Cada proyecto del submenú muestra su **vista previa** del lado de afuera: portada
   chica + chip de estado + barrio, que se funde de un proyecto a otro (`.nav-prev`).
   Sólo con mouse y navbar horizontal. Tres cosas que parecen detalle y no lo son:
@@ -1685,7 +1692,9 @@ como siempre y no se pierde nada.
   ahí se vuelve a donde uno estaba (ver "Transiciones entre páginas").
 - **SEO/accesibilidad:** `BaseHead` (meta únicos, canonical, OG/Twitter, JSON-LD),
   sitemap, robots.txt; skip-link, focus-visible, `alt`, y todo respeta
-  `prefers-reduced-motion`. OG: la home usa `og-default.png`; cada proyecto con
+  `prefers-reduced-motion`. OG: la home usa `og-default.png` (con el `base`
+  delante, como cualquier archivo de `public/`; sin él, en Pages apuntaba fuera
+  del sitio); cada proyecto con
   portada usa la suya (ver `ProjectLayout`), y las dos declaran
   `og:image:width/height/alt` (así WhatsApp/Facebook arman la vista previa sin
   bajar la imagen para medirla).
@@ -1995,14 +2004,21 @@ para otro ejecutable). Nada de Playwright ni Puppeteer.
 - `npm run test:rapido` — sin servidor: `tests/unit/` (orden editorial y vecinos
   de `lib/proyectos.ts`) y `tests/build/` (todo lo que referencian las páginas de
   `dist/` existe, las anclas apuntan a ids reales, los links a fichas llevan la
-  barra final, `target=_blank` lleva `noopener`). Necesita un `npm run build`
-  local (con `base` = `/`).
+  barra final, `target=_blank` lleva `noopener`; cada card ofrece su portada
+  hasta el ancho del archivo; `og:image` y las imágenes del JSON-LD apuntan a
+  archivos del sitio, y toda referencia `@id` del JSON-LD resuelve en la misma
+  página). Necesita un `npm run build` local (con `base` = `/`).
+  `tests/build/seo.test.mjs` deduce el `base` del canonical, así que también
+  se puede correr contra el build de Pages:
+  `GITHUB_ACTIONS=true npx astro build --outDir <carpeta>` y después
+  `E21_DIST=<carpeta>/ node --test tests/build/seo.test.mjs`.
 - `npm test` — todo, incluido `tests/e2e/`, que pide `npm run build && npm run
   preview` en otra terminal (o `E21_URL`); sin servidor esas pruebas se saltean
   y lo dicen. Cubren: humo de las 11 páginas en escritorio, celular y con menos
   movimiento (cero errores de JS y cero pedidos fallidos); el sitio sin JS (nada
   invisible, formulario usable); y las regresiones de la auditoría del
-  2026-12-03 (cola de la galería, tope y validación del formulario —con el
+  2026-12-03 (cola de la galería, Escape con el menú móvil y el visor abiertos a
+  la vez, tope y validación del formulario —con el
   servicio simulado e interceptado—, estilos del FLIP, preloader en segundo plano,
   y el ancho del documento con emulación TÁCTIL en 320, 768, 844×390 y 1024, que
   es donde un elemento oculto fuera de pantalla ensancha la página y el
@@ -2020,6 +2036,16 @@ sharp 0.35). El aviso crítico de Astro es de `define:vars` con valores que
 traen `</script>`: el único `define:vars` del sitio (`Transiciones.astro`) pasa
 el `base` de la config, una constante. Conviene migrar cuando se pueda probar
 el build entero con calma.
+
+**CI**: `deploy.yml` sólo buildea y publica —no corre `npm run check` ni las
+pruebas— y usa **Node 20**, que salió de soporte en abril de 2026 (local se
+trabaja con 24). El build anda igual (Astro 5 acepta `^20.3`), pero conviene
+subirlo a 22 o 24 y sumar `check` + `test:rapido` antes del deploy; queda
+pendiente porque sólo se puede verificar con un push.
+
+**`AGENTS.md`** es sólo un puntero a este archivo: era una copia y se había
+quedado congelada en octubre, contradiciendo el sitio. El contexto se escribe
+acá y en ningún otro lado.
 
 ## Rendimiento — mediciones
 

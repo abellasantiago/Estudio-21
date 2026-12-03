@@ -74,10 +74,8 @@
 .axo .l-fin { stroke: #8a8780; stroke-width: 0.38; }
 .axo .l-agua { stroke: #6e8f89; stroke-width: 0.45; }
 .axo .l-onda { stroke: #86a39d; stroke-width: 0.38; }
-.axo .l-veg { stroke: #8c8a7f; stroke-width: 0.42; }
 .axo .l-tronco { stroke: #6b675f; stroke-width: 0.7; }
 .axo .l-copa2 { stroke: #8f8c84; stroke-width: 0.34; }
-.axo .l-fig { stroke: #3b3933; stroke-width: 0.5; }
 .axo .l-bar { stroke: #55524b; stroke-width: 0.5; }
 .axo .l-pv { stroke: #8e9493; stroke-width: 0.25; }
 .axo .l-graf { stroke: var(--petrol); stroke-width: 0.6; }

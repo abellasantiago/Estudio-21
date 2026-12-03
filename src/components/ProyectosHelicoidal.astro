@@ -55,14 +55,19 @@ const portadaSizes = (factor: number) => {
   return `(max-width: 430px) calc(80vw * ${f}), (max-width: 600px) ${Math.round(340 * factor)}px, (max-width: 900px) calc(48vw * ${f}), ${Math.round(440 * factor)}px`;
 };
 
+// Escalones de las cards (1400 = pantallas 2× con fotos anchas). Se pasan
+// ENTEROS aunque la foto sea más chica: el servicio de imágenes de Astro ya
+// descarta los que el archivo no alcanza y agrega el ancho del archivo como
+// último escalón. Filtrarlos acá le sacaba ese último (Cavas de Haedo, de
+// 946px, quedaba topada en 820). Lo vigila tests/build/imagenes.test.mjs.
+const PORTADA_ANCHOS = [400, 600, 820, 1080, 1400];
+
 const items = proyectos.map((p) => {
   const portada = getPortada(p.data.slug);
   const factor = portada
     ? Math.max(1, portada.width / portada.height / CARD_AR) * (p.data.portadaZoom ?? 1)
     : 1;
-  // escalones topados en el ancho del archivo (1400 = pantallas 2× con fotos anchas)
-  const anchos = [400, 600, 820, 1080, 1400].filter((w) => !portada || w <= portada.width);
-  return { ...p.data, portada, sizes: portadaSizes(factor), anchos };
+  return { ...p.data, portada, sizes: portadaSizes(factor) };
 });
 const total = items.length;
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -174,7 +179,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
                       formats={['avif', 'webp']}
                       fallbackFormat="webp"
                       alt={`Portada del proyecto ${it.nombre}`}
-                      widths={it.anchos}
+                      widths={PORTADA_ANCHOS}
                       sizes={it.sizes}
                       quality={70}
                       style={`--pf:${it.portadaFoco ?? '50% 50%'};--pz:${it.portadaZoom ?? 1}`}

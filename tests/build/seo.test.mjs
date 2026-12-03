@@ -1,0 +1,92 @@
+/*
+ * SEO técnico del build: Open Graph y JSON-LD de cada página de `dist/`.
+ * Sin servidor ni navegador: lee los HTML.
+ *
+ * Anda con cualquier `base`: la deduce del canonical de la home. Para
+ * probarlo contra el build de GitHub Pages (base '/Estudio-21'):
+ *   GITHUB_ACTIONS=true npx astro build --outDir <carpeta>
+ *   E21_DIST=<carpeta>/ node --test tests/build/seo.test.mjs
+ *
+ * Requiere `npm run build` antes.
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, relative, sep } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const DIST = process.env.E21_DIST
+  ? fileURLToPath(pathToFileURL(process.env.E21_DIST.replace(/\/?$/, '/')))
+  : fileURLToPath(new URL('../../dist/', import.meta.url));
+
+function htmls(dir) {
+  const out = [];
+  for (const n of readdirSync(dir)) {
+    const p = join(dir, n);
+    if (statSync(p).isDirectory()) out.push(...htmls(p));
+    else if (n.endsWith('.html')) out.push(p);
+  }
+  return out;
+}
+const paginas = htmls(DIST).map((archivo) => ({
+  ruta: '/' + relative(DIST, archivo).split(sep).join('/'),
+  html: readFileSync(archivo, 'utf8'),
+}));
+
+const meta = (html, prop) =>
+  html.match(new RegExp(`<meta[^>]*(?:property|name)="${prop}"[^>]*content="([^"]*)"`))?.[1] ?? null;
+
+/** La base del sitio ('/' o '/Estudio-21/'), según el canonical de la home. */
+const home = paginas.find((p) => p.ruta === '/index.html');
+const canonicalHome = home?.html.match(/<link[^>]*rel="canonical"[^>]*href="([^"]+)"/)?.[1];
+const BASE = canonicalHome ? new URL(canonicalHome).pathname : '/';
+
+/** ¿Esta URL absoluta del sitio apunta a un archivo que existe en dist? */
+function existeEnDist(abs) {
+  const { pathname } = new URL(abs);
+  if (!pathname.startsWith(BASE)) return false;
+  return existsSync(join(DIST, decodeURIComponent(pathname.slice(BASE.length))));
+}
+
+// og:image y la `image`/`logo` del JSON-LD son URLs absolutas que arma el
+// build. La de marca (og-default.png) se armaba sin el `base`: en el build de
+// GitHub Pages apuntaba a la raíz del dominio, fuera del sitio publicado,
+// mientras el logo y las portadas sí lo llevaban.
+test('og:image y las imágenes del JSON-LD apuntan a archivos del sitio', () => {
+  const malas = [];
+  for (const { ruta, html } of paginas) {
+    const urls = [meta(html, 'og:image'), meta(html, 'twitter:image')];
+    for (const m of html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) {
+      const nodo = JSON.parse(m[1]);
+      for (const k of ['image', 'logo', 'primaryImageOfPage']) if (typeof nodo[k] === 'string') urls.push(nodo[k]);
+    }
+    for (const u of urls.filter(Boolean)) if (!existeEnDist(u)) malas.push(`${ruta}: ${u}`);
+  }
+  assert.deepEqual(malas, []);
+});
+
+// Los nodos del JSON-LD se nombran entre sí por `@id` (el estudio, el sitio,
+// la obra): BaseHead define los del estudio y el sitio, y ProjectLayout los
+// referencia escribiendo el mismo id a mano. Si uno de los dos cambia, el
+// grafo queda roto sin que el build se entere.
+test('cada referencia @id del JSON-LD apunta a un nodo de la misma página', () => {
+  const rotas = [];
+  for (const { ruta, html } of paginas) {
+    const nodos = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) =>
+      JSON.parse(m[1]),
+    );
+    const ids = new Set(nodos.map((n) => n['@id']).filter(Boolean));
+    const refs = [];
+    const buscar = (v) => {
+      if (Array.isArray(v)) v.forEach(buscar);
+      else if (v && typeof v === 'object') {
+        const claves = Object.keys(v);
+        if (claves.length === 1 && claves[0] === '@id') refs.push(v['@id']);
+        else claves.forEach((k) => buscar(v[k]));
+      }
+    };
+    nodos.forEach(buscar);
+    for (const r of refs) if (!ids.has(r)) rotas.push(`${ruta}: ${r}`);
+  }
+  assert.deepEqual(rotas, []);
+});

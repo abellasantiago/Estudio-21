@@ -15,13 +15,16 @@ CSS propio. Sin frameworks de UI, con JavaScript mínimo.
 
 ## Requisitos
 
-- **Node.js 20 LTS o superior** y **npm** (vienen juntos). Si no lo tenés,
-  bajalo de <https://nodejs.org> (versión LTS) y reiniciá la terminal.
+- **Node.js 22.18 o superior** (recomendado: la LTS actual, 24) y **npm**
+  (vienen juntos). Si no lo tenés, bajalo de <https://nodejs.org> (versión LTS)
+  y reiniciá la terminal. El build anda desde Node 20, pero las pruebas
+  unitarias corren TypeScript directo y eso pide 22.18.
+- **Google Chrome** instalado, sólo para las pruebas de navegador (`npm test`).
 
 Para verificar que quedó instalado:
 
 ```bash
-node -v   # debería imprimir v20.x o superior
+node -v   # debería imprimir v22.18 o superior
 npm -v
 ```
 
@@ -38,7 +41,7 @@ Otros comandos:
 npm run build      # genera el sitio estático en dist/
 npm run preview    # sirve dist/ para revisar el build final
 npm run check      # chequeo de tipos y del proyecto (astro check)
-npm run test:rapido  # pruebas sin servidor (lógica + enlaces de dist/, tras el build)
+npm run test:rapido  # pruebas sin servidor (lógica + dist/: enlaces, imágenes, SEO), tras el build
 npm test           # todas, incluidas las de navegador (con npm run preview corriendo)
 ```
 
@@ -57,26 +60,33 @@ src/
 │  ├─ ProyectosHelicoidal.astro · TeamMember.astro · Galeria.astro
 │  ├─ LivingBackground.astro · HeroWireframe.astro · ProgressRail.astro
 │  ├─ Axonometria.astro  la lámina que se dibuja con el scroll en "Quiénes somos"
+│  ├─ Mapa.astro         mapa de situación de cada ficha (se resuelve en el build)
 │  ├─ Transiciones.astro transiciones entre páginas (va en el <head> de todas)
 │  └─ sections/          Hero · Presentacion · Nosotros · Estudio · Contacto
 ├─ content/proyectos/    un .md por proyecto (datos + descripción)
 ├─ content.config.ts     colección "proyectos" + schema Zod
 ├─ data/
 │  ├─ equipo.ts          los 6 integrantes
-│  └─ site.ts            datos del estudio (mail, dirección, etc.)
+│  ├─ site.ts            datos del estudio (mail, dirección, formulario, etc.)
+│  └─ mapa/montevideo.json  geometría del mapa (la baja scripts/bajar-mapa.mjs)
 ├─ layouts/
 │  ├─ BaseLayout.astro   shell + fuentes + JS global (menú, scroll, reveal)
 │  └─ ProjectLayout.astro  detalle de proyecto
 ├─ lib/
 │  ├─ images.ts          descubre fotos por convención de carpetas
+│  ├─ proyectos.ts       orden editorial (cilindro de la home y Anterior / Siguiente)
+│  ├─ mapa/              encuadre y dibujo del mapa de situación
 │  └─ axonometria/       el modelo de la lámina (casa, niveles, piezas, motor)
 ├─ scripts/immersive.ts  motor de la home inmersiva
 ├─ pages/
 │  ├─ index.astro            home
 │  ├─ proyectos/[slug].astro detalle por proyecto (getStaticPaths)
+│  ├─ axonometria.svg.ts     la lámina como archivo aparte (sólo la pide ≥901px)
 │  └─ 404.astro
 └─ styles/               global.css (tokens) + un .css por componente
-public/                  robots.txt, favicon.png, apple-touch-icon.png, og-default.png
+public/                  robots.txt, favicon.png, favicon-48.png, apple-touch-icon.png, og-default.png
+scripts/                 tareas a mano (no corren en el build): optimizar-fotos, bajar-mapa, generar-marca
+tests/                   unit/ · build/ (lee dist/) · e2e/ (Chrome por CDP)
 design/estudio21-home.html   diseño original (fuente de verdad visual)
 ```
 
@@ -92,12 +102,14 @@ design/estudio21-home.html   diseño original (fuente de verdad visual)
    ---
    nombre: Terrazas de Italia
    slug: terrazas-de-italia
-   estado: en-proceso        # en-proceso | terminado | proximamente
+   estado: terminado         # en-proceso | terminado | proximamente
    ubicacion: Montevideo
-   barrio: Pocitos           # opcional
+   barrio: La Blanqueada     # opcional
+   direccion: Ignacio Núñez 2127      # opcional (se lee bajo el mapa)
+   coords: [-56.14388, -34.88662]     # [lon, lat]; sin esto no hay mapa
    anio: 2025
-   unidades: 24              # opcional
-   metros: 1800              # m² — opcional
+   unidades: 13              # opcional (o `sinUnidades: true` + `tipoObra`)
+   metros: 973               # m² — opcional
    ---
 
    Acá va la descripción del proyecto, en uno o varios párrafos.
@@ -118,10 +130,15 @@ design/estudio21-home.html   diseño original (fuente de verdad visual)
    Aparecen solas (no hay que listarlas). Formatos: `jpg`, `png`, `webp`, `avif`.
    Astro genera AVIF/WebP, varios tamaños y agrega `width`/`height`.
 
-   **La portada se muestra siempre en 4/5** (vertical suave). Si el encuadre no
-   te convence, ajustalo en el frontmatter del proyecto sin tocar el archivo:
+   **La portada se muestra en 6/7** (vertical suave). Si el encuadre no te
+   convence, ajustalo en el frontmatter del proyecto sin tocar el archivo:
    `portadaFoco: "50% 30%"` mueve qué parte de la foto se conserva y
-   `portadaZoom: 1.15` acerca desde ese mismo punto.
+   `portadaZoom: 1.15` acerca desde ese mismo punto. Para una foto muy
+   apaisada, `portadaAspecto: "1/1"` cambia la proporción de la portada de la
+   ficha (la card de la home sigue en 6/7).
+
+   Después de tirar fotos nuevas, correr `node scripts/optimizar-fotos.mjs`
+   (las pasa a AVIF; ver `src/assets/proyectos/LEEME.md`).
 
    **Las fotos de galería no hace falta recortarlas a ningún formato**: se
    muestran en una tira horizontal donde todas van al mismo alto y cada una con
@@ -129,7 +146,7 @@ design/estudio21-home.html   diseño original (fuente de verdad visual)
    con flechas para pasar a la anterior o la siguiente.
 
 El proyecto aparece automáticamente en la grilla de la home (respeta el filtro
-Todos / En proceso / Terminados) y genera su página de detalle.
+Todos / En proceso / Próximamente / Terminados) y genera su página de detalle.
 
 ## Fotos del equipo
 
@@ -137,8 +154,8 @@ Una foto por persona, con el nombre igual al `slug` (definido en
 `src/data/equipo.ts`):
 
 ```
-src/assets/equipo/gustavo-abella.jpg
-src/assets/equipo/guillermo-tosi.jpg
+src/assets/equipo/gustavo-abella.avif
+src/assets/equipo/guillermo-tosi.avif
 ...
 ```
 
@@ -174,27 +191,29 @@ pisar nada: `node scripts/generar-marca.mjs <carpeta>`.
 
 - [ ] **Dominio:** cambiar `site` en [`astro.config.mjs`](astro.config.mjs) y la
       línea `Sitemap:` en [`public/robots.txt`](public/robots.txt) por el dominio real.
-- [ ] **Datos de proyectos:** unidades y m² de los cuatro proyectos nuevos.
-- [x] **Fotos de Sushi WOK Perú:** portada y ocho fotos retocadas de galería cargadas.
-- [ ] **Contacto opcional:** teléfono / WhatsApp / Instagram en `src/data/site.ts`
-      (si los completás, aparecen solos en la sección de contacto).
+- [ ] **Formulario de Contacto:** completar `formEndpoint` en `src/data/site.ts`
+      (Formspree o Web3Forms). Mientras sea `null`, el formulario abre el
+      cliente de mail del visitante en vez de mandarse solo.
+- [ ] **m² de Cavas de Haedo:** hoy es una estimación, no un dato del estudio.
+- [ ] **Instagram** en `src/data/site.ts` (si se completa, aparece solo en Contacto).
+- [ ] La lista completa y su porqué están en "Pendientes antes de publicar", en
+      [`CLAUDE.md`](CLAUDE.md).
 
 ---
 
 ## Deploy (hosting estático)
 
-El sitio se compila a HTML/CSS/JS en `dist/`. Recomendado: **Cloudflare Pages**
-(rápido, gratis, CDN global). También sirven Netlify o Vercel; los tres detectan
-Astro solos.
+El sitio se compila a HTML/CSS/JS en `dist/`. **Hoy se publica en GitHub Pages**
+con `.github/workflows/deploy.yml`: cada push a `main` buildea y publica en
+`https://abellasantiago.github.io/Estudio-21/` (en ese build `base` es
+`/Estudio-21`; ver "Deploy" en `CLAUDE.md`).
 
-**Cloudflare Pages / Netlify / Vercel** (desde el repo de GitHub):
+Para el dominio propio conviene un hosting que permita headers de caché
+(Cloudflare Pages, Netlify o Vercel; los tres detectan Astro solos):
 
 - Build command: `npm run build`
 - Output directory: `dist`
-- Node version: 20
-
-Pasos (Cloudflare Pages): crear proyecto → conectar el repositorio → poner esos
-valores → Deploy. Cada `git push` vuelve a publicar.
+- Node version: 22 o superior
 
 > Acordate de configurar el dominio real (ver PENDIENTE) para que `canonical`,
 > el `sitemap.xml` y los previews de Open Graph usen las URLs correctas.
@@ -223,8 +242,7 @@ valores → Deploy. Cada `git push` vuelve a publicar.
 
 ## Solución de problemas
 
-- Si el build se queja del import del `preload` en `src/components/BaseHead.astro`
-  (la línea del `.woff2` de Space Grotesk), revisá el nombre exacto del archivo en
-  `node_modules/@fontsource/space-grotesk/files/`. La convención de Fontsource v5 es
-  `space-grotesk-latin-500-normal.woff2`; si tu versión usa otro nombre, ajustá esa
-  única línea de import.
+- Si el build se queja del import de un `.woff2`, revisá el nombre exacto del
+  archivo en `node_modules/@fontsource/<familia>/files/` y corregilo en la tabla
+  `fontFaces` de `src/layouts/BaseLayout.astro`, que es donde se importan las
+  fuentes. La convención de Fontsource v5 es `space-grotesk-latin-500-normal.woff2`.

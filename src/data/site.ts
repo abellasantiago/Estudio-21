@@ -38,8 +38,9 @@ export const site = {
   // respaldo, no un envío (puede no haber cliente configurado), así que es lo
   // primero a completar antes de publicar.
   formEndpoint: null as string | null,
-  // Imagen por defecto para compartir (Open Graph / Twitter).
-  // Banner de marca 1920×1080 (negro + tagline). Para proyectos con portada,
+  // Imagen por defecto para compartir (Open Graph / Twitter), en public/.
+  // 1200×630, logo sobre papel; la genera scripts/generar-marca.mjs (BaseHead
+  // declara esas medidas y le suma el `base`). Para proyectos con portada,
   // cada página usa su propia portada como imagen OG (ver ProjectLayout).
   ogImage: '/og-default.png',
 } as const;

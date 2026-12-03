@@ -3,12 +3,12 @@
 Una foto por persona. El nombre del archivo = el `slug` de la persona:
 
 ```
-src/assets/equipo/gustavo-abella.jpg
-src/assets/equipo/guillermo-tosi.jpg
-src/assets/equipo/lucia-arrieta.jpg
-src/assets/equipo/santiago-abella.jpg
-src/assets/equipo/sofia-tosi.jpg
-src/assets/equipo/federico-cardozo.jpg
+src/assets/equipo/gustavo-abella.avif
+src/assets/equipo/guillermo-tosi.avif
+src/assets/equipo/lucia-arrieta.avif
+src/assets/equipo/santiago-abella.avif
+src/assets/equipo/sofia-tosi.avif
+src/assets/equipo/federico-cardozo.avif
 ```
 
 - Formatos aceptados: `jpg`, `jpeg`, `png`, `webp`, `avif`.

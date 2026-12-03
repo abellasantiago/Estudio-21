@@ -15,8 +15,12 @@ src/assets/proyectos/<slug>/galeria-02.jpg
 - **Después de tirar fotos nuevas, correr `node scripts/optimizar-fotos.mjs`**:
   pasa las fuentes a AVIF (la calidad y el porqué están en la cabecera del
   script). Se puede correr siempre: lo que ya está convertido lo saltea.
-- Si no hay `portada.*`, se usa la primera imagen de la carpeta como portada.
-- La galería son todas las imágenes de la carpeta menos la portada, ordenadas por nombre.
+- Si no hay `portada.*`, la portada es la primera `galeria-NN.*` (y si tampoco
+  hay, la primera imagen de la carpeta).
+- La galería son **sólo** los archivos que se llaman `galeria-NN.*`, ordenados
+  por nombre. Un archivo con otro nombre (`interior-v2.jpg`, `galeria-01 (2).jpg`)
+  no entra: así un duplicado o un suelto no se cuela en la galería
+  (ver `src/lib/images.ts`).
 
 ## Slugs actuales
 

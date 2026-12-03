@@ -212,6 +212,11 @@ const speculationRules = JSON.stringify({
           (e) => {
             if (e.key !== 'Escape' || !document.body.classList.contains('menu-open')) return;
             if (document.querySelector('#menu .nav-item.is-open')) return;
+            // el menú no tiene velo: con él abierto se puede abrir el visor de
+            // la galería ENCIMA. Ese Escape es del visor (que está al frente);
+            // si lo tomara el menú, cerraría lo que está debajo y mandaría el
+            // foco a la hamburguesa, fuera del diálogo.
+            if (document.documentElement.classList.contains('gal-open')) return;
             // el Escape termina acá: si siguiera hasta el desplegable, éste le
             // devolvería el foco a "Proyectos", que queda oculto con el menú
             e.stopPropagation();

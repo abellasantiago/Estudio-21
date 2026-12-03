@@ -83,7 +83,7 @@
 .ph-stage{position:relative}
 
 /* En modo grilla el "axis" es una grilla normal de proyectos.
-   Cards verticales (portada 4/5) → más aire entre filas que entre columnas. */
+   Cards verticales (portada 6/7) → más aire entre filas que entre columnas. */
 .ph-axis{
   list-style:none;margin:0;padding:0;
   display:grid;grid-template-columns:repeat(3,1fr);
