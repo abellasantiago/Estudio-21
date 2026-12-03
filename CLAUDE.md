@@ -843,7 +843,33 @@ dibujo se edita el modelo, no un SVG.
   - Con scroll-driven animations (`view-timeline` en `.axo-lamina`), el tramo va de
     `cover 17%` a ~61% (`--r0`/`--rp`/`--rd`): arranca con ~3/4 de la lámina a la
     vista y termina con la lámina un poco por encima del centro. **Al subir, se
-    desarma.** ⚠ Arrancándolo antes, casi toda la obra se dibujaba con la lámina
+    desarma.**
+  - ⚠ **Las animaciones eran, de lejos, lo más caro del sitio, y trancaban el
+    scroll de TODA la home** — hasta el hero, a tres pantallas de distancia. Son
+    ~800 (298 trazos + 513 rellenos) y el compositor las recorre en cada frame
+    de la página esté el dibujo a la vista o no. Dos recortes, los dos medidos
+    con trazas de Chrome (`PaintArtifactCompositor::Update`, o sea layerización)
+    y verificados con diferencia de píxeles:
+    · **se enganchan sólo con la lámina cerca** (`.axo-cerca`, lo pone y lo saca
+      un `IntersectionObserver` con un margen de una pantalla; sin la clase, la
+      CSS no les pone `animation-timeline`). Desenganchadas la lámina se ve
+      completa, que es el estado que corresponde antes de llegar y después de
+      pasar;
+    · **el fundido de los rellenos va por `fill-opacity`, no por `opacity`**
+      (keyframe `axo-relleno-fill`, que termina en `var(--fo,1)` para conservar
+      el valor propio del vidrio, la sombra y la copa). `opacity` es
+      compositable, así que Chrome le arma un nodo de efecto a cada uno de los
+      513 rellenos; `fill-opacity` no arma ninguno, y como esos paths no tienen
+      trazo se ve igual. Los tres rellenos que SÍ tienen trazo —`c-copa`,
+      `l-copa2` y `l-graf`— se quedan con `opacity`, que es la única que les
+      desvanece el contorno: 27 elementos en vez de 513.
+    Medido a 1440×900, frame del hilo principal mientras se scrollea: **el hero
+    pasó de 23,7 ms a 6,4** (layerización de 15,4 a 1,2) y **el tramo donde se
+    dibuja la lámina, de 23,4 a 6,8**. En la misma ventana de tiempo el
+    navegador pinta 138 frames donde antes pintaba 99. El dibujo sale idéntico:
+    el 89,6% de los píxeles no cambia ni un punto y el resto son bordes
+    antialiaseados de 1px (una capa compositada antialiasea distinto que un
+    relleno pintado directo). ⚠ Arrancándolo antes, casi toda la obra se dibujaba con la lámina
     todavía cortada contra el borde de abajo de la pantalla (medido en 1024×768).
   - Sin soporte: se dibuja por tiempo la primera vez que entra en pantalla (script con
     `IntersectionObserver`, clases `.axo-pendiente` / `.axo-dibujando`). Sin JS o con
@@ -1234,22 +1260,41 @@ componente (`Galeria.astro` + `galeria.css`).
 Orden de la página: **título · (portada | descripción) · ficha técnica · galería**.
 
 - **Título arriba de todo** (`.proj-head`), con el chip de estado a la derecha.
-- **Portada a la izquierda, descripción al costado** (`.proj-top`). La columna de
-  la foto está **topada en 480px de ancho / 560px de alto** — pero es el **alto**
-  el que manda (`--cover-h` en `.proj-cover`, `grid-template-columns:max-content
-  ...` en `.proj-top`): el ancho de la columna se deriva de ese alto fijo según
-  la proporción de cada portada, no al revés. Así una portada más ancha que 6/7
-  (ver `portadaAspecto` abajo) ensancha su propia columna en vez de perder alto
-  para seguir midiendo 480px — **todas las fichas comparten la misma banda
-  vertical**, sea cual sea su proporción. Lo que sobra va al texto, topado en
-  62ch. En **≤1100px se apila** y vuelve al modelo de ancho fijo
-  (`--cover-h:auto`, portada centrada en `min(100%, 440px)`) — con una sola
-  columna, alto fijo no tiene sentido: una cuadrada se vería tan ancha como una
-  vertical, pegada al ancho completo. ⚠ Ese corte es **1100 y no 900** como el
-  resto de la página: ver "El cuerpo de cada proyecto" acá abajo. Apilado, **el
-  texto se centra bajo la portada en una columna de 66ch**: iba a ancho completo
-  y en una tablet eran ~110 caracteres por renglón, el doble de lo cómodo. En un
-  teléfono 66ch es más que la pantalla y no cambia nada.
+- **Portada a la izquierda, descripción al costado** (`.proj-top`). Lo que manda
+  es el **ancho**, topado en 480px (`--cover-w` en `.proj-cover`,
+  `grid-template-columns:max-content ...` en `.proj-top`) e **igual en las diez
+  fichas**; el alto lo deriva el `aspect-ratio` de la caja. Así las diez
+  comparten las dos líneas que se leen de un vistazo —dónde termina la foto y
+  dónde empieza el texto— y el hueco entre columnas es siempre el mismo: medido,
+  portada en x 156 de 480px de ancho, hueco de 56 y texto en x 692 de 592, en
+  las diez. Una portada apaisada (`portadaAspecto`, hoy dos fichas en `1/1`)
+  conserva su encuadre pero queda más **baja** (480 en vez de 560) en lugar de
+  ensanchar su columna y correrle el texto. Lo que sobra va al texto, topado en
+  62ch.
+  ⚠ **Fue al revés hasta el 2026-12-03** (alto fijo en 560, ancho derivado): la
+  banda vertical quedaba igual en las diez, pero las dos fichas cuadradas
+  arrancaban el texto 80px más a la derecha y con 80px menos de columna, y al
+  lado de las otras ocho se leían como otra página. Entre compartir el alto de
+  la foto y compartir la línea del texto, **gana el texto**: es lo que el ojo
+  sigue al bajar por la página.
+  ⚠ **El ancho va ESCRITO en `.proj-cover` (`--cover-w`) y la foto va
+  `position:absolute`** — las dos cosas por el mismo motivo. La columna es un
+  track `max-content` y el `max-content` de una caja sin ancho propio no se mide
+  igual en todos los navegadores: Chrome usa el ancho que transfiere el
+  `aspect-ratio`, pero otros le suman el tamaño intrínseco del `<img>`, que en
+  una imagen responsive **no es el del archivo sino el del candidato dividido
+  por su densidad** — o sea el último tramo del `sizes`, que es `coverRender`.
+  Ahí el track medía 840px en Villa Platero, la foto seguía midiendo 480 y
+  quedaban **360px de hueco** entre la foto y el texto, con el texto aplastado
+  contra el borde derecho. Pasaba en las **7 fichas cuya foto es más ancha que
+  su caja** y no en las 3 verticales (Vila Rodona, Terrazas de Cajal, Sushi
+  WOK) — ése era el síntoma de "algunas fichas quedan bien y otras no".
+  En **≤1100px se apila** con el mismo modelo (portada centrada en
+  `min(100%, 440px)`). ⚠ Ese corte es **1100 y no 900** como el resto de la
+  página: ver "El cuerpo de cada proyecto" acá abajo. Apilado, **el texto se
+  centra bajo la portada en una columna de 66ch**: iba a ancho completo y en una
+  tablet eran ~110 caracteres por renglón, el doble de lo cómodo. En un teléfono
+  66ch es más que la pantalla y no cambia nada.
 - **El cuerpo de cada proyecto es un párrafo y después las características en
   viñetas** (2026-11-10). Antes eran dos párrafos de prosa: el primero decía
   dónde está la obra y el segundo enumeraba unidades, amenities, estructura y
@@ -1299,15 +1344,16 @@ Orden de la página: **título · (portada | descripción) · ficha técnica · 
     memoria dice que "varias" unidades de planta alta son dúplex, sin decir
     cuántas, y la viñeta "Niveles" arrastra ese "parte de". Si el estudio da el
     número, se escribe.
-  - ⚠ **La lista no puede pasar el alto de la portada.** Si a un proyecto hay
+  - ⚠ **La lista no puede pasar el alto de la portada** (560px con la caja en
+    6/7; 480 en las dos cuadradas, que por eso llevan pocas viñetas). Si a un proyecto hay
     que sumarle un dato y ya no entra, se saca el de menos peso para un
     inversor antes que dejar crecer la columna; el orden de importancia es el
     de la lista de arriba, de más a menos. Medido en la ficha más larga (Villa
     Platero, 5 viñetas): a 1440 la foto mide 560 y el texto 451 —sobran 109—; a
     1101, 488 contra 418 —sobran 70, el margen más chico de las diez—. **Por eso el bloque se apila en 1100px y no en 900**:
-    entre 900 y 1080 la foto baja con el ancho de la ventana (44,33vw) pero el
-    texto, con menos columna, parte en más renglones, y a 1040 el texto ya mide
-    472 contra 461 de foto. Subir la curva de `--cover-h` no lo arregla: una
+    entre 900 y 1080 la foto baja con el ancho de la ventana (38vw de ancho)
+    pero el texto, con menos columna, parte en más renglones, y a 1040 el texto
+    ya mide 472 contra 461 de foto. Subir la curva de `--cover-w` no lo arregla: una
     foto más alta es también más ancha, le roba ancho al texto y el texto
     vuelve a crecer.
 - **La portada va en 6/7 por defecto** (vertical suave, más ancha que un 4/5),
@@ -1329,29 +1375,32 @@ Orden de la página: **título · (portada | descripción) · ficha técnica · 
     (1.33), cuya portada es un render de fachada con la calle entera: en 6/7 se
     veía el 57% de la foto, apretaba la fachada contra los bordes y cortaba al
     ciclista por la mitad; cuadrada se ve el 67% y entra el edificio con sus
-    vecinos. Esa ficha es además la que más lugar tiene para ensanchar la
-    columna de la foto —sólo tres viñetas—: medido, al texto le sobran 209px a
-    1440 y 157 a 1101. Villa Platero (1.50, ~43% en 6/7) se queda en el 6/7
+    vecinos. Las dos quedan con la caja en 480×480: la foto se lee apaisada
+    igual, pero la ficha entera es 80px más baja que una de 6/7. Las dos llevan
+    tres viñetas, así que el texto entra cómodo en ese alto (330px medidos
+    contra los 480 de la foto). Villa Platero (1.50, ~43% en 6/7) se queda en el 6/7
     default: el edificio está centrado y el foco al centro lo toma bien.
   - ⚠ **El `widths`/`sizes` de la portada NO es el ancho de la caja.** Con
     `object-fit:cover`, el navegador escala la foto hasta que su lado más
-    exigente llena la caja: como el ALTO es fijo (`COVER_H_MAX = 560`, igual en
-    todos los proyectos), el ancho a rasterizar es `COVER_H_MAX × max(coverBoxAr,
-    coverAr) × portadaZoom` (`coverBoxAr` = el valor de `portadaAspecto` si
-    existe, si no `COVER_AR_DEFAULT = 6/7`; `coverAr` = la proporción real de la
-    foto). Villa Platero (1.50, caja 6/7) necesita **840px**; Patios del
-    Regimiento (1.41, caja 1/1 por `portadaAspecto`) necesita **792px** — pedir
-    de menos deja la foto ligeramente blanda. Lo calcula `coverRender` en el
-    layout. ⚠ `COVER_H_MAX` tiene que coincidir con el `--cover-h` de
-    `.proj-cover` en project-page.css, y `COVER_AR_DEFAULT` con su fallback de
+    exigente llena la caja: como el ANCHO es fijo (`COVER_W = 480`, igual en
+    todos los proyectos), una foto más ancha que su caja llena el alto y se pasa
+    de ancho en la proporción `coverAr / coverBoxAr`, así que el ancho a
+    rasterizar es `COVER_W × max(1, coverAr / coverBoxAr) × portadaZoom`
+    (= `factorAncho`; `coverBoxAr` = el valor de `portadaAspecto` si existe, si
+    no `COVER_AR_DEFAULT = 6/7`; `coverAr` = la proporción real de la foto).
+    Villa Platero (1.50, caja 6/7) necesita **840px**; Patios del Regimiento
+    (1.41, caja 1/1 por `portadaAspecto`) **678px** — pedir de menos deja la
+    foto ligeramente blanda. Lo calcula `coverRender` en el layout.
+    ⚠ `COVER_W` tiene que coincidir con el tope de `--cover-w` de `.proj-cover`
+    en project-page.css, y `COVER_AR_DEFAULT` con su fallback de
     `aspect-ratio`. El zoom parejo de 1.06× es sólo CSS (`transform`), no entra
     en esta cuenta — el margen de las fuentes 2× ya lo absorbe sin que se note
     blando.
     Ese `coverRender` es sólo el ÚLTIMO tramo del `sizes` (`coverSizes`, desde
     2026-12-03): apilada (≤1100px) la caja mide `min(100%, 440px)` de ancho y la
-    foto se rasteriza a ese ancho × `max(caja, foto)/caja × zoom`; con el gutter
-    de 20px de los teléfonos, la caja es `100vw − 40px` hasta 480px; entre 1101 y
-    1263 manda `44.33vw` de alto. Hasta ese día el `sizes` era `coverRender` fijo
+    foto se rasteriza a ese ancho × `factorAncho`; con el gutter de 20px de los
+    teléfonos, la caja es `100vw − 40px` hasta 480px; entre 1101 y 1263 manda
+    `38vw` de ancho. Hasta ese día el `sizes` era `coverRender` fijo
     para toda pantalla y un teléfono bajaba el escalón de 1680. ⚠ Esos cortes
     copian los de project-page.css y global.css (gutter).
 - **Ficha técnica**: banda horizontal de 5 columnas al pie del bloque, con
@@ -2075,6 +2124,17 @@ CLS 0 en todas; TBT ≤ 114 ms (móvil, Sushi WOK, igual que antes). Accesibilid
 **Buenas prácticas 78–79 en la home sobre HTTPS** por el formulario de Contacto:
 con `formEndpoint` en `null` su `action` es `mailto:` y Chrome lo marca como
 envío inseguro. Se va solo al completar ese pendiente (sobre HTTP no aparece).
+
+**Costo de frame al scrollear** (trazas de Chrome con GPU real, 1440×900, no
+headless: headless rasteriza por software y tapa las diferencias). La medida
+que importa es `ProxyMain::BeginMainFrame` y, dentro de ella,
+`PaintArtifactCompositor::Update` (layerización), que es donde se iba el tiempo:
+toda la home costaba 23,7 ms de frame —o sea que no llegaba a 60fps en ninguna
+parte— por las animaciones de la axonometría. Hoy el hero cuesta **6,4 ms** y el
+tramo del dibujo **6,8**. Ver "Axonometría de Quiénes somos". ⚠ Al medir esto:
+el hero no se puede comparar entre dos cargas distintas (la deriva del fondo
+vivo arranca con fase aleatoria) y hay que mirar la layerización, no el fps, que
+en una ventana fuera de pantalla queda capado.
 
 **Latencia de interacción (proxy de INP)**, Event Timing con CPU ×4: abrir el
 visor de la galería ~170–185 ms (el peor caso, igual antes y después), filtros

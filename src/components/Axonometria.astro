@@ -16,7 +16,9 @@
  *
  * Cómo se anima (axonometria.css):
  *   · con scroll-driven animations (Chrome/Edge, Safari 26+): atada al scroll
- *     con `view-timeline` → al subir se desarma;
+ *     con `view-timeline` → al subir se desarma. ⚠ Las animaciones se enganchan
+ *     sólo con la lámina cerca (`.axo-cerca`, ver más abajo): enganchadas
+ *     siempre, trancaban el scroll de toda la home;
  *   · sin eso: se dibuja sola, por tiempo, cuando entra en pantalla (script);
  *   · con prefers-reduced-motion: está completa desde el principio.
  * Sin JS no hay dibujo (no hay quién lo pida): ahí la columna no se reserva
@@ -44,12 +46,44 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     let pedida = false;
 
     const animar = () => {
-      // Plan B para navegadores sin scroll-driven animations: la lámina se
-      // dibuja por tiempo la primera vez que entra en pantalla. Con soporte, lo
-      // resuelve la CSS sola (atada al scroll) y esto no hace nada.
       const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const conScroll = typeof CSS !== 'undefined' && CSS.supports('animation-timeline: view()');
-      if (quieto || conScroll || !('IntersectionObserver' in window)) return;
+
+      /*
+       * ⚠ Las animaciones atadas al scroll se enganchan SÓLO con la lámina
+       * cerca (`.axo-cerca`; sin la clase, la CSS no les pone
+       * `animation-timeline` y la lámina se ve completa).
+       *
+       * Son ~700 animaciones —una por trazo y una por relleno— y el compositor
+       * las recorre en CADA frame de la página, aunque el dibujo esté a tres
+       * pantallas de distancia: medido scrolleando el hero, el frame pasaba de
+       * 3,8 ms a 23,7 (15,4 de ellos de layerización). Era lo que trancaba el
+       * scroll de toda la home.
+       *
+       * El margen de una pantalla alcanza de sobra: el tramo del dibujo
+       * arranca en `cover 17%`, o sea con la lámina ya asomando, así que para
+       * cuando se ve algo las animaciones hace rato que están enganchadas.
+       */
+      if (conScroll) {
+        if (quieto || !('IntersectionObserver' in window)) {
+          // Sin IntersectionObserver no hay a quién preguntarle: quedan
+          // enganchadas siempre, como antes.
+          if (!quieto) lamina.classList.add('axo-cerca');
+          return;
+        }
+        const cerca = new IntersectionObserver(
+          (entradas) => {
+            for (const e of entradas) lamina.classList.toggle('axo-cerca', e.isIntersecting);
+          },
+          { rootMargin: '100% 0px' },
+        );
+        cerca.observe(lamina);
+        return;
+      }
+
+      // Plan B para navegadores sin scroll-driven animations: la lámina se
+      // dibuja por tiempo la primera vez que entra en pantalla.
+      if (quieto || !('IntersectionObserver' in window)) return;
 
       lamina.classList.add('axo-pendiente');
       const io = new IntersectionObserver(

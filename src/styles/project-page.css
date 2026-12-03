@@ -9,13 +9,19 @@
 h1.proj-title{font-family:var(--font-display);font-weight:500;font-size:clamp(2.2rem,5vw,4rem);line-height:1.02;letter-spacing:-.025em;margin-top:.9rem;max-width:16ch}
 
 /* ---------- portada a la izquierda, descripción al costado ----------
-   El ALTO de la portada es lo que se fija (topado en 560px, ver --cover-h en
-   .proj-cover) e igual en TODOS los proyectos, sea cual sea su proporción —
-   así todas las fichas guardan la misma banda vertical. El ANCHO de la columna
-   se deriva de eso (`max-content`: toma el ancho que le da el aspect-ratio de
-   cada portada a ese alto fijo) — por eso una portada más ancha que 6/7 (ver
-   `portadaAspecto`, ej. Patios del Regimiento en 1/1) ensancha su propia
-   columna en vez de perder alto para seguir siendo 480px de ancho. */
+   Lo que se fija es el ANCHO de la portada (topado en 480px, ver --cover-w en
+   .proj-cover) e igual en TODAS las fichas, sea cual sea la proporción de la
+   caja; el alto lo deriva el `aspect-ratio`. Así las diez comparten las dos
+   líneas que se leen de un vistazo: dónde termina la foto y dónde empieza el
+   texto. Una portada apaisada (`portadaAspecto`, ej. Patios del Regimiento y
+   Terrazas de Italia en 1/1) conserva su encuadre pero queda más BAJA, en vez
+   de ensanchar su columna y correrle el texto 80px a la derecha.
+   ⚠ Fue al revés un tiempo (alto fijo, ancho derivado): la banda vertical
+   quedaba igual en las diez, pero las dos fichas cuadradas arrancaban el texto
+   en otra x y con 80px menos de columna, y al lado de las otras ocho se leían
+   como una página distinta. Entre compartir el alto de la foto y compartir la
+   línea del texto, gana el texto: es lo que el ojo sigue al bajar por la
+   página. */
 .proj-top{
   display:grid;
   grid-template-columns:max-content minmax(0,1fr);
@@ -32,15 +38,22 @@ h1.proj-title{font-family:var(--font-display);font-weight:500;font-size:clamp(2.
    La proporción de la CAJA (--cover-ar, inline desde `portadaAspecto`) se
    puede overridear por proyecto — ⚠ tiene que coincidir con COVER_AR_DEFAULT
    en ProjectLayout.astro (decide qué ancho pedirle a la imagen), o con el
-   valor real de `portadaAspecto` cuando lo hay.
-   --cover-h es la MISMA curva que el clamp de ancho de antes (260px/38vw/480px)
-   pero multiplicada por 7/6 → a igual viewport, una portada 6/7 mide EXACTO lo
-   mismo que medía cuando el ancho era lo fijo (sin esto, cambiar el modelo de
-   "ancho fijo" a "alto fijo" hubiera corrido el tamaño de las 9 fichas que se
-   quedan en 6/7, no sólo el de la que cambia de proporción). */
+   valor real de `portadaAspecto` cuando lo hay. */
 .proj-cover{
-  --cover-h:clamp(303px,44.33vw,560px);
-  position:relative;height:var(--cover-h);aspect-ratio:var(--cover-ar,6/7);overflow:hidden;
+  --cover-w:clamp(260px,38vw,480px);
+  position:relative;width:var(--cover-w);aspect-ratio:var(--cover-ar,6/7);overflow:hidden;
+  /* ⚠ El ancho va ESCRITO (--cover-w) y NO deducido del alto + aspect-ratio.
+     La columna de la portada es un track `max-content` y el `max-content` de
+     una caja sin ancho propio no se mide igual en todos los navegadores:
+     Chrome usa el ancho que transfiere el aspect-ratio, pero otros le suman el
+     tamaño intrínseco del <img>, que en una imagen responsive NO es el del
+     archivo sino el del candidato dividido por su densidad — o sea, el último
+     tramo del `sizes`, que es `coverRender` (840px en Villa Platero, ver
+     ProjectLayout). Ahí el track medía 840, la foto seguía midiendo 480 y
+     quedaban 360px de hueco entre la foto y el texto, con el texto aplastado
+     contra el borde derecho. Pasaba en las 7 fichas cuya foto es más ancha que
+     su caja y no en las 3 verticales (Vila Rodona, Terrazas de Cajal, Sushi
+     WOK), que es justo el síntoma de "algunas fichas quedan bien y otras no". */
   background:var(--paper-deep);border:1px solid var(--line);
   /* por si llega con la foto de la card de fondo provisorio (Transiciones.astro) */
   background-size:cover;background-position:50% 50%;
@@ -50,7 +63,11 @@ h1.proj-title{font-family:var(--font-display);font-weight:500;font-size:clamp(2.
   view-transition-name:proj-foto;
 }
 html.vt-sin-portada .proj-cover{view-transition-name:none}
-.proj-cover picture,.proj-cover img{width:100%;height:100%}
+/* La foto va FUERA DEL FLUJO: así no aporta nada al tamaño intrínseco de la
+   caja y la columna de la grilla no puede depender de qué archivo bajó el
+   navegador (ver la nota del ancho, arriba). La caja ya es `position:relative`
+   y `overflow:hidden`, así que el recorte y el encuadre no cambian. */
+.proj-cover picture,.proj-cover img{position:absolute;inset:0;width:100%;height:100%}
 /* ×1.06: un toque de zoom parejo en TODAS las portadas, encima del --pz manual
    de cada foto — las fichas se sentían con demasiado aire de foto "de catálogo"
    sin recortar nada; un acercamiento leve les da más presencia sin que se note
@@ -81,8 +98,8 @@ html.vt-sin-portada .proj-cover{view-transition-name:none}
    La viñeta es una rayita petróleo —el mismo gesto del eyebrow— en vez del
    punto del navegador, y la etiqueta de cada línea va en tinta para que el ojo
    pueda saltar de etiqueta en etiqueta sin leer el renglón entero.
-   ⚠ La lista está pensada para NO pasar el alto de la portada (--cover-h, 560px
-   en escritorio). Si a un proyecto hay que sumarle un dato y ya no entra, se
+   ⚠ La lista está pensada para NO pasar el alto de la portada (560px en
+   escritorio con la caja en 6/7; 480 en las dos cuadradas). Si a un proyecto hay que sumarle un dato y ya no entra, se
    saca el de menos peso para un inversor antes que dejar que la columna crezca:
    el orden de importancia es tipologías, régimen y gastos comunes, cocheras,
    amenities, espacio exterior y al final estructura y terminaciones. */
@@ -137,11 +154,9 @@ html.vt-sin-portada .proj-cover{view-transition-name:none}
    a crecer. */
 @media(max-width:1100px){
   .proj-top{grid-template-columns:minmax(0,1fr);gap:clamp(1.6rem,4vw,2.4rem)}
-  /* apilado: vuelve al modelo de ancho fijo (el de arriba es a propósito para
-     el desktop en dos columnas, acá el alto fijo no tiene sentido — una
-     portada cuadrada se vería igual de ANCHA que una vertical, pegada al
-     ancho completo, en vez de más chica en la columna que ahora no existe) */
-  .proj-cover{--cover-h:auto;width:min(100%,440px);margin-inline:auto}
+  /* apilado: el mismo modelo de ancho fijo, con la portada centrada y topada
+     en 440px para que en una tablet no se coma una pantalla entera de alto */
+  .proj-cover{--cover-w:min(100%,440px);margin-inline:auto}
   /* Apilado, el texto se centra bajo la portada como una columna de lectura
      de 66 caracteres. Iba a ancho completo (`max-width:none`) y en una tablet
      eso eran ~110 caracteres por renglón —el doble de lo cómodo— justo debajo

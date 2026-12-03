@@ -154,51 +154,49 @@ const { anterior, siguiente } = vecinos(await getCollection('proyectos'), slug);
 
 /*
  * Ancho REAL que el navegador tiene que rasterizar de la portada.
- * Lo que manda es el ALTO de la caja, topado en COVER_H_MAX (ver --cover-h en
- * .proj-cover, project-page.css: el ancho de la columna se DERIVA de ese alto
- * fijo según la proporción de cada portada — no al revés). Con
- * `object-fit:cover`, el navegador escala la foto hasta que su lado más
- * exigente llena la caja: si la foto es más ancha que la caja (proporción >
- * coverBoxAr) manda el ALTO y el ancho renderizado = COVER_H_MAX × proporción
- * de la foto; si es más angosta, manda el ANCHO de la caja. Las dos se cubren
- * con `COVER_H_MAX × max(coverBoxAr, coverAr)`. Villa Platero (1.50) necesita
+ * Lo que manda es el ANCHO de la caja, topado en COVER_W (ver --cover-w en
+ * .proj-cover, project-page.css: es el mismo en todas las fichas y el alto se
+ * deriva de la proporción de la caja). Con `object-fit:cover` el navegador
+ * escala la foto hasta que su lado más exigente llena la caja: si la foto es
+ * más ancha que la caja (coverAr > coverBoxAr) manda el ALTO, y para llenarlo
+ * la foto se pasa de ancho en la proporción `coverAr / coverBoxAr`; si es más
+ * angosta o igual, alcanza con el ancho de la caja. De ahí el
+ * `max(1, coverAr / coverBoxAr)`. Villa Platero (1.50 en una caja 6/7) necesita
  * 840px — pidiéndole menos el navegador la estiraba y salía blanda. El zoom
  * manual (`portadaZoom`) multiplica sobre eso.
  * ⚠ COVER_AR_DEFAULT debe coincidir con el fallback del `aspect-ratio` de
- * `.proj-cover` en project-page.css, y COVER_H_MAX con su `--cover-h` — si se
- * cambia uno hay que cambiar el otro.
+ * `.proj-cover` en project-page.css, y COVER_W con el tope de su `--cover-w` —
+ * si se cambia uno hay que cambiar el otro.
  */
-const COVER_W = 480; // ancho de la caja cuando está en 6/7 (su ancho de referencia)
+const COVER_W = 480; // ancho de la caja (fijo, igual en todos los proyectos)
 const COVER_AR_DEFAULT = 6 / 7; // proporción por defecto de la caja de la portada
-const COVER_H_MAX = COVER_W / COVER_AR_DEFAULT; // 560 — alto MÁXIMO de la caja (fijo, igual en todos los proyectos)
 const coverBoxAr = portadaAspecto
   ? (([w, h]) => w / h)(portadaAspecto.split('/').map(Number))
   : COVER_AR_DEFAULT;
 const coverAr = portada ? portada.width / portada.height : coverBoxAr;
-const coverRender = Math.round(COVER_H_MAX * Math.max(coverBoxAr, coverAr) * (portadaZoom ?? 1));
+/* cuánto se pasa de ancho la foto respecto de la caja, por el `object-fit:cover` */
+const factorAncho = Math.max(1, coverAr / coverBoxAr) * (portadaZoom ?? 1);
+const coverRender = Math.round(COVER_W * factorAncho);
 
 /*
  * `sizes` POR TRAMO. Hasta 2026-12-03 era `${coverRender}px` fijo, o sea el
  * ancho del escritorio ancho para toda pantalla: un teléfono de 412px a DPR
  * 1,75 pedía 840 × 1,75 y bajaba el escalón de 1680 (237 KB en Villa Platero)
  * para una caja de 392px. Los tramos replican la CSS de `.proj-cover`:
- *   · ≤1100px se apila: la caja mide `min(100% del wrap, 440px)` de ancho y su
- *     alto sale de la proporción de la caja, así que la foto se rasteriza a
- *     ancho de caja × max(caja, foto) / caja × zoom (= `factorApilada`). Con el
- *     gutter de 20px de los teléfonos, la caja es `100vw − 40px` hasta 480px.
- *   · 1101–1263px manda `--cover-h` = 44,33vw (todavía no llegó al tope).
- *   · desde 1264px, el tope: `coverRender`, el mismo número de siempre.
+ *   · ≤1100px se apila: la caja mide `min(100% del wrap, 440px)` de ancho, así
+ *     que la foto se rasteriza a ancho de caja × `factorAncho`. Con el gutter
+ *     de 20px de los teléfonos, la caja es `100vw − 40px` hasta 480px.
+ *   · 1101–1263px manda `--cover-w` = 38vw (todavía no llegó al tope).
+ *   · desde 1264px, el tope: `coverRender`.
  * Sin min()/clamp() adentro del `sizes` a propósito: con media queries y calc
  * lo entiende cualquier Safari.
- * ⚠ Estos cortes copian los de project-page.css (1100px, 440px, 44.33vw y el
+ * ⚠ Estos cortes copian los de project-page.css (1100px, 440px, 38vw y el
  * gutter de global.css): si cambian allá, cambian acá.
  */
-const factorApilada = (Math.max(coverBoxAr, coverAr) / coverBoxAr) * (portadaZoom ?? 1);
-const factorAlto = Math.max(coverBoxAr, coverAr) * (portadaZoom ?? 1);
 const coverSizes = [
-  `(max-width: 480px) calc((100vw - 40px) * ${factorApilada.toFixed(3)})`,
-  `(max-width: 1100px) ${Math.round(440 * factorApilada)}px`,
-  `(max-width: 1263px) calc(44.33vw * ${factorAlto.toFixed(3)})`,
+  `(max-width: 480px) calc((100vw - 40px) * ${factorAncho.toFixed(3)})`,
+  `(max-width: 1100px) ${Math.round(440 * factorAncho)}px`,
+  `(max-width: 1263px) calc(38vw * ${factorAncho.toFixed(3)})`,
   `${coverRender}px`,
 ].join(', ');
 /* Escalones: los dos de siempre (1× y 2× del escritorio ancho) más tres

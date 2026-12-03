@@ -21,8 +21,8 @@
 .axo .c-m1 { fill: #f3eee5; }
 .axo .c-m2 { fill: #ddd5c8; }
 .axo .c-m3 { fill: #ebe5da; }
-.axo .c-v { fill: #cddfda; fill-opacity: 0.3; }
-.axo .c-vb { fill: #cddfda; fill-opacity: 0.14; }
+.axo .c-v { fill: #cddfda; --fo: 0.3; fill-opacity: var(--fo); }
+.axo .c-vb { fill: #cddfda; --fo: 0.14; fill-opacity: var(--fo); }
 .axo .c-vo { fill: #b8c7c3; }
 .axo .c-u1 { fill: #fefdfb; }
 .axo .c-u2 { fill: #e9e6df; }
@@ -44,9 +44,10 @@
 .axo .c-rug { fill: #ebe6dd; }
 /* la copa lleva relleno Y contorno en un mismo path (va después de la regla
    general de los `c-`, que les saca el trazo) */
-.axo .c-copa { fill: #fbfaf6; fill-opacity: 0.9; stroke: #6b675f; stroke-width: 0.55; stroke-linejoin: round; }
+.axo .c-copa { fill: #fbfaf6; --fo: 0.9;
+  fill-opacity: var(--fo); stroke: #6b675f; stroke-width: 0.55; stroke-linejoin: round; }
 .axo .c-fig { fill: #9d998f; }
-.axo .c-sombra { fill: #1a1916; fill-opacity: 0.07; }
+.axo .c-sombra { fill: #1a1916; --fo: 0.07; fill-opacity: var(--fo); }
 .axo .poche { fill: #3b3933; }
 
 /* ---- trazos ---- */
@@ -132,6 +133,24 @@
   from { opacity: 0; }
   to { opacity: 1; }
 }
+/* ⚠ El fundido de los rellenos va por `fill-opacity` y NO por `opacity`, y la
+   diferencia no es de gusto: `opacity` es una propiedad que el compositor sabe
+   animar, así que Chrome le arma un nodo de efecto propio a CADA elemento
+   animado — son 513 — y los recorre en cada frame de la página. Medido sobre
+   el tramo donde se dibuja la lámina: con `opacity` el frame costaba 16,2 ms
+   (8,5 de layerización) y con `fill-opacity` 6,0 ms (0,7). `fill-opacity` no
+   es compositable, así que no arma ningún nodo, y el resultado en pantalla es
+   el mismo porque estos paths no tienen trazo (se lo saca la regla de los
+   `c-`). Los tres que SÍ tienen trazo —la copa de los árboles, su sombreado y
+   el grafismo petróleo— se quedan con `opacity`, que es la única que les
+   desvanece el contorno: son 27 elementos, no 513.
+   El `var(--fo, 1)` del final es lo que conserva el valor propio de cada
+   relleno (el vidrio en 0,3, la sombra en 0,07): sin eso el fundido los
+   terminaría dejando opacos. */
+@keyframes axo-relleno-fill {
+  from { fill-opacity: 0; }
+  to { fill-opacity: var(--fo, 1); }
+}
 
 @media (prefers-reduced-motion: no-preference) {
   /* atada al scroll: termina de dibujarse con la lámina a mitad de pantalla
@@ -140,21 +159,38 @@
     .axo-lamina {
       view-timeline: --axo block;
     }
-    .axo .t,
-    .axo .r {
+    /* ⚠ Las animaciones se ENGANCHAN sólo mientras la lámina está cerca
+       (`.axo-cerca`, lo pone y lo saca el IntersectionObserver del
+       componente). Son ~700 animaciones atadas al scroll —una por trazo y una
+       por relleno— y el compositor las tiene en cuenta en CADA frame de la
+       página, esté la lámina a la vista o no. Medido mientras se scrollea EL
+       HERO, a tres pantallas de distancia del dibujo: con las animaciones
+       enganchadas el frame costaba 23,7 ms, de los cuales 15,4 eran
+       layerización (`PaintArtifactCompositor::Update`); desenganchadas, 3,8 ms
+       y 0,6. O sea que el dibujo de "Quiénes somos" era lo que trancaba el
+       scroll del hero. Desenganchadas la lámina se ve completa, que es
+       justamente el estado que corresponde cuando todavía no se llegó o cuando
+       ya se pasó de largo. */
+    .axo-cerca .axo .t,
+    .axo-cerca .axo .r {
       animation-timing-function: linear;
       animation-fill-mode: both;
       animation-timeline: --axo;
     }
-    .axo .t {
+    .axo-cerca .axo .t {
       stroke-dasharray: 1;
       animation-name: axo-trazo;
       animation-range: cover calc(var(--r0) + var(--k) * var(--rp)) cover calc(var(--r0) + var(--k) * var(--rp) + var(--rd));
     }
-    .axo .r {
-      animation-name: axo-relleno;
+    .axo-cerca .axo .r {
+      animation-name: axo-relleno-fill;
       animation-range: cover calc(var(--r0) + (var(--k) + 1.5) * var(--rp))
         cover calc(var(--r0) + (var(--k) + 1.5) * var(--rp) + var(--rd));
+    }
+    /* los únicos rellenos con trazo: ahí el fundido tiene que ser del elemento
+       entero, si no el contorno aparecería de golpe (ver el keyframe) */
+    .axo-cerca .axo .r:is(.c-copa, .l-copa2, .l-graf) {
+      animation-name: axo-relleno;
     }
   }
 
@@ -163,7 +199,13 @@
     stroke-dasharray: 1;
     stroke-dashoffset: 1;
   }
+  /* mismo reparto que arriba: el fundido va por `fill-opacity` salvo en los
+     tres rellenos con trazo (ver el keyframe `axo-relleno-fill`) */
   .axo-pendiente .axo .r {
+    fill-opacity: 0;
+  }
+  .axo-pendiente .axo .r:is(.c-copa, .l-copa2, .l-graf) {
+    fill-opacity: var(--fo, 1);
     opacity: 0;
   }
   .axo-pendiente.axo-dibujando .axo .t {
@@ -171,7 +213,11 @@
     animation-delay: calc(var(--k) * 65ms);
   }
   .axo-pendiente.axo-dibujando .axo .r {
-    animation: axo-relleno 0.7s ease both;
+    animation: axo-relleno-fill 0.7s ease both;
     animation-delay: calc(var(--k) * 65ms + 160ms);
+  }
+  /* va DESPUÉS del shorthand de arriba, que resetea `animation-name` */
+  .axo-pendiente.axo-dibujando .axo .r:is(.c-copa, .l-copa2, .l-graf) {
+    animation-name: axo-relleno;
   }
 }
