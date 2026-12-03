@@ -26,14 +26,14 @@ const frames = Array.from(
 ---
 
 <div class="living-bg" aria-hidden="true">
-  <!-- corredor de marcos: profundidad real que avanza con el scroll -->
+  {/* corredor de marcos: profundidad real que avanza con el scroll */}
   <div class="depth-corridor" data-corridor>
     {frames.map((z) => (
       <span class="depth-frame" style={`--z:${z}px`}></span>
     ))}
   </div>
 
-  <!-- "21" de fondo que gira lento durante todo el descenso -->
+  {/* "21" de fondo que gira lento durante todo el descenso */}
   <span class="lbg-ghost lbg-ghost-1" data-depth="0.05" data-scroll="-0.03" data-drift="16" data-rotate="150">21</span>
   <span class="lbg-ghost lbg-ghost-2" data-depth="0.12" data-scroll="0.05" data-drift="10">21</span>
 
@@ -48,6 +48,6 @@ const frames = Array.from(
     <span class="tl"></span><span class="tr"></span><span class="bl"></span><span class="br"></span>
   </span>
 
-  <!-- grano de papel: ruido fractal muy sutil sobre todo el fondo -->
+  {/* grano de papel: ruido fractal muy sutil sobre todo el fondo */}
   <span class="lbg-grain"></span>
 </div>

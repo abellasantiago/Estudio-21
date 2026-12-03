@@ -234,6 +234,10 @@ async function generarOg() {
 
 console.log('Generando piezas de marca en', OUT + '/');
 await generarIcono(512, 'favicon.png');
+// El de la pestaña: el navegador elige el tamaño declarado que mejor le queda
+// (BaseHead declara los dos), y para pintar 16–32px no tiene sentido bajar los
+// 26 KB del de 512. Sale del artwork directo, no de achicar el de 512.
+await generarIcono(48, 'favicon-48.png');
 await generarIcono(512, 'apple-touch-icon.png');
 await generarOg();
 rmSync(fontDir, { recursive: true, force: true });

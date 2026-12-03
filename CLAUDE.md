@@ -171,7 +171,34 @@ Cuatro decisiones que ya se tomaron y no conviene rehacer a ojo:
   Villa Platero y casi toda la galería de Sushi WOK ya venían bien comprimidas);
   `src/lib/images.ts` los descubre igual por convención de carpetas.
 
-Del lado de **la entrega**, cuatro cosas que son fáciles de romper:
+Del lado de **la entrega**, siete cosas que son fáciles de romper:
+- **Ninguna card de la home va `eager`.** Las tres primeras lo fueron desde que
+  Proyectos venía pegado al hero; con el orden actual quedan a 2+ pantallas del
+  pliegue y en un teléfono bajaban **537 KB** durante la carga inicial (el 77% de
+  la home), compitiendo con fuentes y CSS. Lighthouse móvil las metía en la cadena
+  del LCP: 4,4–4,7 s. Con las diez en `lazy` la home móvil transfiere 346 KB en
+  vez de 684 y ninguna foto entra en la cadena del LCP (1,55 s; ver "Rendimiento
+  — mediciones"). El lazy nativo las pide igual con más de una pantalla de
+  anticipación.
+- **Todo `sizes` copia la geometría real del CSS, tramo por tramo**, porque el
+  navegador elige el escalón ANTES de maquetar. Tres que tienen números copiados
+  de una hoja de estilos —si la hoja cambia, cambian ellos—:
+  · la card de la home en el carrusel (≤600px) mide `min(82%, 340px)` de una tira
+    a sangre: `(max-width: 430px) 80vw, (max-width: 600px) 340px`. Decía `92vw` y
+    un teléfono de 412px pedía 820px para un hueco de 321. Y como la foto va con
+    `object-fit: cover` en una caja 6/7, **cada card multiplica su `sizes` por
+    `max(1, proporción de la foto ÷ 6/7) × portadaZoom`**: una foto más ancha que
+    la caja se agranda hasta llenar el alto. Sin ese factor Villa Platero (1,50)
+    se veía a 0,71 px de archivo por px de pantalla en una laptop a 1× y a 0,31
+    en una tablet (medido) — blanda justo en la card. Lleva además el escalón de
+    1400 para pantallas 2×;
+  · la portada de la ficha (ver "Página de proyecto": ≤480 / ≤1100 / ≤1263 / tope),
+    que tenía un `sizes` fijo con el ancho del escritorio y en un teléfono bajaba
+    el escalón de 1680 (237 KB) para una caja de 392px;
+  · la tira de la galería (el `calc(... * 22vh)` de abajo).
+  Y los **escalones de `widths` tienen que caer cerca de lo que piden los DPR
+  comunes** (1, 1,75, 2, 3): con saltos grandes el navegador baja el de arriba.
+  La galería suma 400 y 600 de alto a sus escalones y la portada 640/960/1280.
 - **Las cards de proyecto van con `<Picture>`, no con `<Image>`.** `<Image>` emite
   UN solo formato y el default de Astro es webp (`DEFAULT_OUTPUT_FORMAT`), así que
   las diez cards —lo más visible de la home— eran las únicas fotos del sitio que
@@ -617,9 +644,17 @@ leería como "ya visto" y nunca dibujaría en la primera carga).
   display bajo el lockup, y se descartó (2026-11-09, decisión del estudio): el
   hero se queda con el eyebrow, el "21" y nada más. Si alguna vez se retoma,
   dos cosas que ya se aprendieron: el claim tiene que ir FUERA del elemento con
-  `data-immersive-title` (es el que gira en 3D) y, si se lo mete en el `<h1>`,
-  el lockup tiene que salir de ahí —son 25 capas con el mismo texto y el título
-  le llega a Google como "Estudio Estudio Estudio… 21 21 21…".
+  `data-immersive-title` (es el que gira en 3D) y va en el `<h1>` real.
+- **El bloque que gira (`.hero-title`) es un `<div>`, no el `<h1>`** (2026-12-03).
+  Adentro van las 25 capas del extruido con el mismo texto, y `aria-hidden` las
+  saca del árbol de accesibilidad pero **no del texto que lee un buscador**: con
+  el `<h1>` afuera, el título de la home le llegaba a Google como
+  "EstudioEstudio…212121". El `<h1>` es el `.sr-only` de adentro, con el texto
+  que se ve ("Estudio 21"). ⚠ `.hero-title` lleva `font-size: 2em` y
+  `font-weight: 700` —lo que le daba el navegador al `<h1>`—: las capas declaran
+  su propia letra, pero el renglón del contenedor sale de ahí, y sin eso el
+  bloque medía 8,6px menos y el lockup subía 4px. Verificado con diferencia de
+  píxeles contra el hero anterior: idéntico.
 - **`--hero-fade`** (seteado por `immersive.ts` según el scroll) desvanece al dejar el
   hero y trae de vuelta al subir: las notas mono del fondo vivo y
   el eyebrow **"Arquitectura que trasciende"** (combinado con su reveal-on-scroll inicial
@@ -1305,6 +1340,13 @@ Orden de la página: **título · (portada | descripción) · ficha técnica · 
     `aspect-ratio`. El zoom parejo de 1.06× es sólo CSS (`transform`), no entra
     en esta cuenta — el margen de las fuentes 2× ya lo absorbe sin que se note
     blando.
+    Ese `coverRender` es sólo el ÚLTIMO tramo del `sizes` (`coverSizes`, desde
+    2026-12-03): apilada (≤1100px) la caja mide `min(100%, 440px)` de ancho y la
+    foto se rasteriza a ese ancho × `max(caja, foto)/caja × zoom`; con el gutter
+    de 20px de los teléfonos, la caja es `100vw − 40px` hasta 480px; entre 1101 y
+    1263 manda `44.33vw` de alto. Hasta ese día el `sizes` era `coverRender` fijo
+    para toda pantalla y un teléfono bajaba el escalón de 1680. ⚠ Esos cortes
+    copian los de project-page.css y global.css (gutter).
 - **Ficha técnica**: banda horizontal de 5 columnas al pie del bloque, con
   `border-top` en `--ink` (marcado `<dl>` con `<dt>`/`<dd>`). La **primera celda
   va sin `padding-left`** para que su valor caiga sobre la misma línea que el
@@ -1644,7 +1686,37 @@ como siempre y no se pierde nada.
 - **SEO/accesibilidad:** `BaseHead` (meta únicos, canonical, OG/Twitter, JSON-LD),
   sitemap, robots.txt; skip-link, focus-visible, `alt`, y todo respeta
   `prefers-reduced-motion`. OG: la home usa `og-default.png`; cada proyecto con
-  portada usa la suya (ver `ProjectLayout`).
+  portada usa la suya (ver `ProjectLayout`), y las dos declaran
+  `og:image:width/height/alt` (así WhatsApp/Facebook arman la vista previa sin
+  bajar la imagen para medirla).
+- **Títulos y descripciones de las fichas** (2026-12-03): el título lleva el
+  barrio ("Villa Platero — Prado, Montevideo · Estudio 21"), que es lo que
+  alguien busca; la descripción es el **primer párrafo real del `.md`**, cortado
+  en la última oración que entre en ~158 caracteres (o en una palabra, con "…";
+  "Av." no cuenta como fin de oración). Antes las diez tenían la misma frase
+  armada ("X: proyecto terminado de Estudio 21 en Y (año).") que no decía qué
+  es cada obra. ⚠ Por eso el primer párrafo de cada proyecto es también su
+  snippet en Google: conviene que diga qué es y dónde está, como hoy.
+- **JSON-LD, en dos niveles y enlazado por `@id`**:
+  · en todas las páginas, el estudio (`Organization` + `LocalBusiness`,
+    `#estudio`: dirección, mail, teléfono, `hasMap`, `logo` = el lockup real en
+    PNG) y el sitio (`WebSite`, `#sitio`). La `image` del estudio es siempre la
+    de marca: antes era la og:image de la página y en cada ficha "era" la portada
+    de una obra;
+  · en cada ficha, la página (`WebPage`, publicada por `#estudio`) y la obra:
+    `ApartmentComplex` con `numberOfAccommodationUnits` si tiene unidades, si no
+    `Place` (Sushi WOK). Dirección y `geo` salen del frontmatter, las mismas del
+    mapa. Antes las diez eran `Residence`, el restaurante incluido.
+  · **Nada inventado**: sin código postal, coordenadas ni horarios del estudio,
+    y sin m² (uno de los diez es una estimación). Si un dato no está en
+    `site.ts` o en el frontmatter, no va.
+- **La 404 lleva `robots: noindex` y no lleva canonical** (prop `noindex` de
+  `BaseLayout`), y su título es un `<h1>`. Tenía canonical a `/404/`, una URL que
+  no existe.
+- **En el template de un `.astro`, los comentarios van como `{/* */}`, no como
+  `<!-- -->`.** Astro emite los comentarios HTML tal cual en la página
+  publicada: eran 38 en la home, 2 KB gzip que bajaba cada visitante (el 7,5% del
+  HTML). Adentro de `<script>` o `<style>` siguen siendo comentarios de JS/CSS.
 
 ## Marca — piezas derivadas del logo
 
@@ -1664,6 +1736,10 @@ para previsualizar sin pisar `public/`):
   grises** — negro a `--ink`, blanco a `--paper`, interpolando por luminancia para no
   perder el antialias. La composición no se toca: es el mismo icono de siempre, con
   los colores del sitio.
+- **`favicon-48.png`** (48×48, 1,4 KB): el mismo icono, generado desde el artwork
+  y no achicando el de 512. Es el que usa la pestaña: `BaseHead` declara los dos
+  tamaños y el navegador elige el que le queda. Antes cada primera visita bajaba
+  los 26 KB del de 512 para pintar 16×16.
 - **`og-default.png`** (1200×630, antes 1920×1080 en blanco y negro con otro
   tagline): logo en `--ink` sobre `--paper`, con la "luz de estudio" del hero, el
   "21" fantasma en `--paper-deep`, las marcas de registro del sitio y la bajada
@@ -1945,9 +2021,62 @@ traen `</script>`: el único `define:vars` del sitio (`Transiciones.astro`) pasa
 el `base` de la config, una constante. Conviene migrar cuando se pueda probar
 el build entero con calma.
 
+## Rendimiento — mediciones
+
+Línea de base y estado actual (auditoría del 2026-12-03). **Todo es de
+laboratorio** (Lighthouse 12 y Chrome por CDP en una sola máquina): el sitio no
+tiene todavía tráfico real, así que no hay datos de campo (CrUX / p75) y el INP
+de verdad no se puede medir — lo de abajo es un proxy.
+
+**Cómo se mide** (para repetirlo bajo las mismas condiciones):
+- Sobre `npm run build`, NO sobre `npm run dev`. Servido con un servidor que
+  imita a GitHub Pages: **HTTP/2 + TLS, gzip y `max-age=600`**. Con HTTP/1.1
+  (`astro preview`) la portada de la ficha espera detrás de las 6 conexiones
+  que ocupan fuentes y CSS, y el LCP móvil sale ~1 s peor de lo que da en Pages.
+- Lighthouse **3 corridas por página y perfil, mediana**; móvil = perfil por
+  defecto (4G lenta simulada + CPU ×4), escritorio = `desktop-config`.
+- La 404 se mide en `/404.html` (Lighthouse se niega a auditar una respuesta 404).
+
+| Página (HTTP/2) | Perf. móvil | LCP móvil | KB móvil | Perf. escr. | LCP escr. |
+|---|---|---|---|---|---|
+| Home | 84 → **100** | 4,43 → **1,55 s** | 684 → 346 | 98 → 99 | 0,64 → 0,38 s |
+| Villa Platero | 96 → **98** | 2,78 → **2,25 s** | 721 → 537 | 100 | 0,42 → 0,40 s |
+| Sushi WOK | 99 → 99 | 2,03 → 1,83 s | 358 → 304 | 100 | 0,36 s |
+| 404 | 100 | 1,35 → 1,28 s | 119 → 94 | 100 | 0,32 → 0,28 s |
+
+CLS 0 en todas; TBT ≤ 114 ms (móvil, Sushi WOK, igual que antes). Accesibilidad
+100 y SEO 100 en todas, salvo **SEO 66 en la 404, a propósito** (`noindex`).
+**Buenas prácticas 78–79 en la home sobre HTTPS** por el formulario de Contacto:
+con `formEndpoint` en `null` su `action` es `mailto:` y Chrome lo marca como
+envío inseguro. Se va solo al completar ese pendiente (sobre HTTP no aparece).
+
+**Latencia de interacción (proxy de INP)**, Event Timing con CPU ×4: abrir el
+visor de la galería ~170–185 ms (el peor caso, igual antes y después), filtros
+y menú 24–56 ms en móvil, el toggle "Recorrer en 3D" ~200 ms en escritorio con
+CPU ×4 (sin throttling es una fracción).
+
+**Nitidez**: un script recorre cada foto cargada y compara los píxeles del
+archivo elegido (el descriptor `w` del candidato que bajó — `naturalWidth` NO
+sirve, viene corregido por densidad) con los píxeles físicos de su caja con
+`object-fit: cover`, en teléfono 1,75× y 3×, tablet 2×, laptop 1× y Mac 2×.
+Ninguna foto quedó por debajo de lo que tenía; las que siguen abajo de 1 lo
+están por el tamaño del archivo original (retratos a 3×, una portada de 946px).
+Donde ahora se baja un escalón más chico porque antes se pedía de más (portada
+de la ficha en el teléfono: 1280 en vez de 1680), el SSIM contra el original al
+tamaño físico baja de 0,9706 a 0,9647 con −31% de peso: la misma regla del
+escritorio, que siempre recibió el archivo justo.
+
 ## Pendientes antes de publicar
 
-- **Dominio real** en `site` (`astro.config.mjs`) + `public/robots.txt` — de ahí salen canonical, sitemap y URLs absolutas de OG. Hoy es el placeholder `estudio21arq.com`.
+- **Dominio real** en `site` (`astro.config.mjs`) + `public/robots.txt` — de ahí salen canonical, sitemap y URLs absolutas de OG (y los `@id`/`url` del JSON-LD). Hoy es el placeholder `estudio21arq.com`: mientras siga así, todo eso apunta a un dominio que no es el del sitio.
+- **Caché de largo plazo para `/_astro/`** — no se puede desde el repo. GitHub
+  Pages manda `Cache-Control: max-age=600` a TODO, incluidos los archivos de
+  `/_astro/`, que llevan hash en el nombre y nunca cambian: a los 10 minutos el
+  navegador vuelve a preguntar por cada foto y cada fuente. Con el dominio
+  propio conviene servirlo detrás de algo que permita headers (Cloudflare,
+  Netlify, Cloudflare Pages: `/_astro/*` con `public, max-age=31536000,
+  immutable`; el HTML sin caché largo). Es lo único que Lighthouse sigue
+  marcando en rendimiento ("uses-long-cache-ttl").
 - **m² de Cavas de Haedo**: es **estimado** (~80 m²/unidad, promedio de los
   otros proyectos), no es dato oficial. Es el único que queda estimado: los
   años y los m² de Villa Platero, Vila Rodona y Chana I los dio el estudio

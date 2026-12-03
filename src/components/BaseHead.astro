@@ -1,5 +1,7 @@
 ---
+import { getImage } from 'astro:assets';
 import { site } from '../data/site';
+import banner from '../assets/marca/banner_negro.png';
 // (El preload de fuentes vive en BaseLayout: TODOS los woff2 se precargan ahí,
 // junto a sus @font-face con font-display:block — sin frame de fuente fallback.)
 
@@ -8,37 +10,89 @@ interface Props {
   description: string;
   /** Ruta o URL de la imagen para compartir. Por defecto, la del sitio. */
   image?: string;
+  /** Medidas y texto alternativo de esa imagen (por defecto, los de og-default.png). */
+  imageWidth?: number;
+  imageHeight?: number;
+  imageAlt?: string;
   /** JSON-LD adicional para esta página (ej. el proyecto). */
   jsonLd?: Record<string, unknown> | Record<string, unknown>[];
+  /** Página que no se indexa (la 404): sin canonical y con `robots: noindex`. */
+  noindex?: boolean;
 }
 
-const { title, description, image = site.ogImage, jsonLd } = Astro.props;
+const {
+  title,
+  description,
+  image = site.ogImage,
+  jsonLd,
+  noindex = false,
+} = Astro.props;
+// og-default.png mide 1200×630 (lo genera scripts/generar-marca.mjs): si la
+// página no trae imagen propia, se declaran esas medidas. Con las medidas en
+// el HTML, Facebook/WhatsApp/LinkedIn arman la vista previa en el primer
+// intento en vez de bajar la imagen para medirla.
+const esImagenDelSitio = image === site.ogImage;
+const imageWidth = Astro.props.imageWidth ?? (esImagenDelSitio ? 1200 : undefined);
+const imageHeight = Astro.props.imageHeight ?? (esImagenDelSitio ? 630 : undefined);
+const imageAlt =
+  Astro.props.imageAlt ??
+  (esImagenDelSitio ? `${site.nombre} — Arquitectura y desarrollo · Montevideo, Uruguay` : undefined);
 
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
 const ogImage = new URL(image, Astro.site).href;
+const siteUrl = new URL(import.meta.env.BASE_URL, Astro.site).href;
 
-// JSON-LD base: Organization + LocalBusiness con la dirección real.
+/*
+ * JSON-LD base, en TODAS las páginas: el estudio (Organization +
+ * LocalBusiness, con la dirección real) y el sitio (WebSite, de donde Google
+ * toma el nombre del sitio en los resultados). Llevan `@id` para que el bloque
+ * de cada ficha los nombre sin repetirlos.
+ * La `image` del estudio es SIEMPRE la de marca: hasta 2026-12-03 era la
+ * og:image de la página, así que en cada ficha el estudio "tenía" de imagen la
+ * portada de una obra. El `logo` es el lockup real (banner_negro.png) en PNG.
+ * Todo sale de data/site.ts: nada inventado (sin código postal, sin
+ * coordenadas del estudio, sin horarios, que no están confirmados).
+ */
+const orgId = `${siteUrl}#estudio`;
+const logo = await getImage({ src: banner, format: 'png' });
 const business = {
   '@context': 'https://schema.org',
   '@type': ['Organization', 'LocalBusiness'],
+  '@id': orgId,
   name: site.nombre,
   legalName: site.nombreLargo,
   description: site.descripcion,
   email: site.email,
-  url: Astro.site?.href,
-  image: ogImage,
+  url: siteUrl,
+  logo: new URL(logo.src, Astro.site).href,
+  image: new URL(site.ogImage, Astro.site).href,
   address: {
     '@type': 'PostalAddress',
     streetAddress: site.direccion.calle,
     addressLocality: site.direccion.ciudad,
     addressCountry: site.direccion.paisISO,
   },
-  areaServed: 'Montevideo, Uruguay',
+  hasMap: site.mapsUrl,
+  areaServed: { '@type': 'City', name: 'Montevideo' },
   ...(site.telefono ? { telephone: site.telefono } : {}),
   ...(site.instagram ? { sameAs: [site.instagram] } : {}),
 };
+const website = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  '@id': `${siteUrl}#sitio`,
+  name: site.nombre,
+  alternateName: site.nombreLargo,
+  url: siteUrl,
+  inLanguage: 'es',
+  publisher: { '@id': orgId },
+};
 
-const jsonLdBlocks = [business, ...(jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [])];
+const jsonLdBlocks = [
+  business,
+  website,
+  ...(jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : []),
+];
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
@@ -46,35 +100,43 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="generator" content={Astro.generator} />
-<!-- color del chrome del navegador en mobile (barra de direcciones) = papel del sitio -->
+{/* color del chrome del navegador en mobile (barra de direcciones) = papel del sitio */}
 <meta name="theme-color" content="#EAE8E2" />
 
 <title>{title}</title>
 <meta name="description" content={description} />
-<link rel="canonical" href={canonical} />
+{noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
 
-<!-- Open Graph -->
+{/* Open Graph */}
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content={site.nombre} />
 <meta property="og:locale" content="es_UY" />
 <meta property="og:title" content={title} />
 <meta property="og:description" content={description} />
-<meta property="og:url" content={canonical} />
+{!noindex && <meta property="og:url" content={canonical} />}
 <meta property="og:image" content={ogImage} />
+{imageWidth && <meta property="og:image:width" content={String(imageWidth)} />}
+{imageHeight && <meta property="og:image:height" content={String(imageHeight)} />}
+{imageAlt && <meta property="og:image:alt" content={imageAlt} />}
 
-<!-- Twitter -->
+{/* Twitter */}
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content={title} />
 <meta name="twitter:description" content={description} />
 <meta name="twitter:image" content={ogImage} />
+{imageAlt && <meta name="twitter:image:alt" content={imageAlt} />}
 
-<!-- Iconos -->
+{/* Iconos. El de 48px es el que usa la pestaña (el navegador elige el
+    tamaño que mejor le queda): el de 512 pesa 26 KB y se bajaba en cada
+    primera visita para pintar 16×16. El de 512 sigue para quien pida uno
+    grande (buscadores, accesos directos). Los genera scripts/generar-marca.mjs. */}
+<link rel="icon" type="image/png" sizes="48x48" href={`${base}/favicon-48.png`} />
 <link rel="icon" type="image/png" sizes="512x512" href={`${base}/favicon.png`} />
 <link rel="apple-touch-icon" href={`${base}/apple-touch-icon.png`} />
 
 <link rel="sitemap" href={`${base}/sitemap-index.xml`} />
 
-<!-- JSON-LD -->
+{/* JSON-LD */}
 {jsonLdBlocks.map((block) => (
   <script is:inline type="application/ld+json" set:html={JSON.stringify(block)} />
 ))}

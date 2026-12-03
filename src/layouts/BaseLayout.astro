@@ -49,12 +49,27 @@ interface Props {
   title: string;
   description: string;
   image?: string;
+  imageWidth?: number;
+  imageHeight?: number;
+  imageAlt?: string;
   jsonLd?: Record<string, unknown> | Record<string, unknown>[];
+  /** No indexar (la 404). */
+  noindex?: boolean;
   /** Activa la capa inmersiva (sólo la home). */
   immersive?: boolean;
 }
 
-const { title, description, image, jsonLd, immersive = false } = Astro.props;
+const {
+  title,
+  description,
+  image,
+  imageWidth,
+  imageHeight,
+  imageAlt,
+  jsonLd,
+  noindex,
+  immersive = false,
+} = Astro.props;
 
 // Se agrega `is-immersive` lo antes posible (antes del primer paint) para evitar
 // el flash del layout de fallback. El motor (immersive.ts) toma el control en runtime.
@@ -83,10 +98,10 @@ const speculationRules = JSON.stringify({
 <!doctype html>
 <html lang="es" data-immersive-page={immersive ? '' : undefined}>
   <head>
-    <!-- fuentes: preload de cada woff2 (misma URL que su @font-face de abajo —
+    {/* fuentes: preload de cada woff2 (misma URL que su @font-face de abajo —
          el `crossorigin` es obligatorio en preloads de fuentes, aun same-origin,
          si no el navegador la baja DOS veces) + @font-face con font-display:block
-         → el "21" pinta directo con Space Grotesk, sin frame de fuente fallback. -->
+         → el "21" pinta directo con Space Grotesk, sin frame de fuente fallback. */}
     {fontFaces.map((f) => (
       <link rel="preload" as="font" type="font/woff2" href={f.url} crossorigin="anonymous" />
     ))}
@@ -96,7 +111,16 @@ const speculationRules = JSON.stringify({
         formulario de Contacto incluido— quedaba invisible para quien navega
         sin JavaScript. */}
     <noscript><style is:inline>.reveal{opacity:1!important;transform:none!important}</style></noscript>
-    <BaseHead title={title} description={description} image={image} jsonLd={jsonLd} />
+    <BaseHead
+      title={title}
+      description={description}
+      image={image}
+      imageWidth={imageWidth}
+      imageHeight={imageHeight}
+      imageAlt={imageAlt}
+      jsonLd={jsonLd}
+      noindex={noindex}
+    />
     {immersive && <script is:inline set:html={immersiveBoot} />}
     <Transiciones />
     <script is:inline type="speculationrules" set:html={speculationRules} />

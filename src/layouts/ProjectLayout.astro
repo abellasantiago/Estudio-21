@@ -50,27 +50,97 @@ const estadoFrase = {
 }[estado];
 
 // Imagen OG de la página: la portada del proyecto si existe; si no, la del sitio.
-const ogImage = portada
-  ? (await getImage({ src: portada, width: 1200, format: 'jpg' })).src
-  : undefined;
+const og = portada ? await getImage({ src: portada, width: 1200, format: 'jpg' }) : undefined;
+const ogImage = og?.src;
 
-const title = `${nombre} — Estudio 21`;
-const description = `${nombre}: ${estadoFrase} de Estudio 21 en ${
-  barrio ? `${barrio}, ` : ''
-}${ubicacion} (${anio}).`;
+/*
+ * Título y descripción para buscadores y vistas previas.
+ * · El título suma el barrio: "Villa Platero — Prado, Montevideo · Estudio 21".
+ *   Es lo que alguien buscaría ("edificio en Prado", "Brazo Oriental"), y el
+ *   dato ya está en la ficha.
+ * · La descripción es el PRIMER PÁRRAFO del .md, el texto real del estudio,
+ *   recortado a los ~158 caracteres que muestra Google: hasta el final de la
+ *   última oración que entre (si deja al menos 80), si no en una palabra, con
+ *   "…". Las abreviaturas ("Av. Italia") no cuentan como fin de oración.
+ *   Antes era una frase armada igual para las diez ("X: proyecto terminado de
+ *   Estudio 21 en Y, Montevideo (2025).") que no decía qué es cada obra.
+ *   Si el cuerpo estuviera vacío se vuelve a esa frase.
+ */
+const title = `${nombre} — ${barrio ? `${barrio}, ` : ''}${ubicacion} · Estudio 21`;
+const DESC_MAX = 158;
+const primerParrafo = (proyecto.body ?? '')
+  .trim()
+  .split(/\r?\n\s*\r?\n/)[0]
+  .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1') // links de markdown: queda el texto
+  .replace(/[*_`]/g, '')
+  .replace(/\s+/g, ' ')
+  .trim();
+const ABREVIATURAS = /^(Av|Avda|Bv|Bvar|Gral|Dr|Dra|Ing|Arq|Sr|Sra|Nº|N\.º)$/i;
+const recortar = (t: string) => {
+  if (t.length <= DESC_MAX) return t;
+  let oracion = 0;
+  for (const m of t.matchAll(/(\S+)[.!?](?=\s|$)/g)) {
+    const fin = (m.index ?? 0) + m[0].length;
+    if (fin > DESC_MAX) break;
+    if (!ABREVIATURAS.test(m[1])) oracion = fin;
+  }
+  if (oracion >= 80) return t.slice(0, oracion);
+  const corte = t.slice(0, DESC_MAX - 1);
+  return corte.slice(0, corte.lastIndexOf(' ')).replace(/[\s,;:·—-]+$/, '') + '…';
+};
+const description = primerParrafo
+  ? recortar(primerParrafo)
+  : `${nombre}: ${estadoFrase} de Estudio 21 en ${barrio ? `${barrio}, ` : ''}${ubicacion} (${anio}).`;
 
+/*
+ * JSON-LD de la ficha: la PÁGINA (WebPage, publicada por el estudio, que se
+ * nombra por su @id — ver BaseHead) y la OBRA de la que trata.
+ * · Un desarrollo de viviendas es un `ApartmentComplex`, con su cantidad de
+ *   unidades; lo que no se cuenta en unidades (Sushi WOK, un local) queda como
+ *   `Place`. Hasta 2026-12-03 las diez decían `Residence`, el restaurante
+ *   incluido.
+ * · Dirección y coordenadas son las del frontmatter, las mismas que muestra
+ *   el mapa. Sin `direccion` o sin `coords`, esos campos no van.
+ * · Los m² NO van: uno de los diez (Cavas de Haedo) es una estimación.
+ */
 const url = new URL(Astro.url.pathname, Astro.site).href;
-const jsonLd = {
+const siteUrl = new URL(import.meta.env.BASE_URL, Astro.site).href;
+const ogAbs = og ? new URL(og.src, Astro.site).href : undefined;
+const obra = {
   '@context': 'https://schema.org',
-  '@type': 'Residence',
+  '@type': unidades != null ? 'ApartmentComplex' : 'Place',
+  '@id': `${url}#obra`,
   name: nombre,
   url,
+  ...(primerParrafo ? { description: primerParrafo } : {}),
+  ...(ogAbs ? { image: ogAbs } : {}),
   address: {
     '@type': 'PostalAddress',
+    ...(direccion ? { streetAddress: direccion } : {}),
     addressLocality: ubicacion,
     addressCountry: site.direccion.paisISO,
   },
+  ...(coords
+    ? { geo: { '@type': 'GeoCoordinates', latitude: coords[1], longitude: coords[0] } }
+    : {}),
+  ...(unidades != null
+    ? { numberOfAccommodationUnits: { '@type': 'QuantitativeValue', value: unidades } }
+    : {}),
 };
+const pagina = {
+  '@context': 'https://schema.org',
+  '@type': 'WebPage',
+  '@id': url,
+  url,
+  name: title,
+  description,
+  inLanguage: 'es',
+  isPartOf: { '@id': `${siteUrl}#sitio` },
+  publisher: { '@id': `${siteUrl}#estudio` },
+  about: { '@id': obra['@id'] },
+  ...(ogAbs ? { primaryImageOfPage: ogAbs } : {}),
+};
+const jsonLd = [pagina, obra];
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
@@ -106,8 +176,38 @@ const coverBoxAr = portadaAspecto
   : COVER_AR_DEFAULT;
 const coverAr = portada ? portada.width / portada.height : coverBoxAr;
 const coverRender = Math.round(COVER_H_MAX * Math.max(coverBoxAr, coverAr) * (portadaZoom ?? 1));
+
+/*
+ * `sizes` POR TRAMO. Hasta 2026-12-03 era `${coverRender}px` fijo, o sea el
+ * ancho del escritorio ancho para toda pantalla: un teléfono de 412px a DPR
+ * 1,75 pedía 840 × 1,75 y bajaba el escalón de 1680 (237 KB en Villa Platero)
+ * para una caja de 392px. Los tramos replican la CSS de `.proj-cover`:
+ *   · ≤1100px se apila: la caja mide `min(100% del wrap, 440px)` de ancho y su
+ *     alto sale de la proporción de la caja, así que la foto se rasteriza a
+ *     ancho de caja × max(caja, foto) / caja × zoom (= `factorApilada`). Con el
+ *     gutter de 20px de los teléfonos, la caja es `100vw − 40px` hasta 480px.
+ *   · 1101–1263px manda `--cover-h` = 44,33vw (todavía no llegó al tope).
+ *   · desde 1264px, el tope: `coverRender`, el mismo número de siempre.
+ * Sin min()/clamp() adentro del `sizes` a propósito: con media queries y calc
+ * lo entiende cualquier Safari.
+ * ⚠ Estos cortes copian los de project-page.css (1100px, 440px, 44.33vw y el
+ * gutter de global.css): si cambian allá, cambian acá.
+ */
+const factorApilada = (Math.max(coverBoxAr, coverAr) / coverBoxAr) * (portadaZoom ?? 1);
+const factorAlto = Math.max(coverBoxAr, coverAr) * (portadaZoom ?? 1);
+const coverSizes = [
+  `(max-width: 480px) calc((100vw - 40px) * ${factorApilada.toFixed(3)})`,
+  `(max-width: 1100px) ${Math.round(440 * factorApilada)}px`,
+  `(max-width: 1263px) calc(44.33vw * ${factorAlto.toFixed(3)})`,
+  `${coverRender}px`,
+].join(', ');
+/* Escalones: los dos de siempre (1× y 2× del escritorio ancho) más tres
+   intermedios para teléfonos y tablets (DPR 1,75–3), que antes caían todos en
+   el de 2×. Topados en el ancho del archivo. */
 const coverWidths = portada
-  ? [...new Set([coverRender, Math.min(coverRender * 2, portada.width)])].sort((a, b) => a - b)
+  ? [...new Set([coverRender, coverRender * 2, 640, 960, 1280].map((w) => Math.min(w, portada.width)))].sort(
+      (a, b) => a - b,
+    )
   : [COVER_W];
 
 /*
@@ -135,7 +235,14 @@ const ficha = [
 ];
 ---
 
-<BaseLayout title={title} description={description} image={ogImage} jsonLd={jsonLd}>
+<BaseLayout
+  title={title}
+  description={description}
+  image={ogImage}
+  imageWidth={og?.attributes.width ? Number(og.attributes.width) : undefined}
+  imageHeight={og?.attributes.height ? Number(og.attributes.height) : undefined}
+  imageAlt={og ? `Portada del proyecto ${nombre}` : undefined}
+  jsonLd={jsonLd}>
   {/* La foto que llega desde la card aterriza en la portada: el primer cuadro
       de la ficha (el que captura la transición) espera a que la portada exista
       en el documento. Es de las primeras cosas del <body>, así que la espera es
@@ -172,7 +279,7 @@ const ficha = [
               fallbackFormat="webp"
               alt={`Portada del proyecto ${nombre}`}
               widths={coverWidths}
-              sizes={`${coverRender}px`}
+              sizes={coverSizes}
               style={`--pf:${portadaFoco ?? '50% 50%'};--pz:${portadaZoom ?? 1}`}
               loading="eager"
               fetchpriority="high"
@@ -184,13 +291,13 @@ const ficha = [
           </div>
         )}
 
-        <!-- descripción -->
+        {/* descripción */}
         <div class="proj-desc">
           <Content />
         </div>
       </div>
 
-      <!-- ficha técnica -->
+      {/* ficha técnica */}
       <dl class="ficha">
         {ficha.map((c) => (
           <div class="cell">

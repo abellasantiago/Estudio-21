@@ -37,17 +37,26 @@ const wordLayers = Array.from({ length: WORD_LAYERS }, (_, i) => {
 ---
 
 <section class="hero" id="inicio">
-  <!-- Tramo inicial: en modo inmersivo se vuelve alto y su progreso de scroll
-       hace girar "Estudio 21". En fallback es un hero centrado normal. -->
+  {/* Tramo inicial: en modo inmersivo se vuelve alto y su progreso de scroll
+       hace girar "Estudio 21". En fallback es un hero centrado normal. */}
   <div class="hero-track" data-immersive-intro>
     <div class="hero-stage">
-      <!-- pabellón wireframe a dos puntos de fuga, detrás del título -->
+      {/* pabellón wireframe a dos puntos de fuga, detrás del título */}
       <HeroWireframe />
 
       <span class="eyebrow hero-eyebrow reveal">Arquitectura que trasciende</span>
 
       <div class="hero-title-wrap" data-depth="0.12">
-        <h1 class="hero-title" data-immersive-title>
+        {/* El bloque que gira es un <div>, no el <h1>: adentro van las 25 capas
+            del extruido con el mismo texto, y `aria-hidden` las saca del árbol
+            de accesibilidad pero NO del texto que lee un buscador. Cuando el
+            <h1> envolvía el bloque, el título de la home le llegaba a Google como
+            "EstudioEstudioEstudio…212121" (medido en dist/index.html). El <h1>
+            real es el `.sr-only` de abajo, con el texto que se ve. El 2em/700
+            que el navegador le daba al <h1> lo repone hero.css en
+            `.hero-title`: sin eso el renglón del bloque cambia y el lockup se
+            corre 4px. */}
+        <div class="hero-title" data-immersive-title>
           <span class="ht-word" aria-hidden="true">
             <span class="ht-word-3d">
               {wordLayers.map((l) =>
@@ -68,18 +77,18 @@ const wordLayers = Array.from({ length: WORD_LAYERS }, (_, i) => {
                   <span class="ht-num-layer" style={`--z:${l.z}px; color:${l.col}`}>21</span>
                 ),
               )}
-              <!-- sombra proyectada: plano horizontal bajo los dígitos, DENTRO
-                   del bloque preserve-3d → rota en el piso junto con el "21" -->
+              {/* sombra proyectada: plano horizontal bajo los dígitos, DENTRO
+                   del bloque preserve-3d → rota en el piso junto con el "21" */}
               <span class="ht-shadow"></span>
             </span>
           </span>
-          <span class="sr-only">Estudio 21</span>
-        </h1>
+          <h1 class="sr-only">Estudio 21</h1>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- Después del hero NO va texto suelto: se entra directo a la sección de
+  {/* Después del hero NO va texto suelto: se entra directo a la sección de
        presentación (Presentacion.astro). El claim y las cifras que vivían acá
-       se fueron a "El estudio" y a "Cómo operamos" respectivamente. -->
+       se fueron a "El estudio" y a "Cómo operamos" respectivamente. */}
 </section>

@@ -7,11 +7,12 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 <BaseLayout
   title="Página no encontrada — Estudio 21"
   description="La página que buscás no existe o se movió."
+  noindex
 >
   <section class="block">
     <div class="wrap">
       <span class="eyebrow">Error 404</span>
-      <h2 class="section-title">Esta página no existe.</h2>
+      <h1 class="section-title">Esta página no existe.</h1>
       <p class="lead">Puede que el enlace esté roto o que la página se haya movido.</p>
       <p class="back-home">
         <a class="btn btn--primary" href={`${base}/`}>

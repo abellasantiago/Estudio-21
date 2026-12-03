@@ -84,6 +84,12 @@
    con grosor. La perspectiva la da .hero-title-wrap (padre directo). */
 .hero-title {
   position: relative;
+  /* Las métricas que le daba el navegador cuando el bloque ERA el <h1> (2em,
+     negrita): las capas declaran su propia letra, pero el renglón de este
+     contenedor (su "strut") sale de acá, y con la letra de cuerpo el bloque
+     medía 8,6px menos y todo el lockup subía 4px. Ver Hero.astro. */
+  font-size: 2em;
+  font-weight: 700;
   text-align: center;
   transform-style: preserve-3d;
   transform-origin: center center;

@@ -55,8 +55,23 @@ const TIRA_VH_ALTO = Math.round(TIRA_H_MAX / (TIRA_VH_PCT / 100)); // 1091
 
 /* Los altos que hay que cubrir: los dos topes del clamp en 1×, y el recorrido
    entero en 2× y 3×. Con estos escalones el navegador siempre encuentra uno
-   que cubre el hueco real sin pasarse mucho. */
-const TIRA_ESCALONES = [TIRA_H_MIN, TIRA_H_MAX, TIRA_H_MIN * 2, TIRA_H_MAX * 2, TIRA_H_MAX * 3];
+   que cubre el hueco real sin pasarse mucho.
+   Los dos intermedios (400 y 600) son de 2026-12-03: los casos más comunes
+   caían justo en el salto grande entre 300 y 480, o entre 480 y 720 — un
+   teléfono a DPR 1,75 con la tira a 179px necesita 313 y bajaba el de 480
+   (Lighthouse: miniaturas de 853px para un hueco de 320×180); un Mac a DPR 2
+   con la tira a 198 necesita 396, y un iPhone a DPR 3 con la tira a 165,
+   495. Con 400 y 600 cada uno baja ~30% menos, sin quedar nunca por debajo
+   del hueco real. */
+const TIRA_ESCALONES = [
+  TIRA_H_MIN,
+  TIRA_H_MAX,
+  TIRA_H_MIN * 2,
+  400,
+  TIRA_H_MAX * 2,
+  600,
+  TIRA_H_MAX * 3,
+];
 
 /* Calidad del avif del visor. Medida contra el webp q82 que ya se servía: a
    1800px de ancho da 416 KB contra 533, o sea un 22% menos, con SSIM apenas

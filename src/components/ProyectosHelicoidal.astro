@@ -35,9 +35,35 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 // La misma <img> sirve las dos vistas: la grilla (1 / 2 / 3 columnas del wrap) y la
 // card del cilindro (376px fijos, maquetada a 2× para el supersample). Se declara el
 // MAYOR de los dos por breakpoint → ninguna de las dos queda blanda.
-const PORTADA_SIZES = '(max-width: 600px) 92vw, (max-width: 900px) 48vw, 440px';
+// En ≤600px la grilla es el CARRUSEL y la card mide `min(82%, 340px)` de una
+// tira que sangra hasta el borde (proyectos-helicoidal.css), o sea ~0,82 ×
+// (100vw − gutter) con techo de 340. Se declaraba `92vw` y un teléfono de 412px
+// a DPR 1,75 pedía el escalón de 820 para un hueco de 321px (Lighthouse: 140 KB
+// de más en la primera card sola). `80vw` cubre ese 0,82 × (100vw − 20px) en
+// todo el tramo, y desde ~430px la card ya está en su techo.
+// ⚠ Si cambia el 82% o el 340px del carrusel, cambian estos números.
+//
+// Esos anchos son los de la CAJA, pero la foto va con `object-fit: cover` en una
+// caja 6/7: una foto más ancha que eso se agranda hasta llenar el ALTO, y el
+// ancho que hay que rasterizar es caja × (proporción de la foto / 6/7) × zoom.
+// Sin ese factor, Villa Platero (1,50) se mostraba a 0,71 px de archivo por px
+// de pantalla en una laptop común (medido): estirada, blanda, justo en la card.
+// Por eso el `sizes` es POR CARD (`portadaSizes`), con su factor.
+const CARD_AR = 6 / 7; // aspect-ratio de .ph-thumb en grilla (proyectos-helicoidal.css)
+const portadaSizes = (factor: number) => {
+  const f = factor.toFixed(3);
+  return `(max-width: 430px) calc(80vw * ${f}), (max-width: 600px) ${Math.round(340 * factor)}px, (max-width: 900px) calc(48vw * ${f}), ${Math.round(440 * factor)}px`;
+};
 
-const items = proyectos.map((p) => ({ ...p.data, portada: getPortada(p.data.slug) }));
+const items = proyectos.map((p) => {
+  const portada = getPortada(p.data.slug);
+  const factor = portada
+    ? Math.max(1, portada.width / portada.height / CARD_AR) * (p.data.portadaZoom ?? 1)
+    : 1;
+  // escalones topados en el ancho del archivo (1400 = pantallas 2× con fotos anchas)
+  const anchos = [400, 600, 820, 1080, 1400].filter((w) => !portada || w <= portada.width);
+  return { ...p.data, portada, sizes: portadaSizes(factor), anchos };
+});
 const total = items.length;
 const pad = (n: number) => String(n).padStart(2, '0');
 ---
@@ -52,12 +78,12 @@ const pad = (n: number) => String(n).padStart(2, '0');
         </h2>
       </div>
 
-      <!-- Las vistas de la sección. La grilla es la de ENTRADA; el cilindro es
+      {/* Las vistas de la sección. La grilla es la de ENTRADA; el cilindro es
            un gesto opcional. La caja está oculta por defecto: el <script> la
            habilita sólo cuando el 3D es posible (hay lugar y el visitante no
            pidió menos movimiento). En 3D se relocaliza pineada en el panel
            sticky, y por eso los dos botones van juntos en un contenedor: si se
-           movieran por separado, el segundo se quedaría en el header. -->
+           movieran por separado, el segundo se quedaría en el header. */}
       <div class="ph-vistas" id="phVistas">
       <button
         type="button"
@@ -76,9 +102,9 @@ const pad = (n: number) => String(n).padStart(2, '0');
         <span class="ph-vt-txt">Ver todos</span>
       </button>
 
-      <!-- Tercera vista, todavía sin construir. Va deshabilitado a propósito:
+      {/* Tercera vista, todavía sin construir. Va deshabilitado a propósito:
            está para poder mostrar en pantalla dónde viviría y decidir con el
-           estudio qué recurso poner, no para que un visitante lo toque. -->
+           estudio qué recurso poner, no para que un visitante lo toque. */}
       <button
         type="button"
         class="btn btn--sm ph-viewnew"
@@ -134,18 +160,25 @@ const pad = (n: number) => String(n).padStart(2, '0');
                       q50): a q50 son 67 KB pero el SSIM cae un 1,5%, y esta
                       card se agranda a 1,70× al pasar por el frente del
                       cilindro. El mismo 70 le toca al webp, que acá es sólo el
-                      fallback de quien no tiene avif. */}
+                      fallback de quien no tiene avif.
+                      Las diez van `lazy`. Las tres primeras iban `eager` desde
+                      que Proyectos venía pegado al hero; desde que va después
+                      de Quiénes somos quedan a 2+ pantallas del pliegue y
+                      bajaban 537 KB (en un teléfono) que competían con las
+                      fuentes y el CSS de la primera pintura: Lighthouse móvil
+                      las metía en la cadena del LCP (4,7 s). El lazy nativo
+                      igual las pide con más de una pantalla de anticipación. */}
                   {it.portada ? (
                     <Picture
                       src={it.portada}
                       formats={['avif', 'webp']}
                       fallbackFormat="webp"
                       alt={`Portada del proyecto ${it.nombre}`}
-                      widths={[400, 600, 820, 1080]}
-                      sizes={PORTADA_SIZES}
+                      widths={it.anchos}
+                      sizes={it.sizes}
                       quality={70}
                       style={`--pf:${it.portadaFoco ?? '50% 50%'};--pz:${it.portadaZoom ?? 1}`}
-                      loading={i < 3 ? 'eager' : 'lazy'}
+                      loading="lazy"
                     />
                   ) : (
                     <span class="ph-ph">imagen pendiente</span>
