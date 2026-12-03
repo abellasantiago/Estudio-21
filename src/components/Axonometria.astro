@@ -60,9 +60,17 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
        * 3,8 ms a 23,7 (15,4 de ellos de layerización). Era lo que trancaba el
        * scroll de toda la home.
        *
-       * El margen de una pantalla alcanza de sobra: el tramo del dibujo
-       * arranca en `cover 17%`, o sea con la lámina ya asomando, así que para
-       * cuando se ve algo las animaciones hace rato que están enganchadas.
+       * ⚠ El margen es ASIMÉTRICO —medio arriba, NADA abajo— y es a propósito.
+       * Bajando, la lámina entra por abajo: con margen ahí las animaciones se
+       * prendían mientras todavía se estaba scrolleando EL HERO, que es justo
+       * el tramo que había que dejar libre (el hero mide 240vh y la lámina
+       * queda a ~1,3 pantallas del borde de abajo, así que hasta un margen de
+       * media pantalla caía adentro). Medido a 1680×1050 retina con la CPU
+       * frenada 4×: el frame del hero pasaba de 11,3 ms a 19,7 por eso solo.
+       * Sin margen abajo igual sobra anticipación, porque el primer trazo
+       * recién aparece en `cover 17%`: unos 250px de scroll DESPUÉS de que la
+       * lámina asoma. Arriba sí hay media pantalla, que es por donde entra
+       * cuando se vuelve subiendo desde Proyectos.
        */
       if (conScroll) {
         if (quieto || !('IntersectionObserver' in window)) {
@@ -75,7 +83,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
           (entradas) => {
             for (const e of entradas) lamina.classList.toggle('axo-cerca', e.isIntersecting);
           },
-          { rootMargin: '100% 0px' },
+          { rootMargin: '50% 0px 0px 0px' },
         );
         cerca.observe(lamina);
         return;
@@ -97,14 +105,54 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       io.observe(lamina);
     };
 
+    /*
+     * ⚠ Bajar los bytes y METERLOS EN LA PÁGINA son dos cosas distintas, y se
+     * hacen en momentos distintos a propósito:
+     *   · el fetch arranca cuando el navegador está ocioso (requestIdleCallback),
+     *     así no compite con las fuentes, las fotos y el arranque del motor;
+     *   · el `innerHTML` espera a que la lámina esté a dos pantallas. Insertar
+     *     el SVG son 814 nodos de una: medido con la CPU frenada 4×, una tarea
+     *     de 62 ms (46 de parseo, 41 de árbol de estilo) que caía a los ~550 ms
+     *     de cargar la home, justo cuando uno hace el primer scroll — y se
+     *     sentía como un tirón. Encima, metidos desde el principio, esos 814
+     *     nodos le suman trabajo de estilo y de capas a cada frame del hero,
+     *     que está tres pantallas más arriba.
+     * Dos pantallas de anticipación alcanzan: el dibujo recién empieza a
+     * trazarse cuando la lámina asoma por abajo.
+     */
+    let svgGuardado: string | null = null;
+    let puesta = false;
+
+    const poner = () => {
+      if (puesta || svgGuardado === null || !dosColumnas.matches) return;
+      puesta = true;
+      lamina.innerHTML = svgGuardado;
+      svgGuardado = null;
+      animar();
+    };
+
+    let cerca = !('IntersectionObserver' in window);
+    if (!cerca) {
+      const io = new IntersectionObserver(
+        (entradas) => {
+          if (!entradas.some((e) => e.isIntersecting)) return;
+          cerca = true;
+          io.disconnect();
+          poner();
+        },
+        { rootMargin: '200% 0px' },
+      );
+      io.observe(lamina);
+    }
+
     const traer = () => {
       if (pedida || !dosColumnas.matches) return;
       pedida = true;
       fetch(src)
         .then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
         .then((svg) => {
-          lamina.innerHTML = svg;
-          animar();
+          svgGuardado = svg;
+          if (cerca) poner();
         })
         .catch(() => {
           // Sin lámina la sección se lee igual: el texto es el contenido. Se
@@ -113,7 +161,13 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         });
     };
 
-    traer();
-    dosColumnas.addEventListener('change', traer);
+    const ocioso = (window as unknown as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => void })
+      .requestIdleCallback;
+    if (ocioso) ocioso(() => traer(), { timeout: 2500 });
+    else window.setTimeout(traer, 600);
+    dosColumnas.addEventListener('change', () => {
+      traer();
+      poner();
+    });
   }
 </script>

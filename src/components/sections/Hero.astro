@@ -41,6 +41,14 @@ const wordLayers = Array.from({ length: WORD_LAYERS }, (_, i) => {
        hace girar "Estudio 21". En fallback es un hero centrado normal. */}
   <div class="hero-track" data-immersive-intro>
     <div class="hero-stage">
+      {/* La luz de estudio. Es un elemento y no el `::before` del escenario
+          —que es lo que era— porque el motor le escribe la opacidad al
+          scrollear: a un pseudo-elemento sólo se le puede llegar por una
+          custom property, y ésa se HEREDA, así que escribirla en el escenario
+          le invalidaba el estilo a sus ~380 descendientes (los 342 paths del
+          wireframe, entre ellos) 60 veces por segundo. Va primera, como iba el
+          `::before`: así queda detrás del wireframe y del lockup. */}
+      <div class="hero-light" aria-hidden="true"></div>
       {/* pabellón wireframe a dos puntos de fuga, detrás del título */}
       <HeroWireframe />
 

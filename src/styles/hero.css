@@ -37,16 +37,24 @@
 }
 /* luz de estudio: centro apenas más claro detrás del "21" + viñeta sutil en
    los bordes → el objeto "apoya" en un espacio con iluminación, como en foto
-   de producto. Se va con --hero-fade al scrollear. */
-.hero-stage::before {
-  content: '';
+   de producto. Se va al scrollear: en inmersivo le escribe la opacidad el
+   motor (inline); sin motor queda en 1, que es como estaba. ⚠ Es un elemento
+   de verdad y no un `::before` a propósito — ver Hero.astro. */
+.hero-light {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  opacity: var(--hero-fade, 1);
   background:
     radial-gradient(ellipse 48% 40% at 50% 52%, rgba(252, 251, 248, 0.6), transparent 72%),
     radial-gradient(ellipse 120% 100% at 50% 44%, transparent 58%, rgba(26, 25, 22, 0.05) 100%);
+}
+/* Con el motor andando la luz cambia de opacidad en cada frame del scroll, y
+   sin capa propia eso es volver a rasterizar sus dos degradés a pantalla
+   completa (a 2× de densidad, cada vez). Medido: las tareas de rasterizado del
+   tramo pasaron de 199 a 56. Va sólo en inmersivo: si nadie la anima, pedir
+   capa es memoria de GPU regalada. */
+html.is-immersive .hero-light {
+  will-change: opacity;
 }
 /* el wireframe (z:0) es una capa posicionada: el resto del stage se apila
    por encima para que sus líneas no crucen los textos. */

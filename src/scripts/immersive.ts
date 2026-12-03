@@ -76,13 +76,25 @@ export function initImmersive(): void {
   // que animar. (Contacto, más abajo, también es opaca.) La mesa de Proyectos
   // (`section.mesa`) NO cuenta: es un tinte translúcido y el fondo se ve a través.
   const opaque = document.getElementById('estudio');
-  // Contenedores que reciben --hero-fade. Antes iba en :root, pero un custom
-  // property se hereda: escribirlo en el <html> invalidaba el estilo del
-  // documento ENTERO (~840 nodos) en cada frame del scroll. Sus consumidores
-  // reales viven todos dentro de estos dos (.hero-stage::before, .hero-eyebrow,
-  // .hero-wireframe y .lbg-note).
-  const heroEl = document.querySelector<HTMLElement>('.hero');
+  // ---- los que se desvanecen al dejar el hero --------------------------------
+  // ⚠ El motor le escribe la OPACIDAD a cada uno, en vez de escribir un
+  // --hero-fade en un contenedor y dejar que lo lean desde la CSS. Un custom
+  // property se HEREDA: escribirlo en `.hero` le invalidaba el estilo a sus 379
+  // descendientes —342 de ellos, los paths del wireframe— en cada frame del
+  // scroll, y en `.living-bg` a sus 18. Medido en una pantalla retina con la
+  // CPU frenada 4×, el recálculo de estilo era el gasto más grande del frame:
+  // 7 ms por pasada, ~10 por frame. La opacidad, en cambio, no se hereda: sólo
+  // invalida el nodo donde se escribe.
+  // (Antes de eso el --hero-fade iba en :root, o sea el documento entero.)
+  // el fondo vivo: sólo para saber si una capa de paralaje es `position:fixed`
   const bgEl = document.querySelector<HTMLElement>('.living-bg');
+  const stageLight = document.querySelector<HTMLElement>('.hero-light');
+  const notes = Array.from(document.querySelectorAll<HTMLElement>('.lbg-note'));
+  // El eyebrow es la excepción: su opacidad es el PRODUCTO del fade por el
+  // reveal-on-scroll, que maneja otro script con su propia transición, así que
+  // acá sigue yendo --hero-fade... pero escrito sobre el eyebrow mismo, que es
+  // una hoja (ver .hero-eyebrow.reveal en hero.css).
+  const eyebrow = document.querySelector<HTMLElement>('.hero-eyebrow');
   // La aparición del header la resuelve el scroll siempre-activo de BaseLayout
   // (clase `past-hero`), no este motor → aparece aunque esta capa no arrancara.
   const railFill = document.querySelector<HTMLElement>('[data-rail-fill]');
@@ -371,13 +383,20 @@ export function initImmersive(): void {
         }
       }
 
-      // las anotaciones mono del fondo se desvanecen al dejar el hero (para no
-      // entorpecer la lectura) y reaparecen al volver — se multiplica su opacidad
-      // por --hero-fade desde CSS (ver .lbg-note en immersive.css). Va en .hero y
-      // .living-bg (no en :root): ver el comentario de `heroEl`.
-      const heroFade = clamp(1 - scrollY / (vh * 0.7), 0, 1).toFixed(3);
-      wrote = put(heroEl, '--hero-fade', heroFade) || wrote;
-      wrote = put(bgEl, '--hero-fade', heroFade) || wrote;
+      // Lo que se va al dejar el hero: la luz del escenario, las anotaciones mono
+      // del fondo y el eyebrow (y más abajo el wireframe). A cada uno se le
+      // escribe su opacidad — ver el comentario de `stageLight`.
+      const heroFade = clamp(1 - scrollY / (vh * 0.7), 0, 1);
+      const fade3 = heroFade.toFixed(3);
+      if (heroLive || heroWas) {
+        wrote = put(stageLight, 'opacity', fade3) || wrote;
+        wrote = put(eyebrow, '--hero-fade', fade3) || wrote;
+      }
+      if (bgLive || bgWas) {
+        // 0.5 = la opacidad base de la nota (ver .lbg-note en immersive.css)
+        const op = (0.5 * heroFade).toFixed(3);
+        for (const n of notes) wrote = put(n, 'opacity', op) || wrote;
+      }
 
       // wireframe del hero: aparece SOLO (sin el mouse). Arranca a revelarse
       // WF_DELAY después de que el hero queda a la vista (fin del preloader, o
@@ -385,16 +404,18 @@ export function initImmersive(): void {
       // Una vez revelado, queda. El anclaje es max(heroReadyAt, t0): si la
       // pestaña cargó en background, t0 (primer frame VISIBLE) manda → el
       // revelado gradual empieza recién al hacerse visible, no ya consumido.
-      if (wireframe && heroReadyAt >= 0 && wfApplied < 1 && (heroLive || heroWas)) {
-        const wfAnchor = Math.max(heroReadyAt, t0);
-        const wp = clamp((now - wfAnchor - WF_DELAY) / WF_REVEAL_MS, 0, 1);
-        const target = wp * wp * (3 - 2 * wp);
-        const v = +target.toFixed(3);
-        if (v !== wfApplied) {
-          wfApplied = v;
-          wireframe.style.setProperty('--wf-reveal', String(v));
-          wrote = true;
+      if (wireframe && heroReadyAt >= 0 && (heroLive || heroWas)) {
+        if (wfApplied < 1) {
+          const wfAnchor = Math.max(heroReadyAt, t0);
+          const wp = clamp((now - wfAnchor - WF_DELAY) / WF_REVEAL_MS, 0, 1);
+          wfApplied = +(wp * wp * (3 - 2 * wp)).toFixed(3);
         }
+        // ⚠ La opacidad va ESCRITA y no como `--wf-reveal` leído desde la CSS:
+        // ese custom property se hereda a los 342 paths del dibujo, así que
+        // cada frame del revelado les recalculaba el estilo a todos. El 0.8 es
+        // el tope que tenía la regla de html.is-immersive (ver
+        // hero-wireframe.css): revelado del todo, el pabellón queda de fondo.
+        wrote = put(wireframe, 'opacity', (wfApplied * heroFade * 0.8).toFixed(3)) || wrote;
       }
 
       // capas del fondo: mouse (todas) + scroll + deriva + rotateY (data-rotate)
@@ -442,7 +463,9 @@ export function initImmersive(): void {
     // fuerza a 0 si el hero todavía no está a la vista: en un re-enable posterior
     // (resize) heroReadyAt ya pasó → el próximo frame calcula el valor sin flash.
     wfApplied = -1;
-    if (heroReadyAt < 0) wireframe?.style.setProperty('--wf-reveal', '0');
+    // no hace falta forzarlo a 0: en inmersivo la CSS ya parte de ahí
+    // (`--wf-reveal` sin setear = 0, ver hero-wireframe.css) y el primer frame
+    // del motor escribe la opacidad que corresponda.
     window.addEventListener('mousemove', onMouse, { passive: true });
     window.addEventListener('scroll', onScroll, { passive: true });
     running = true;
@@ -471,8 +494,11 @@ export function initImmersive(): void {
       titleFade.style.opacity = '';
       forget(titleFade);
     }
-    // no se limpia --wf-reveal: si el motor se re-habilita (resize) el wireframe
-    // debe seguir revelado, no volver a 0.
+    // el wireframe vuelve a su opacidad estática de fallback (hero-wireframe.css)
+    if (wireframe) {
+      wireframe.style.opacity = '';
+      forget(wireframe);
+    }
     if (corridor) {
       corridor.style.transform = '';
       corridor.style.opacity = '';
@@ -486,9 +512,17 @@ export function initImmersive(): void {
       railFill.style.transform = '';
       forget(railFill);
     }
-    for (const el of [heroEl, bgEl]) {
-      el?.style.removeProperty('--hero-fade');
-      forget(el);
+    if (stageLight) {
+      stageLight.style.opacity = '';
+      forget(stageLight);
+    }
+    for (const n of notes) {
+      n.style.opacity = '';
+      forget(n);
+    }
+    if (eyebrow) {
+      eyebrow.style.removeProperty('--hero-fade');
+      forget(eyebrow);
     }
     mx = my = tmx = tmy = angle = 0;
   }

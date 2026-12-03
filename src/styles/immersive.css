@@ -161,7 +161,15 @@ html.is-immersive .living-bg > *:not(.lbg-grain) {
   inset: 0;
   background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='260'%20height='260'%3E%3Cfilter%20id='n'%3E%3CfeTurbulence%20type='fractalNoise'%20baseFrequency='0.8'%20numOctaves='2'%20stitchTiles='stitch'/%3E%3CfeColorMatrix%20values='0%200%200%200%200%200%200%200%200%200%200%200%200%200%200%200%200%200%200.65%200'/%3E%3C/filter%3E%3Crect%20width='260'%20height='260'%20filter='url(%23n)'/%3E%3C/svg%3E");
   background-size: 260px 260px;
-  mix-blend-mode: multiply;
+  /* ⚠ SIN mix-blend-mode, y no es un olvido: el grano es negro puro con alfa
+     (el feColorMatrix del data-URI deja R=G=B=0 y sólo modula el alfa), y
+     multiplicar por negro da exactamente lo mismo que apoyarlo encima —
+     verificado píxel a píxel: cero diferencia. Lo que sí cambia es el precio:
+     un `mix-blend-mode` obliga al compositor a juntar TODO lo que hay detrás
+     del grano —o sea el fondo vivo entero, con el corredor de marcos en 3D y
+     su máscara— en una textura aparte en cada frame para poder mezclar. Medido
+     en una pantalla retina: la espera de la GPU por frame pasó de 8,3 ms a
+     1,6. En una Mac vieja eso era medio hero trancado. */
   opacity: 0.07;
   /* Capa estática: no participa del paralaje, no necesita layer propio. El
      `:not(.lbg-grain)` de la regla de arriba es lo que lo garantiza — antes esa

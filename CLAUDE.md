@@ -509,10 +509,19 @@ leería como "ya visto" y nunca dibujaría en la primera carga).
   - **Los custom properties se HEREDAN — ojo dónde se escriben.** `--shadow-pulse` iba
     en `.hero-title` e invalidaba el estilo de sus 26 descendientes (las 25 capas del
     extruido) en cada frame; ahora va en `.ht-shadow`, su única consumidora.
-    `--hero-fade` iba en `:root` e invalidaba el documento ENTERO (~840 nodos); ahora
-    va en `.hero` y `.living-bg`, que contienen a todos sus consumidores
-    (`.hero-stage::before`, `.hero-eyebrow`, `.hero-wireframe`,
-    `.lbg-note`). Si se agrega un consumidor fuera de esos dos, hay que sumarlo ahí.
+    Con `--hero-fade` se hizo el mismo camino dos veces: estaba en `:root`
+    (invalidaba el documento ENTERO, ~840 nodos), pasó a `.hero` + `.living-bg`
+    … que siguen siendo 379 y 18 nodos, y 342 de los 379 son los paths del
+    wireframe. **Hoy ya no se escribe ningún custom property heredado por
+    frame**: el motor le escribe la OPACIDAD a cada consumidor
+    (`.hero-light`, `.hero-wireframe`, las dos `.lbg-note`), que no se hereda y
+    sólo invalida ese nodo. La única excepción es `--hero-fade` en
+    `.hero-eyebrow`, escrito sobre el eyebrow mismo —una hoja— porque ahí la
+    opacidad es el producto del fade por el reveal-on-scroll, que maneja otro
+    script. Medido a 1680×1050 retina con la CPU frenada 4×: el recálculo de
+    estilo era 10,3 ms por frame (el gasto más grande del hero) y quedó en 1,2.
+    ⚠ Si se agrega un consumidor nuevo, va con opacidad escrita, no con un
+    custom property en un contenedor.
   - **Geometría cacheada** (`measure`): las posiciones son invariantes al scroll, así
     que se miden al cargar, en `resize` y cuando cambia el alto del documento (un
     `ResizeObserver` sobre el `body`: fuentes, imágenes, el helicoidal al filtrar).
@@ -632,9 +641,24 @@ leería como "ya visto" y nunca dibujaría en la primera carga).
   propósito (`overflow:hidden` en el contenedor para no sumar ancho al documento) y los
   extremos se disuelven contra el fade del propio SVG. **No costó un byte: el SVG ya
   viajaba en el HTML, apagado.**
-- **Textura técnica**: grano de papel (feTurbulence en data-URI, multiply, opacidad
-  0.07, `.lbg-grain`) en el fondo vivo. Luz de estudio en el stage
-  (`.hero-stage::before`: centro apenas más claro + viñeta sutil). Los parches de
+- **Textura técnica**: grano de papel (feTurbulence en data-URI, opacidad 0.07,
+  `.lbg-grain`) en el fondo vivo. ⚠ **El grano NO lleva `mix-blend-mode`** y no
+  es un olvido: es negro puro con alfa (el `feColorMatrix` deja R=G=B=0 y sólo
+  modula el alfa), así que multiplicar por él da exactamente el mismo color que
+  apoyarlo encima —verificado píxel a píxel: la diferencia es menor que el ruido
+  de sacar dos veces la misma captura—, pero un `mix-blend-mode` obliga al
+  compositor a juntar todo lo que hay detrás (el fondo vivo entero, con el
+  corredor de marcos en 3D y su máscara) en una textura aparte en CADA frame.
+  Medido en retina: la espera de la GPU por frame pasó de 8,3 ms a 1,6.
+  Luz de estudio en el stage (`.hero-light`: centro apenas más claro + viñeta
+  sutil). ⚠ Es un **elemento** y no el `::before` del escenario, que es lo que
+  era: el motor le escribe la opacidad al scrollear, y a un pseudo-elemento sólo
+  se le puede llegar con un custom property —que se hereda, y ahí vuelve el
+  problema de arriba (un `@property` con `inherits: false` tampoco sirve:
+  probado, el `::before` no ve el valor que se le pone a su elemento)—. Lleva
+  además `will-change: opacity` **sólo en inmersivo**: sin capa propia, cambiarle
+  la opacidad cada frame es volver a rasterizar sus dos degradés a pantalla
+  completa (las tareas de rasterizado del tramo pasaron de 199 a 56). Los parches de
   puntos matriz que hubo acá se sacaron (no gustaron).
 - Easter egg de blueprint "linterna" (`HeroBlueprints.astro`): **eliminado**. Estuvo
   desactivado un tiempo (import y uso comentados en `Hero.astro`) y se sacó en la
@@ -662,10 +686,17 @@ leería como "ya visto" y nunca dibujaría en la primera carga).
   su propia letra, pero el renglón del contenedor sale de ahí, y sin eso el
   bloque medía 8,6px menos y el lockup subía 4px. Verificado con diferencia de
   píxeles contra el hero anterior: idéntico.
-- **`--hero-fade`** (seteado por `immersive.ts` según el scroll) desvanece al dejar el
-  hero y trae de vuelta al subir: las notas mono del fondo vivo y
-  el eyebrow **"Arquitectura que trasciende"** (combinado con su reveal-on-scroll inicial
-  vía una custom property `--reveal`, no pisa la transición de `.reveal`).
+- **El fade al dejar el hero** (lo calcula `immersive.ts` según el scroll y lo
+  escribe como opacidad en cada elemento, ver "Presupuesto de trabajo por
+  frame") desvanece y trae de vuelta al subir: la luz del escenario, el
+  wireframe y las notas mono del fondo vivo. ⚠ **El eyebrow "Arquitectura que
+  trasciende" NO se desvanece**, aunque su regla lo pida
+  (`.hero-eyebrow.reveal{opacity:calc(var(--reveal) * var(--hero-fade,1))}`):
+  `.reveal.in{opacity:1}` de `global.css` tiene la misma especificidad y va
+  después en la hoja, así que gana. Es así desde que existe el fade (no es algo
+  que se haya roto después); si alguna vez se quiere que acompañe al resto,
+  alcanza con subirle la especificidad a la regla del eyebrow — pero es un
+  cambio visual, no un arreglo invisible.
   **Sin motor** (touch, reduced-motion, sin JS) nadie escribe `--hero-fade`, y las
   notas mono —que son `position:fixed`— quedaban a 0,5 sobre toda la página: pasaban
   por detrás de la axonometría de "Quiénes somos", que va sin recuadro. Ahí las
@@ -844,6 +875,13 @@ dibujo se edita el modelo, no un SVG.
     `cover 17%` a ~61% (`--r0`/`--rp`/`--rd`): arranca con ~3/4 de la lámina a la
     vista y termina con la lámina un poco por encima del centro. **Al subir, se
     desarma.**
+  - ⚠ **La lámina se INSERTA tarde.** Los bytes se bajan cuando el navegador
+    está ocioso (`requestIdleCallback`), pero el `innerHTML` espera a que la
+    lámina esté a dos pantallas: meter el SVG son 814 nodos de una, y medido con
+    la CPU frenada 4× eso es una tarea de 62 ms (46 de parseo, 41 de árbol de
+    estilo) que antes caía a los ~550 ms de cargar la home —justo cuando uno
+    hace el primer scroll— y se sentía como un tirón. Además, puestos desde el
+    principio, esos 814 nodos le suman ~1 ms de trabajo a cada frame del hero.
   - ⚠ **Las animaciones eran, de lejos, lo más caro del sitio, y trancaban el
     scroll de TODA la home** — hasta el hero, a tres pantallas de distancia. Son
     ~800 (298 trazos + 513 rellenos) y el compositor las recorre en cada frame
@@ -851,10 +889,18 @@ dibujo se edita el modelo, no un SVG.
     con trazas de Chrome (`PaintArtifactCompositor::Update`, o sea layerización)
     y verificados con diferencia de píxeles:
     · **se enganchan sólo con la lámina cerca** (`.axo-cerca`, lo pone y lo saca
-      un `IntersectionObserver` con un margen de una pantalla; sin la clase, la
-      CSS no les pone `animation-timeline`). Desenganchadas la lámina se ve
-      completa, que es el estado que corresponde antes de llegar y después de
-      pasar;
+      un `IntersectionObserver`; sin la clase, la CSS no les pone
+      `animation-timeline`). Desenganchadas la lámina se ve completa, que es el
+      estado que corresponde antes de llegar y después de pasar. ⚠ El margen es
+      **asimétrico: media pantalla arriba y NADA abajo**. Bajando, la lámina
+      entra por abajo, y el hero mide 240vh —o sea que la lámina queda a ~1,3
+      pantallas del borde inferior—: con margen abajo las animaciones se
+      prendían a mitad del scroll del hero, que es justo el tramo que había que
+      dejar libre (medido: el frame del hero pasaba de 11,3 ms a 19,7 por eso
+      solo). Sin margen abajo sobra anticipación igual, porque el primer trazo
+      recién aparece en `cover 17%`, unos 250px de scroll después de que la
+      lámina asoma; el margen de arriba es por si se vuelve subiendo desde
+      Proyectos;
     · **el fundido de los rellenos va por `fill-opacity`, no por `opacity`**
       (keyframe `axo-relleno-fill`, que termina en `var(--fo,1)` para conservar
       el valor propio del vidrio, la sombra y la copa). `opacity` es
@@ -2125,16 +2171,35 @@ CLS 0 en todas; TBT ≤ 114 ms (móvil, Sushi WOK, igual que antes). Accesibilid
 con `formEndpoint` en `null` su `action` es `mailto:` y Chrome lo marca como
 envío inseguro. Se va solo al completar ese pendiente (sobre HTTP no aparece).
 
-**Costo de frame al scrollear** (trazas de Chrome con GPU real, 1440×900, no
-headless: headless rasteriza por software y tapa las diferencias). La medida
-que importa es `ProxyMain::BeginMainFrame` y, dentro de ella,
-`PaintArtifactCompositor::Update` (layerización), que es donde se iba el tiempo:
-toda la home costaba 23,7 ms de frame —o sea que no llegaba a 60fps en ninguna
-parte— por las animaciones de la axonometría. Hoy el hero cuesta **6,4 ms** y el
-tramo del dibujo **6,8**. Ver "Axonometría de Quiénes somos". ⚠ Al medir esto:
-el hero no se puede comparar entre dos cargas distintas (la deriva del fondo
-vivo arranca con fase aleatoria) y hay que mirar la layerización, no el fps, que
-en una ventana fuera de pantalla queda capado.
+**Costo de frame al scrollear.** Trazas de Chrome (`Tracing` por CDP) con GPU
+real —no headless, que rasteriza por software y tapa las diferencias—, a
+**1680×1050 con densidad 2× y la CPU frenada 4×**, que es lo que se parece a una
+Mac vieja con pantalla retina. ⚠ Medir a 1440×900 sin retina y sin freno, como
+se hizo la primera vez, **no sirve**: a 1× la GPU dibuja la cuarta parte de los
+píxeles y el cuello de botella no aparece.
+Lo que hay que mirar: `ProxyMain::BeginMainFrame` (el frame del hilo principal)
+y, dentro, `Document::recalcStyle`, `RunPaintLifecyclePhase`,
+`PaintArtifactCompositor::Update` (layerización) y
+`PageAnimator::serviceScriptedAnimations` (el rAF y las animaciones); del lado
+de la GPU, `CALayerTreeCoordinator::ApplyBackpressure`, que es el compositor
+esperando a la placa.
+
+| tramo | antes | ahora |
+|---|---|---|
+| hero, arriba de todo | 27,2 ms | **9,4 ms** |
+| hero, saliendo | ~27 ms | **8,7 ms** |
+| dibujando la lámina | — | 16,6 ms |
+| proyectos | — | 6,1 ms |
+| espera de la GPU por frame | 8,3 ms | **0** |
+
+En la misma ventana de tiempo el navegador pinta 143 frames de 143 posibles,
+donde antes pintaba 121. El tramo del dibujo es el que queda más caro y es
+esperable —son ~800 animaciones de trazo y relleno dibujándose—; si alguna vez
+molesta, el camino es bajar la CANTIDAD de animaciones (agrupar paths por tramo
+de obra), no los recortes que ya están.
+⚠ Al medir: el hero no se puede comparar entre dos cargas distintas (la deriva
+del fondo vivo arranca con fase aleatoria) y el fps no sirve de medida en una
+ventana fuera de pantalla, donde queda capado.
 
 **Latencia de interacción (proxy de INP)**, Event Timing con CPU ×4: abrir el
 visor de la galería ~170–185 ms (el peor caso, igual antes y después), filtros
