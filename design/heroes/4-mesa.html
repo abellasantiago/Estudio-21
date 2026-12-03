@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Opción 4 · Mesa de trabajo — Hero Estudio 21</title>
+<link rel="stylesheet" href="comun/base.css">
+<style>
+/* ============================================================
+   OPCIÓN 4 — MESA DE TRABAJO
+   Todas las fotos de todas las obras, desplegadas sobre una mesa
+   infinita que se arrastra en cualquier dirección. Se mira a través
+   de una lente: lo del centro se ve nítido y a color, lo de los
+   bordes se curva y se lava hacia el papel. Un visor con marcas de
+   registro encuadra la obra del centro y la nombra. Si nadie toca
+   nada, la mesa se recorre sola.
+   ============================================================ */
+.mesa{position:relative;height:100vh;height:100svh;overflow:hidden;background:var(--paper);touch-action:pan-y;
+  -webkit-user-select:none;user-select:none}
+.mesa-gl{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:var(--fade,1)}
+.mesa.con-mouse{cursor:none}
+.mesa.con-mouse a,.mesa.con-mouse button{cursor:pointer}
+.mesa:focus-visible{outline:none}
+.mesa:focus-visible .mesa-visor span{border-color:var(--petrol-bright)}
+
+/* visor central */
+.mesa-visor{position:absolute;left:50%;top:50%;width:var(--vw);height:var(--vh);transform:translate(-50%,-50%);pointer-events:none;
+  transition:width .6s var(--ease-out),height .6s var(--ease-out), opacity .4s ease}
+.mesa-visor span{position:absolute;width:26px;height:26px;border-color:var(--ink);border-style:solid;border-width:0;transition:transform .5s var(--ease-out)}
+.mesa-visor .v1{left:0;top:0;border-left-width:1.5px;border-top-width:1.5px}
+.mesa-visor .v2{right:0;top:0;border-right-width:1.5px;border-top-width:1.5px}
+.mesa-visor .v3{left:0;bottom:0;border-left-width:1.5px;border-bottom-width:1.5px}
+.mesa-visor .v4{right:0;bottom:0;border-right-width:1.5px;border-bottom-width:1.5px}
+.arrastrando .mesa-visor .v1{transform:translate(-10px,-10px)}
+.arrastrando .mesa-visor .v2{transform:translate(10px,-10px)}
+.arrastrando .mesa-visor .v3{transform:translate(-10px,10px)}
+.arrastrando .mesa-visor .v4{transform:translate(10px,10px)}
+
+.mesa-cap{position:absolute;left:50%;top:calc(50% + var(--vh) / 2 + 14px);transform:translateX(-50%);pointer-events:none;
+  display:flex;flex-direction:column;align-items:center;gap:.2rem;padding:.55rem 1.1rem .6rem;background:rgba(234,232,226,.92);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transition:opacity .35s ease, transform .5s var(--ease-out);white-space:nowrap}
+.arrastrando .mesa-cap{opacity:0;transform:translateX(-50%) translateY(6px)}
+.mesa-cap b{font-family:var(--font-display);font-weight:500;font-size:clamp(1.25rem,1.9vw,1.7rem);letter-spacing:-.025em;line-height:1.1;overflow:hidden;height:1.12em}
+.mesa-cap small{font-family:var(--font-mono);font-size:var(--mono-dato);letter-spacing:.08em;color:var(--ink-soft);overflow:hidden;height:1.6em}
+.mesa-cap b span,.mesa-cap small span{display:block}
+
+/* rótulos fijos */
+.mesa-pie{position:absolute;left:var(--gutter);right:var(--gutter);bottom:clamp(1.2rem,3.5vh,2.2rem);display:flex;justify-content:space-between;align-items:flex-end;gap:1rem;pointer-events:none}
+.mesa-pie > *{pointer-events:auto;background:rgba(234,232,226,.9);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);padding:.6rem .8rem}
+.mesa-h1{font-family:var(--font-mono);font-weight:400;font-size:var(--mono-dato);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft);line-height:1.7}
+.mesa-h1 em{font-style:normal;color:var(--concrete);display:block}
+.mesa-ver{display:flex;align-items:center;gap:.8rem;font-family:var(--font-mono);font-size:var(--mono-dato);letter-spacing:.1em;text-transform:uppercase}
+.mesa-ver i{width:38px;height:38px;border-radius:50%;border:1px solid var(--ink);display:grid;place-items:center;transition:background .4s,color .4s}
+.mesa-ver:hover i{background:var(--ink);color:var(--paper)}
+.mesa-ver svg{width:14px;height:14px}
+
+/* cursor propio */
+.mesa-cur{position:fixed;left:0;top:0;z-index:40;pointer-events:none;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;
+  border:1px solid rgba(26,25,22,.7);display:grid;place-items:center;transform:translate(var(--x),var(--y)) scale(var(--s,1));
+  font-family:var(--font-mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);
+  background:rgba(234,232,226,.35);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);
+  transition:opacity .3s ease, background .3s ease, color .3s ease, border-color .3s ease;opacity:0}
+.con-mouse.cursor-on .mesa-cur{opacity:1}
+.mesa-cur.ver{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+
+/* la obra abierta */
+.mesa-abierta{position:fixed;inset:0;z-index:70;pointer-events:none}
+.mesa-abierta img{position:absolute;object-fit:cover;will-change:transform}
+.mesa-abierta .velo{position:absolute;inset:0;background:linear-gradient(to top, rgba(14,13,11,.7), rgba(14,13,11,0) 55%);opacity:0;transition:opacity .6s ease}
+.mesa-abierta.on{pointer-events:auto}
+.mesa-abierta.on .velo{opacity:1}
+.mesa-abierta .txt{position:absolute;left:var(--gutter);right:var(--gutter);bottom:clamp(2rem,7vh,4rem);color:var(--paper-2);display:flex;justify-content:space-between;align-items:flex-end;gap:2rem;
+  opacity:0;transform:translateY(16px);transition:opacity .6s .3s ease, transform .9s .3s var(--ease-out)}
+.mesa-abierta.on .txt{opacity:1;transform:none}
+.mesa-abierta h2{font-family:var(--font-display);font-weight:500;font-size:clamp(2.6rem,8vw,8rem);letter-spacing:-.035em;line-height:.95}
+.mesa-abierta p{font-family:var(--font-mono);font-size:.8rem;letter-spacing:.08em;margin-top:.8rem;opacity:.85}
+.mesa-abierta .acc{display:flex;gap:.6rem}
+.mesa-abierta .acc a,.mesa-abierta .acc button{font-family:var(--font-mono);font-size:var(--mono-dato);letter-spacing:.1em;text-transform:uppercase;
+  padding:.85rem 1.2rem;border:1px solid rgba(242,241,236,.55);color:var(--paper-2);transition:background .3s,color .3s}
+.mesa-abierta .acc a{background:var(--paper-2);color:var(--ink);border-color:var(--paper-2)}
+.mesa-abierta .acc button:hover{background:rgba(242,241,236,.14)}
+
+.mesa-intro{animation:mesa-in 1.6s var(--ease-out) both}
+@keyframes mesa-in{from{opacity:0}}
+@media (max-width:760px){
+  /* en el teléfono el pie se reduce al link: si no, tapaba el rótulo del visor */
+  .mesa-h1{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+  .mesa-pie{justify-content:flex-end;bottom:4.2rem}
+  .mesa-abierta .txt{flex-direction:column;align-items:flex-start}
+}
+</style>
+</head>
+<body>
+<main>
+  <section class="mesa" id="inicio" tabindex="0" aria-label="Obras de Estudio 21. Arrastrá o usá las flechas para recorrerlas; Enter abre la del centro.">
+    <canvas class="mesa-gl mesa-intro" aria-hidden="true"></canvas>
+    <div class="mesa-visor" aria-hidden="true"><span class="v1"></span><span class="v2"></span><span class="v3"></span><span class="v4"></span></div>
+    <div class="mesa-cap" aria-live="polite"><b><span></span></b><small><span></span></small></div>
+    <div class="mesa-pie">
+      <h1 class="mesa-h1">Estudio 21 · Arquitectura y desarrollo inmobiliario<em>Arrastrá para recorrer diez obras en Montevideo</em></h1>
+      <a class="mesa-ver" href="#"><span>Ver los proyectos</span><i><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M1 8h13M9 3l5 5-5 5"/></svg></i></a>
+    </div>
+    <div class="mesa-cur" aria-hidden="true"><span>Arrastrar</span></div>
+  </section>
+  <div class="mesa-abierta" role="dialog" aria-modal="true" aria-hidden="true" aria-label="Obra">
+    <div class="velo"></div>
+    <div class="txt"><div><h2></h2><p></p></div><div class="acc"><button type="button">Volver a la mesa</button><a href="#">Ver proyecto</a></div></div>
+  </div>
+</main>
+
+<script type="module">
+import { montarMaqueta, SIGUIENTE } from './comun/maqueta.js';
+import { PROYECTOS, ESTADOS } from './comun/datos.js';
+import { crearGL, programa, plano, textura, ajustar, GLSL_COMUN, reducido, clamp, lerp, easeInOut } from './comun/gl.js';
+
+const nav = montarMaqueta(4);
+document.querySelector('main').insertAdjacentHTML('beforeend', SIGUIENTE);
+
+const $ = (s) => document.querySelector(s);
+const sec = $('.mesa'), canvas = $('.mesa-gl'), cur = $('.mesa-cur');
+const BASE = new URL('img/mesa/', location.href).href;
+const fotos = await (await fetch(BASE + 'indice.json')).json();
+const porSlug = Object.fromEntries(PROYECTOS.map((p) => [p.slug, p]));
+
+// la trama: 8 × 6 celdas que se repiten al infinito. La obra de cada celda
+// sale de (3c + 7r) mod 10: dos celdas vecinas —también las de las columnas
+// corridas a media altura, y también a través de la costura de la
+// repetición— nunca son de la misma obra.
+const COLS = 8, FILAS = 6;
+const grupos = PROYECTOS.map((p) => fotos.filter((f) => f.slug === p.slug));
+const usadas = grupos.map(() => 0);
+const trama = [];
+for (let r = 0; r < FILAS; r++) for (let c = 0; c < COLS; c++) {
+  const g = (c * 3 + r * 7) % PROYECTOS.length;
+  trama[c + r * COLS] = grupos[g][usadas[g]++ % grupos[g].length];
+}
+
+const mod = (n, m) => ((n % m) + m) % m;
+const celda = (c, r) => trama[mod(c, COLS) + mod(r, FILAS) * COLS];
+
+/* ---------------- geometría ---------------- */
+let W, H, G;
+function medir() {
+  W = clamp(innerWidth * .19, 190, 320); H = W * 1.22; G = W * .16;
+  sec.style.setProperty('--vw', W + G * .9 + 'px');
+  sec.style.setProperty('--vh', H + G * .9 + 'px');
+}
+medir(); addEventListener('resize', medir);
+// centro de la celda (c, r) en coordenadas de mesa; las columnas impares van a media altura
+const centro = (c, r) => [c * (W + G), r * (H + G) + (mod(c, 2) ? (H + G) / 2 : 0)];
+function masCercana(ox, oy) {
+  const c = Math.round(ox / (W + G));
+  let best = null;
+  for (let dc = -1; dc <= 1; dc++) for (let dr = -1; dr <= 1; dr++) {
+    const cc = c + dc;
+    const r = Math.round((oy - (mod(cc, 2) ? (H + G) / 2 : 0)) / (H + G)) + dr;
+    const [x, y] = centro(cc, r); const d = Math.hypot(x - ox, y - oy);
+    if (!best || d < best.d) best = { c: cc, r, x, y, d };
+  }
+  return best;
+}
+
+/* ---------------- lente ---------------- */
+// r' = r·(1 − k·r²) sólo crece hasta r = 1/√(3k); pasado ese radio la mesa se
+// "daría vuelta" (las fotos de afuera aparecían espejadas adentro como
+// esquirlas). Con k = .13 el máximo es r ≈ 1,6 → r' ≈ 1,07: alcanza para
+// cubrir las esquinas de la pantalla, y lo de más afuera se topa ahí.
+const LENTE = .13, D2MAX = 2.56;
+// la misma deformación que el vertex shader, para saber dónde quedó cada foto
+function lente(px, py, vw, vh, zoom) {
+  const cx = vw / 2, cy = vh / 2, R = Math.hypot(vw, vh) / 2;
+  const qx = (px - cx) / R, qy = (py - cy) / R, d2 = Math.min(qx * qx + qy * qy, D2MAX);
+  const f = (1 - LENTE * d2) * zoom;
+  return [cx + (px - cx) * f, cy + (py - cy) * f];
+}
+
+const VS = `#version 300 es
+in vec2 aUv; out vec2 vUv; out float vD;
+uniform vec4 uRect; uniform vec2 uRes, uVel; uniform float uDpr, uZoom;
+void main(){
+  vUv = vec2(aUv.x, 1. - aUv.y);
+  vec2 p = uRect.xy + aUv * uRect.zw;
+  vec2 c = uRes * .5; float R = length(uRes) * .5;
+  vec2 q = (p - c) / R; float d2 = min(dot(q, q), ${D2MAX});
+  // lente: los bordes se recogen hacia el centro, como vistos a través de un vidrio
+  p = c + (p - c) * (1. - ${LENTE} * d2) * uZoom;
+  // al arrastrar, los bordes llegan un poco tarde: la mesa se siente elástica
+  p -= uVel * d2 * 1.1;
+  vD = sqrt(d2);
+  vec2 clip = p / uRes * 2. - 1.;
+  gl_Position = vec4(clip.x, -clip.y, 0., 1.);
+}`;
+const FS = `#version 300 es
+precision highp float;
+in vec2 vUv; in float vD; out vec4 o;
+uniform sampler2D uT; uniform vec2 uS, uCaja; uniform float uHover, uListo, uVelL, uTime;
+const vec3 PAPEL = vec3(.918, .910, .886), HONDO = vec3(.878, .871, .843);
+${GLSL_COMUN}
+void main(){
+  vec2 q = cubrir(vUv, uCaja, uS, vec2(.5), 1.04 + uHover * .06);
+  float sep = uVelL * .00035;
+  vec3 col = vec3(texture(uT, q + vec2(sep, 0.)).r, texture(uT, q).g, texture(uT, q - vec2(sep, 0.)).b);
+  float l = dot(col, vec3(.299, .587, .114));
+  // nítido y a color en el centro; hacia los bordes se lava en el papel
+  float foco = 1. - smoothstep(.1, .62, vD);
+  col = mix(mix(vec3(l), col, .25) * .9 + PAPEL * .1, col, foco);
+  col = mix(col, PAPEL, smoothstep(.45, 1.05, vD) * .55);
+  col = mix(HONDO, col, uListo);
+  o = vec4(col, 1.);
+}`;
+
+const gl = reducido() ? null : crearGL(canvas);
+if (!gl) { sec.innerHTML = '<p style="padding:6rem var(--gutter)">Esta opción necesita WebGL.</p>'; throw new Error('sin webgl'); }
+const prog = programa(gl, VS, FS);
+const dibujar = plano(gl, prog, 12);
+const tex = new Map();
+const vacio = gl.createTexture();
+gl.bindTexture(gl.TEXTURE_2D, vacio);
+gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([224, 222, 215, 255]));
+const listo = new Map();
+for (const f of fotos) textura(gl, BASE + f.f).then((t) => tex.set(f.f, t));
+
+/* ---------------- cámara: arrastre, inercia, imán y recorrido solo ---------------- */
+const cam = { x: 0, y: 0, vx: 0, vy: 0, tx: null, ty: null };
+let arrastre = null, ultimaInteraccion = performance.now(), focoActual = null;
+let hover = null;
+const cursor = { x: 0, y: 0 };
+
+sec.addEventListener('pointerdown', (e) => {
+  if (e.target.closest('a,button')) return;
+  arrastre = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now(), mov: 0 };
+  cam.tx = cam.ty = null; sec.setPointerCapture(e.pointerId); sec.classList.add('arrastrando');
+  cur.style.setProperty('--s', .7);
+});
+sec.addEventListener('pointermove', (e) => {
+  if (e.pointerType === 'mouse') {
+    cursor.x = e.clientX; cursor.y = e.clientY;
+    cur.style.setProperty('--x', e.clientX + 'px'); cur.style.setProperty('--y', e.clientY + 'px');
+    sec.classList.add('cursor-on');
+  }
+  if (!arrastre || e.pointerId !== arrastre.id) return;
+  const dx = e.clientX - arrastre.x, dy = e.pointerType === 'touch' ? 0 : e.clientY - arrastre.y;
+  arrastre.mov += Math.abs(dx) + Math.abs(dy);
+  cam.x -= dx; cam.y -= dy; cam.vx = -dx; cam.vy = -dy;
+  arrastre.x = e.clientX; arrastre.y = e.clientY;
+  ultimaInteraccion = performance.now();
+});
+const soltar = (e) => {
+  if (!arrastre) return;
+  const click = arrastre.mov < 6;
+  arrastre = null; sec.classList.remove('arrastrando'); cur.style.setProperty('--s', 1);
+  if (click) clickEn(e.clientX, e.clientY);
+};
+sec.addEventListener('pointerup', soltar);
+sec.addEventListener('pointercancel', soltar);
+sec.addEventListener('pointerleave', () => sec.classList.remove('cursor-on'));
+// gestos horizontales del trackpad: mueven la mesa (los verticales siguen siendo scroll)
+sec.addEventListener('wheel', (e) => {
+  if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { e.preventDefault(); cam.x += e.deltaX; cam.vx = e.deltaX * .5; cam.tx = null; ultimaInteraccion = performance.now(); }
+}, { passive: false });
+sec.addEventListener('keydown', (e) => {
+  const f = focoActual; if (!f) return;
+  const mov = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (mov) { e.preventDefault(); const [x, y] = centro(f.c + mov[0], f.r + mov[1]); cam.tx = x; cam.ty = y; ultimaInteraccion = performance.now(); }
+  if (e.key === 'Enter') abrir(f);
+});
+
+function clickEn(x, y) {
+  const t = visibles.find((v) => x >= v.x0 && x <= v.x1 && y >= v.y0 && y <= v.y1);
+  if (!t) return;
+  if (focoActual && t.c === focoActual.c && t.r === focoActual.r) abrir(t);
+  else { cam.tx = t.wx; cam.ty = t.wy; ultimaInteraccion = performance.now(); }
+}
+
+/* ---------------- la obra abierta (FLIP desde la foto) ---------------- */
+const ab = $('.mesa-abierta');
+let abierta = null;
+function abrir(t) {
+  const f = celda(t.c, t.r), p = porSlug[f.slug];
+  const v = visibles.find((v) => v.c === t.c && v.r === t.r) || t;
+  const img = new Image(); img.src = BASE + f.f; img.alt = '';
+  ab.querySelector('h2').textContent = p.nombre;
+  ab.querySelector('p').textContent = `${p.barrio} · ${p.anio} · ${ESTADOS[p.estado]}`;
+  ab.prepend(img);
+  Object.assign(img.style, { left: '0px', top: '0px', width: '100%', height: '100%' });
+  // la foto ya está a pantalla completa; lo que se anima es la ventana que
+  // la deja ver, desde el rectángulo de la miniatura (escalar la foto la
+  // deformaría: la miniatura es vertical y la pantalla apaisada)
+  const r0 = `inset(${v.y0}px ${innerWidth - v.x1}px ${innerHeight - v.y1}px ${v.x0}px)`;
+  img.animate([{ clipPath: r0, transform: 'scale(1.18)' }, { clipPath: 'inset(0px 0px 0px 0px)', transform: 'scale(1)' }],
+    { duration: 1100, easing: 'cubic-bezier(.76,0,.24,1)', fill: 'both' });
+  // la foto original (hasta 2000 px) reemplaza a la miniatura cuando llega
+  const grande = new Image(); grande.src = new URL('../../' + f.src, location.href).href;
+  grande.onload = () => { img.src = grande.src; };
+  ab.classList.add('on'); ab.setAttribute('aria-hidden', 'false');
+  abierta = { img, r0 };
+  ab.querySelector('button').focus({ preventScroll: true });
+}
+function cerrar() {
+  if (!abierta) return;
+  const { img, r0 } = abierta; abierta = null;
+  ab.classList.remove('on'); ab.setAttribute('aria-hidden', 'true');
+  img.getAnimations().forEach((a) => a.cancel());
+  img.animate([{ clipPath: 'inset(0px 0px 0px 0px)', transform: 'scale(1)' }, { clipPath: r0, transform: 'scale(1.18)' }],
+    { duration: 850, easing: 'cubic-bezier(.76,0,.24,1)', fill: 'both' }).finished.then(() => img.remove());
+  sec.focus({ preventScroll: true });
+}
+ab.querySelector('button').addEventListener('click', cerrar);
+addEventListener('keydown', (e) => e.key === 'Escape' && cerrar());
+
+/* ---------------- rótulo de la obra del centro ---------------- */
+let rotulo = '';
+function nombrar(t) {
+  const f = celda(t.c, t.r), p = porSlug[f.slug];
+  const clave = p.slug;
+  if (clave === rotulo) return;
+  const primera = !rotulo; rotulo = clave;
+  for (const [sel, txt] of [['.mesa-cap b', p.nombre], ['.mesa-cap small', `${p.barrio} · ${p.anio} · ${ESTADOS[p.estado]}`]]) {
+    const caja = $(sel), viejo = caja.querySelector('span'), nuevo = document.createElement('span');
+    nuevo.textContent = txt;
+    viejo.replaceWith(nuevo);
+    if (!primera) nuevo.animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 700, easing: 'cubic-bezier(.16,1,.3,1)' });
+  }
+}
+
+/* ---------------- dibujo ---------------- */
+let visibles = [];
+let scrollP = 0;
+addEventListener('scroll', () => {
+  scrollP = clamp(scrollY / innerHeight);
+  sec.style.setProperty('--fade', (1 - scrollP * .9).toFixed(3));
+  nav.classList.toggle('solid', scrollY > innerHeight * .9);
+}, { passive: true });
+
+gl.clearColor(.918, .910, .886, 1);
+let ultimo = performance.now(), arranque = performance.now();
+const velS = { x: 0, y: 0 };
+function loop(ahora) {
+  const dt = Math.min(.05, (ahora - ultimo) / 1000); ultimo = ahora;
+  // recorrido solo: si nadie toca la mesa, cada tanto se corre a una obra vecina
+  if (!arrastre && !abierta && ahora - ultimaInteraccion > 4200 && cam.tx === null && focoActual) {
+    const [x, y] = centro(focoActual.c + 1, focoActual.r + (focoActual.c % 2 ? 0 : -1));
+    cam.tx = x; cam.ty = y; ultimaInteraccion = ahora - 1200;
+  }
+  if (!arrastre) {
+    if (cam.tx !== null) {
+      cam.vx = (cam.tx - cam.x) * .075; cam.vy = (cam.ty - cam.y) * .075;
+      cam.x += cam.vx; cam.y += cam.vy;
+      if (Math.hypot(cam.tx - cam.x, cam.ty - cam.y) < .5) { cam.x = cam.tx; cam.y = cam.ty; cam.tx = cam.ty = null; cam.vx = cam.vy = 0; }
+    } else {
+      cam.x += cam.vx; cam.y += cam.vy; cam.vx *= .92; cam.vy *= .92;
+      // imán: cuando la inercia se agota, la obra más cercana entra al visor
+      if (Math.hypot(cam.vx, cam.vy) < 1.2) { const n = masCercana(cam.x, cam.y); cam.tx = n.x; cam.ty = n.y; }
+    }
+  }
+  const { w, h, dpr } = ajustar(canvas, gl, 1.75);
+  const vw = w / dpr, vh = h / dpr;
+  const zoom = 1 - scrollP * .18;
+  const n = masCercana(cam.x, cam.y);
+  focoActual = n; nombrar(n);
+
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.useProgram(prog.p);
+  gl.uniform2f(prog.u.uRes, w, h); gl.uniform1f(prog.u.uZoom, zoom);
+  const vel = Math.hypot(cam.vx, cam.vy);
+  // (el arrastre llega en saltos: se suaviza para que la mesa no tiemble)
+  velS.x = lerp(velS.x, clamp(cam.vx, -40, 40), .25); velS.y = lerp(velS.y, clamp(cam.vy, -40, 40), .25);
+  gl.uniform2f(prog.u.uVel, velS.x * dpr, velS.y * dpr);
+  gl.uniform1f(prog.u.uVelL, velS.x);
+  gl.uniform1f(prog.u.uTime, ahora / 1000);
+  gl.activeTexture(gl.TEXTURE0); gl.uniform1i(prog.u.uT, 0);
+
+  visibles = [];
+  hover = null;
+  const c0 = Math.floor((cam.x - vw / 2 / zoom) / (W + G)) - 1, c1 = Math.ceil((cam.x + vw / 2 / zoom) / (W + G)) + 1;
+  const r0 = Math.floor((cam.y - vh / 2 / zoom) / (H + G)) - 2, r1 = Math.ceil((cam.y + vh / 2 / zoom) / (H + G)) + 1;
+  const entrada = easeInOut(clamp((ahora - arranque) / 1600));
+  for (let c = c0; c <= c1; c++) for (let r = r0; r <= r1; r++) {
+    const [wx, wy] = centro(c, r);
+    // en la entrada, la mesa se despliega desde el centro
+    const sx = vw / 2 + (wx - cam.x) * (.82 + .18 * entrada), sy = vh / 2 + (wy - cam.y) * (.82 + .18 * entrada);
+    const x = sx - W / 2, y = sy - H / 2;
+    const f = celda(c, r), t = tex.get(f.f);
+    const [ax, ay] = lente(x, y, vw, vh, zoom), [bx, by] = lente(x + W, y + H, vw, vh, zoom);
+    if (bx < 0 || by < 0 || ax > vw || ay > vh) continue;   // fuera de cuadro
+    const vis = { c, r, wx, wy, x0: ax, y0: ay, x1: bx, y1: by };
+    visibles.push(vis);
+    const enCima = cursor.x >= ax && cursor.x <= bx && cursor.y >= ay && cursor.y <= by;
+    if (enCima) hover = vis;
+    const k = `${c},${r}`;
+    const hv = lerp(listo.get(k + 'h') || 0, enCima && !arrastre ? 1 : 0, .1); listo.set(k + 'h', hv);
+    gl.bindTexture(gl.TEXTURE_2D, t ? t.t : vacio);
+    gl.uniform4f(prog.u.uRect, x * dpr, y * dpr, W * dpr, H * dpr);
+    gl.uniform2f(prog.u.uCaja, W, H);
+    gl.uniform2f(prog.u.uS, t ? t.w : 1, t ? t.h : 1);
+    gl.uniform1f(prog.u.uHover, hv);
+    const l = lerp(listo.get(k) || 0, t ? 1 : 0, .08); listo.set(k, l);
+    gl.uniform1f(prog.u.uListo, l);
+    dibujar();
+  }
+  // el cursor dice qué va a pasar si se hace click
+  const sobreFoco = hover && focoActual && hover.c === focoActual.c && hover.r === focoActual.r && !cam.tx;
+  cur.classList.toggle('ver', !!sobreFoco);
+  cur.querySelector('span').textContent = arrastre ? '' : sobreFoco ? 'Abrir' : hover ? 'Centrar' : 'Arrastrar';
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+if (matchMedia('(hover:hover) and (pointer:fine)').matches) sec.classList.add('con-mouse');
+</script>
+</body>
+</html>

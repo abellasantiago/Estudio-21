@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Opción 2 · Del trazo a la obra — Hero Estudio 21</title>
+<link rel="stylesheet" href="comun/base.css">
+<style>
+/* ============================================================
+   OPCIÓN 2 — DEL TRAZO A LA OBRA
+   Cada obra se presenta dos veces: primero como dibujo a lápiz
+   sobre el papel del sitio (se traza solo, línea por línea) y
+   después como obra terminada, que se revela como una mancha de
+   tinta que corre por el papel. El cursor es un retículo de CAD:
+   por donde pasa, la obra vuelve a ser plano.
+   Todo el dibujo se calcula en vivo sobre la foto (no hay
+   ilustraciones hechas a mano): sirve para cualquier proyecto.
+   ============================================================ */
+.rev{position:relative;height:200vh}
+.rev-sticky{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:var(--paper)}
+.rev-gl,.rev-fallback{position:absolute;inset:0;width:100%;height:100%;display:block}
+.rev-fallback{object-fit:cover;display:none}
+.rev-gl{opacity:0;transition:opacity .6s ease}
+.rev-gl.listo{opacity:1}
+.no-gl .rev-fallback{display:block}
+.no-gl .rev-gl{display:none}
+.rev-sticky.con-cruz{cursor:none}
+.rev-sticky.con-cruz a,.rev-sticky.con-cruz button{cursor:pointer}
+
+/* ---------- retículo de CAD ---------- */
+.rev-cruz{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .4s ease;mix-blend-mode:difference;color:#fff}
+.con-cruz.cruz-on .rev-cruz{opacity:1}
+.rev-cruz i{position:absolute;background:currentColor;opacity:.55}
+.rev-cruz .h{left:0;right:0;height:1px;top:0;transform:translateY(var(--y))}
+.rev-cruz .v{top:0;bottom:0;width:1px;left:0;transform:translateX(var(--x))}
+.rev-cruz .c{width:11px;height:11px;background:none;border:1px solid currentColor;opacity:1;
+  transform:translate(calc(var(--x) - 5px), calc(var(--y) - 5px))}
+.rev-cruz b{position:absolute;left:0;top:0;font-family:var(--font-mono);font-weight:400;font-size:11px;letter-spacing:.06em;
+  white-space:nowrap;transform:translate(calc(var(--x) + 14px), calc(var(--y) + 12px))}
+
+/* ---------- carátula (el rótulo de una lámina de arquitectura) ---------- */
+.rev-car{position:absolute;right:var(--gutter);bottom:clamp(1.4rem,4.5vh,2.8rem);width:min(470px,calc(100vw - 2*var(--gutter)));
+  background:rgba(242,241,236,.9);-webkit-backdrop-filter:blur(14px) saturate(1.1);backdrop-filter:blur(14px) saturate(1.1);
+  border:1px solid rgba(26,25,22,.55);color:var(--ink);
+  transform:translate3d(0,var(--cy,0px),0);opacity:var(--co,1);
+  animation:rev-car-in 1.2s 1.4s var(--ease-out) both}
+@keyframes rev-car-in{from{opacity:0;transform:translateY(18px)}}
+.rc-fila{display:grid;border-top:1px solid rgba(26,25,22,.3)}
+.rc-fila:first-child{border-top:0}
+.rc-datos{grid-template-columns:1.15fr .6fr 1fr}
+.rc-pie{grid-template-columns:1fr auto auto}
+.rc-c{padding:.55rem .8rem .6rem;border-left:1px solid rgba(26,25,22,.3);min-width:0}
+.rc-c:first-child{border-left:0}
+.rc-et{display:block;font-family:var(--font-mono);font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:var(--concrete)}
+.rc-v{display:block;overflow:hidden;font-family:var(--font-mono);font-size:var(--mono-dato);letter-spacing:.04em;color:var(--ink-soft);
+  height:1.55em;margin-top:.15rem}
+.rc-v span{display:block;white-space:nowrap}
+.rc-nombre{font-family:var(--font-display);font-weight:500;font-size:clamp(1.9rem,3vw,2.7rem);letter-spacing:-.03em;color:var(--ink);
+  height:1.12em;line-height:1.1;margin-top:.3rem}
+.rc-h1{font-family:var(--font-mono);font-weight:400;font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:var(--concrete);
+  align-self:center;line-height:1.4}
+.rc-ver{display:flex;align-items:center;gap:.6rem;padding:0 .9rem;border-left:1px solid rgba(26,25,22,.3);
+  font-family:var(--font-mono);font-size:var(--mono-dato);letter-spacing:.1em;text-transform:uppercase;color:#fff;background:var(--petrol);
+  transition:background .3s ease}
+.rc-ver:hover{background:var(--petrol-bright)}
+.rc-ver svg{width:14px;height:14px}
+
+/* ---------- fase: trazo → obra ---------- */
+.rev-fase{position:absolute;left:var(--gutter);bottom:clamp(1.4rem,4.5vh,2.8rem);display:flex;align-items:center;gap:.9rem;
+  font-family:var(--font-mono);font-size:var(--mono-dato);letter-spacing:.12em;text-transform:uppercase;
+  color:var(--ink-soft);padding:.45rem .7rem;background:rgba(242,241,236,.82);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  opacity:var(--co,1);animation:rev-car-in 1.2s 1.6s var(--ease-out) both}
+.rev-fase .riel{position:relative;width:clamp(70px,9vw,130px);height:1px;background:rgba(26,25,22,.35)}
+.rev-fase .riel::after{content:"";position:absolute;top:-3px;left:0;width:7px;height:7px;border-radius:50%;background:var(--petrol);
+  transform:translateX(calc(var(--f,0) * (clamp(70px,9vw,130px) - 7px)))}
+.rev-fase .act{color:var(--ink)}
+.rev-fase span{transition:color .4s ease;color:var(--concrete-soft)}
+
+@media (max-width:760px){
+  .rev{height:170vh}
+  .rev-car{bottom:4.4rem}
+  .rc-pie{grid-template-columns:1fr auto}
+  .rc-pie .rc-lam{display:none}
+  .rev-fase{top:calc(58px + 1rem);bottom:auto}
+}
+</style>
+</head>
+<body>
+<main>
+  <section class="rev" id="inicio" aria-label="Obras de Estudio 21">
+    <div class="rev-sticky">
+      <img class="rev-fallback" alt="" src="img/villa-platero.webp">
+      <canvas class="rev-gl" aria-hidden="true"></canvas>
+      <div class="rev-cruz" aria-hidden="true"><i class="h"></i><i class="v"></i><i class="c"></i><b></b></div>
+
+      <div class="rev-fase" aria-hidden="true"><span data-f="0">Trazo</span><span class="riel"></span><span data-f="1">Obra</span></div>
+
+      <div class="rev-car" aria-live="polite">
+        <div class="rc-fila">
+          <div class="rc-c"><span class="rc-et">Proyecto</span><span class="rc-v rc-nombre" data-k="nombre"><span></span></span></div>
+        </div>
+        <div class="rc-fila rc-datos">
+          <div class="rc-c"><span class="rc-et">Barrio</span><span class="rc-v" data-k="barrio"><span></span></span></div>
+          <div class="rc-c"><span class="rc-et">Entrega</span><span class="rc-v" data-k="anio"><span></span></span></div>
+          <div class="rc-c"><span class="rc-et">Estado</span><span class="rc-v" data-k="estado"><span></span></span></div>
+        </div>
+        <div class="rc-fila rc-pie">
+          <div class="rc-c"><h1 class="rc-h1">Estudio 21 · Arquitectura y desarrollo inmobiliario, Montevideo</h1></div>
+          <div class="rc-c rc-lam"><span class="rc-et">Lámina</span><span class="rc-v" data-k="lamina"><span></span></span></div>
+          <a class="rc-ver" href="#">Ver proyecto <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M1 8h13M9 3l5 5-5 5"/></svg></a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script type="module">
+import { montarMaqueta, SIGUIENTE } from './comun/maqueta.js';
+import { PROYECTOS, ESTADOS } from './comun/datos.js';
+import { crearGL, programa, VS_PANTALLA, trianguloPantalla, textura, ajustar, GLSL_COMUN, reducido, clamp, lerp, easeInOut, easeOut } from './comun/gl.js';
+
+const nav = montarMaqueta(2);
+nav.classList.add('solid'); // sobre el dibujo, el logo necesita su papel
+document.querySelector('main').insertAdjacentHTML('beforeend', SIGUIENTE);
+
+const OBRAS = ['villa-platero', 'terrazas-de-italia', 'vila-rodona', 'chana-i', 'patios-del-regimiento', 'patios-maldonado', 'terrazas-de-cajal']
+  .map((s) => PROYECTOS.find((p) => p.slug === s));
+
+const $ = (s) => document.querySelector(s);
+const sec = $('.rev'), sticky = $('.rev-sticky'), canvas = $('.rev-gl');
+
+/* ---------------- carátula: cada valor rueda hacia arriba ---------------- */
+function caratula(i, primera) {
+  const p = OBRAS[i];
+  const v = { nombre: p.nombre, barrio: p.barrio, anio: String(p.anio), estado: ESTADOS[p.estado], lamina: `${String(i + 1).padStart(2, '0')} / ${String(OBRAS.length).padStart(2, '0')}` };
+  document.querySelectorAll('.rc-v').forEach((caja, n) => {
+    const viejo = caja.querySelector('span');
+    const nuevo = document.createElement('span');
+    nuevo.textContent = v[caja.dataset.k];
+    if (primera) { viejo.replaceWith(nuevo); return; }
+    const d = n * 70;
+    viejo.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-110%)' }], { duration: 500, delay: d, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'forwards' })
+      .finished.then(() => {
+        viejo.replaceWith(nuevo);
+        nuevo.animate([{ transform: 'translateY(110%)' }, { transform: 'translateY(0)' }], { duration: 800, easing: 'cubic-bezier(.16,1,.3,1)' });
+      });
+  });
+}
+
+/* ---------------- shader: dibujo a lápiz calculado sobre la foto ---------------- */
+const TRAZO = 20;
+const FS = `#version 300 es
+precision highp float;
+in vec2 vUv; out vec4 o;
+uniform sampler2D uA, uB;
+uniform vec2 uRes, uSa, uSb, uFa, uFb, uOrigen;
+uniform float uRevA, uRevB, uDev, uTime, uZoom, uDpr, uFin;
+uniform vec3 uTrazo[${TRAZO}];
+const vec3 PAPEL = vec3(.918, .910, .886);
+const vec3 TINTA = vec3(.200, .192, .172);
+const vec3 PETROLEO = vec3(.118, .302, .286);
+${GLSL_COMUN}
+float lum(vec3 c){ return dot(c, vec3(.299, .587, .114)); }
+float bordes(sampler2D t, vec2 uv, vec2 px){
+  float tl = lum(texture(t, uv + px * vec2(-1, 1)).rgb), tc = lum(texture(t, uv + px * vec2(0, 1)).rgb), tr = lum(texture(t, uv + px * vec2(1, 1)).rgb);
+  float ml = lum(texture(t, uv + px * vec2(-1, 0)).rgb), mr = lum(texture(t, uv + px * vec2(1, 0)).rgb);
+  float bl = lum(texture(t, uv + px * vec2(-1, -1)).rgb), bc = lum(texture(t, uv + px * vec2(0, -1)).rgb), br = lum(texture(t, uv + px * vec2(1, -1)).rgb);
+  float gx = -tl - 2. * ml - bl + tr + 2. * mr + br;
+  float gy = tl + 2. * tc + tr - bl - 2. * bc - br;
+  return length(vec2(gx, gy));
+}
+float rayado(vec2 f, float k){ float d = abs(fract(k) - .5); return 1. - smoothstep(.06, .13, d); }
+// cuánta tinta lleva el dibujo en este punto (0 = papel limpio)
+float dibujo(sampler2D t, vec2 uv, vec2 px, float rev, vec2 f){
+  if (rev <= .001) return 0.;
+  float e = max(bordes(t, uv, px * 1.1), bordes(t, uv, px * 2.4) * .72);
+  // con rev bajo sólo aparecen los bordes más marcados: el dibujo se "traza"
+  // de lo estructural a lo fino
+  float umbral = mix(1.25, .26, rev);
+  float linea = smoothstep(umbral, umbral + .3, e);
+  float L = lum(texture(t, uv, 1.5).rgb);
+  float mano = .6 + .4 * ruido(f * .018);                 // el lápiz no aprieta parejo
+  float r1 = rayado(f, (f.x + f.y) / 8.) * smoothstep(.46, .2, L);
+  float r2 = rayado(f, (f.x - f.y) / 8.) * smoothstep(.24, .06, L);
+  float sombra = (r1 * .2 + r2 * .15) * smoothstep(.35, 1., rev) * mano;
+  return clamp(linea * (.62 + .3 * mano) + sombra, 0., 1.);
+}
+vec3 grado(vec3 c){ float l = lum(c); c = mix(vec3(l), c, .9); return c * vec3(1., .985, .96); }
+void main(){
+  vec2 f = gl_FragCoord.xy / uDpr;
+  vec2 uvA = cubrir(vUv, uRes, uSa, uFa, uZoom);
+  vec2 uvB = cubrir(vUv, uRes, uSb, uFb, uZoom);
+  vec2 pxA = vec2(dFdx(uvA.x), dFdy(uvA.y)) * uDpr;
+  vec2 pxB = vec2(dFdx(uvB.x), dFdy(uvB.y)) * uDpr;
+  float tinta = max(dibujo(uA, uvA, pxA, uRevA, f), dibujo(uB, uvB, pxB, uRevB, f));
+  float g = ruido(f * .8) * .55 + ruido(f * .21) * .45;
+  vec3 papel = PAPEL * (.972 + g * .05);
+  vec3 dib = mix(papel, TINTA, tinta * .9);
+
+  // revelado: un frente de tinta irregular que crece desde uOrigen
+  vec2 asp = vec2(uRes.x / uRes.y, 1.);
+  float dist = length((vUv - uOrigen) * asp) / length(asp);
+  float n = fbm(vUv * asp * 3.4 + vec2(uTime * .012, 0.));
+  float frente = uDev * 1.5 - (dist * .8 + n * .5);
+  float m = smoothstep(0., .035, frente);
+
+  // el cursor devuelve la obra a plano
+  float lente = 0.;
+  for (int i = 0; i < ${TRAZO}; i++){
+    vec3 tp = uTrazo[i];
+    vec2 d = (vUv - tp.xy) * asp;
+    lente += tp.z * exp(-dot(d, d) / .011);
+  }
+  float nl = fbm(vUv * asp * 6. - uTime * .05);
+  float l = smoothstep(.42, .62, lente + (nl - .5) * .5);
+  float mm = m * (1. - l);
+
+  vec3 foto = grado(texture(uA, uvA).rgb);
+  vec3 col = mix(dib, foto, mm);
+  // filo de acuarela: donde la mancha termina, el pigmento se junta
+  float filo = mm * (1. - mm) * 4.;
+  col = mix(col, col * .78 + PETROLEO * .06, filo * .55);
+
+  // salida por scroll: todo vuelve al papel (el liso, sin grano: es el de la
+  // sección siguiente y la costura no se tiene que ver)
+  col = mix(col, PAPEL, uFin);
+  o = vec4(col, 1.);
+}`;
+
+const gl = reducido() ? null : crearGL(canvas);
+if (!gl) document.documentElement.classList.add('no-gl');
+
+/* ---------------- estado de la secuencia ---------------- */
+// fases: traza (dibujo aparece) → revela (se vuelve foto) → obra (quieta) →
+//        vuelve (foto a dibujo) → cambia (un dibujo se transforma en el otro)
+const FASES = { traza: 2.1, revela: 2.4, obra: 5.2, vuelve: 1.4, cambia: 1.9 };
+let fase = 'traza', tf = 0, a = 0, b = 1;
+let revA = 0, revB = 0, dev = 0, origen = [0.3, 0.35];
+const trazo = Array.from({ length: TRAZO }, () => [0, 0, 0]);
+let cabeza = 0, ultimoPunto = null;
+let scrollP = 0;
+
+const proximaFase = () => {
+  const orden = ['traza', 'revela', 'obra', 'vuelve', 'cambia'];
+  if (fase === 'cambia') { a = b; b = (a + 1) % OBRAS.length; fase = 'revela'; revA = 1; revB = 0; origen = [Math.random() * .6 + .2, Math.random() * .5 + .25]; }
+  else fase = orden[orden.indexOf(fase) + 1];
+  if (fase === 'cambia') caratula(b);
+  tf = 0;
+};
+
+function indicador() {
+  const f = fase === 'revela' ? easeInOut(clamp(tf / FASES.revela)) : fase === 'obra' ? 1 : fase === 'vuelve' ? 1 - clamp(tf / FASES.vuelve) : 0;
+  $('.rev-fase').style.setProperty('--f', f.toFixed(3));
+  document.querySelectorAll('.rev-fase [data-f]').forEach((s) => s.classList.toggle('act', (+s.dataset.f === 1) === (f > .5)));
+}
+
+/* ---------------- puntero: retículo + estela ---------------- */
+const cruz = $('.rev-cruz');
+const enMouse = matchMedia('(hover:hover) and (pointer:fine)').matches;
+if (enMouse) sticky.classList.add('con-cruz');
+sticky.addEventListener('pointermove', (e) => {
+  if (e.pointerType !== 'mouse') return;
+  const r = sticky.getBoundingClientRect();
+  const x = e.clientX - r.left, y = e.clientY - r.top;
+  cruz.style.setProperty('--x', x + 'px'); cruz.style.setProperty('--y', y + 'px');
+  // cotas como si el ancho de la pantalla fueran 32 m de fachada
+  const m = 32 / r.width;
+  cruz.querySelector('b').textContent = `x ${(x * m).toFixed(2).replace('.', ',')}  y ${((r.height - y) * m).toFixed(2).replace('.', ',')}`;
+  sticky.classList.add('cruz-on');
+  const u = [x / r.width, 1 - y / r.height];
+  if (!ultimoPunto || Math.hypot(u[0] - ultimoPunto[0], u[1] - ultimoPunto[1]) > .012) {
+    trazo[cabeza] = [u[0], u[1], .55]; cabeza = (cabeza + 1) % TRAZO; ultimoPunto = u;
+  }
+});
+sticky.addEventListener('pointerleave', () => sticky.classList.remove('cruz-on'));
+
+/* ---------------- scroll ---------------- */
+function onScroll() {
+  const r = sec.getBoundingClientRect();
+  scrollP = clamp(-r.top / (sec.offsetHeight - innerHeight));
+  const s = easeInOut(scrollP);
+  sticky.style.setProperty('--cy', (s * 80).toFixed(1) + 'px');
+  sticky.style.setProperty('--co', (1 - clamp(scrollP / .5)).toFixed(3));
+}
+addEventListener('scroll', onScroll, { passive: true });
+onScroll();
+
+caratula(0, true);
+
+if (gl) {
+  const prog = programa(gl, VS_PANTALLA, FS);
+  const dibujar = trianguloPantalla(gl, prog);
+  const tex = new Map();
+  const subir = (i) => textura(gl, OBRAS[i].img).then((t) => tex.set(i, t));
+  await Promise.all([subir(0), subir(1)]);
+  OBRAS.forEach((_, i) => i > 1 && subir(i));
+  const arr = new Float32Array(TRAZO * 3);
+  let ultimo = performance.now();
+
+  const loop = (ahora) => {
+    const dt = Math.min(.05, (ahora - ultimo) / 1000); ultimo = ahora;
+    // si se bajó, la obra actual termina de dibujarse pero no se pasa a la
+    // siguiente (no tiene sentido cambiar de obra fuera de vista)
+    if (scrollP < .15 || fase === 'traza' || fase === 'revela') tf += dt;
+    // si la obra siguiente todavía no subió a la GPU, se estira la fase quieta
+    const lista = tex.has(b);
+    if (tf >= FASES[fase] && (fase !== 'obra' || lista)) proximaFase();
+    const t = clamp(tf / FASES[fase]);
+    if (fase === 'traza') { revA = easeOut(t); dev = 0; }
+    if (fase === 'revela') { revA = 1; dev = easeInOut(t); }
+    if (fase === 'obra') { dev = 1; }
+    if (fase === 'vuelve') { dev = 1 - easeInOut(t); }
+    if (fase === 'cambia') { revA = 1 - easeInOut(clamp(t * 1.3)); revB = easeOut(clamp(t * 1.2 - .15)); dev = 0; }
+    indicador();
+
+    // la estela se apaga sola
+    for (const p of trazo) p[2] *= .955;
+    trazo.forEach((p, i) => arr.set(p, i * 3));
+
+    // scroll: la obra vuelve a plano y el plano se borra en el papel
+    const s = scrollP;
+    const devS = dev * (1 - clamp(s / .4));
+    const fin = easeInOut(clamp((s - .45) / .45));
+
+    const A = tex.get(a), B = tex.get(b) || A;
+    const { w, h, dpr } = ajustar(canvas, gl, 1.5);
+    gl.useProgram(prog.p);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, A.t); gl.uniform1i(prog.u.uA, 0);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, B.t); gl.uniform1i(prog.u.uB, 1);
+    gl.uniform2f(prog.u.uRes, w, h); gl.uniform1f(prog.u.uDpr, dpr);
+    gl.uniform2f(prog.u.uSa, A.w, A.h); gl.uniform2f(prog.u.uSb, B.w, B.h);
+    gl.uniform2f(prog.u.uFa, ...OBRAS[a].foco); gl.uniform2f(prog.u.uFb, ...OBRAS[b].foco);
+    gl.uniform2f(prog.u.uOrigen, ...origen);
+    gl.uniform1f(prog.u.uRevA, revA); gl.uniform1f(prog.u.uRevB, revB); gl.uniform1f(prog.u.uDev, devS);
+    gl.uniform1f(prog.u.uTime, ahora / 1000); gl.uniform1f(prog.u.uFin, fin);
+    // zoom fijo: si la foto se moviera, el dibujo calculado encima "hervería"
+    gl.uniform1f(prog.u.uZoom, 1.03);
+    gl.uniform3fv(prog.u['uTrazo[0]'], arr);
+    if (scrollP < 1) dibujar();
+    canvas.classList.add('listo');
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

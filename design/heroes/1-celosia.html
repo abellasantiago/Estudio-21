@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Opción 1 · Celosía — Hero Estudio 21</title>
+<link rel="stylesheet" href="comun/base.css">
+<style>
+/* ============================================================
+   OPCIÓN 1 — CELOSÍA
+   La obra a sangre, a pantalla completa. Se pasa de un proyecto al
+   siguiente como gira una celosía de lamas verticales: cada lama
+   rota sobre su eje y del otro lado aparece la obra siguiente.
+   Al bajar, la foto se recoge en una lámina con marcas de registro
+   y deja paso al papel del sitio.
+   ============================================================ */
+body{background:var(--ink)}
+.cel{position:relative;height:210vh;background:var(--paper)}
+.cel-sticky{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+
+/* la "ventana": recorta foto + textos; se recoge con el scroll */
+.cel-frame{position:absolute;inset:0;background:var(--ink);
+  clip-path:inset(var(--ct,0px) var(--cx,0px) var(--cb,0px) var(--cx,0px));will-change:clip-path}
+.cel-gl,.cel-fallback{position:absolute;inset:0;width:100%;height:100%;display:block}
+/* la foto común se ve apenas carga; el canvas la tapa cuando ya dibujó
+   (si no, en un teléfono lento se esperaba en blanco a que suba a la GPU) */
+.cel-fallback{object-fit:cover;object-position:50% 56%}
+.cel-gl{opacity:0;transition:opacity .5s ease}
+.cel-gl.on{opacity:1}
+.no-gl .cel-gl{display:none}
+/* velos para la lectura: abajo a la izquierda (donde va el nombre) y arriba (navbar) */
+.cel-velo{position:absolute;inset:0;pointer-events:none;
+  background:
+    linear-gradient(to top, rgba(14,13,11,.72) 0%, rgba(14,13,11,.28) 34%, rgba(14,13,11,0) 58%),
+    linear-gradient(to bottom, rgba(14,13,11,.42) 0%, rgba(14,13,11,0) 22%)}
+
+/* ---------- textos ---------- */
+.cel-txt{position:absolute;inset:0;pointer-events:none;color:var(--paper-2);
+  transform:translate3d(0,var(--ty,0px),0);opacity:var(--to,1)}
+.cel-txt a,.cel-txt button{pointer-events:auto}
+
+.cel-h1{position:absolute;left:var(--gutter);right:var(--gutter);top:calc(58px + clamp(1.5rem,5vh,3.2rem));
+  font-family:var(--font-mono);font-weight:400;font-size:var(--mono-dato);letter-spacing:.14em;text-transform:uppercase;
+  color:rgba(242,241,236,.78);display:flex;align-items:center;gap:.8em;max-width:42ch;line-height:1.7}
+.cel-h1::before{content:"";width:1.6rem;height:1px;background:var(--petrol-light);flex:0 0 auto}
+
+.cel-info{position:absolute;left:var(--gutter);right:var(--gutter);bottom:clamp(6.6rem,15vh,9rem)}
+.cel-estado{color:rgba(242,241,236,.86);overflow:hidden;height:1.4em}
+.cel-nombre{font-family:var(--font-display);font-weight:500;letter-spacing:-.035em;line-height:.92;
+  font-size:clamp(3.1rem,9.2vw,10.5rem);margin:.18em 0 .16em -.04em;white-space:nowrap;
+  display:block;overflow:hidden;padding-bottom:.08em}
+.cel-nombre .l{display:inline-block;will-change:transform}
+.cel-meta{font-family:var(--font-mono);font-size:.8rem;letter-spacing:.08em;color:rgba(242,241,236,.8);
+  overflow:hidden;height:1.6em}
+.cel-meta span,.cel-estado span{display:block}
+
+.cel-cta{position:absolute;right:var(--gutter);bottom:clamp(6.6rem,15vh,9rem);
+  display:flex;align-items:center;gap:1rem;font-family:var(--font-mono);font-size:var(--mono-dato);
+  letter-spacing:.14em;text-transform:uppercase;color:var(--paper-2)}
+.cel-cta i{width:58px;height:58px;border-radius:50%;border:1px solid rgba(242,241,236,.5);display:grid;place-items:center;
+  transition:background .5s var(--ease-out),border-color .5s var(--ease-out),transform .5s var(--ease-out)}
+.cel-cta svg{width:16px;height:16px;transition:transform .5s var(--ease-out)}
+.cel-cta:hover i{background:var(--paper-2);border-color:var(--paper-2);color:var(--ink);transform:scale(1.08)}
+.cel-cta:hover svg{transform:translateX(3px)}
+
+/* ---------- índice de obras (abajo) ---------- */
+.cel-idx{position:absolute;left:var(--gutter);right:var(--gutter);bottom:clamp(1.6rem,4vh,2.6rem);
+  display:grid;grid-template-columns:repeat(var(--n),1fr);gap:clamp(.5rem,1.2vw,1.2rem);list-style:none}
+.cel-idx button{display:block;width:100%;text-align:left;padding:.9rem 0 .2rem;position:relative;
+  font-family:var(--font-mono);font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;
+  color:rgba(242,241,236,.5);transition:color .4s ease;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cel-idx button::before,.cel-idx button::after{content:"";position:absolute;left:0;top:0;height:1px;width:100%;
+  background:rgba(242,241,236,.26)}
+.cel-idx button::after{background:var(--paper-2);transform-origin:left;transform:scaleX(var(--p,0))}
+.cel-idx button:hover,.cel-idx button[aria-current="true"]{color:var(--paper-2)}
+
+/* ---------- marcas de registro de la lámina (aparecen al recogerse) ---------- */
+.cel-marks{position:absolute;inset:0;pointer-events:none;opacity:var(--mo,0)}
+.cel-marks span{position:absolute;width:22px;height:22px;border-color:var(--ink-soft);border-style:solid;border-width:0}
+.cel-marks .m1{top:calc(var(--ct) - 11px);left:calc(var(--cx) - 11px);border-right-width:1px;border-bottom-width:1px}
+.cel-marks .m2{top:calc(var(--ct) - 11px);right:calc(var(--cx) - 11px);border-left-width:1px;border-bottom-width:1px}
+.cel-marks .m3{bottom:calc(var(--cb) - 11px);left:calc(var(--cx) - 11px);border-right-width:1px;border-top-width:1px}
+.cel-marks .m4{bottom:calc(var(--cb) - 11px);right:calc(var(--cx) - 11px);border-left-width:1px;border-top-width:1px}
+.cel-pie{position:absolute;left:var(--cx);right:var(--cx);bottom:calc(var(--cb) - 2.2rem);display:flex;justify-content:space-between;
+  font-family:var(--font-mono);font-size:var(--mono-dato);letter-spacing:.1em;text-transform:uppercase;color:var(--concrete);
+  opacity:var(--mo,0)}
+
+/* entrada: una sola orquestación al cargar */
+/* la ventana se abre recién cuando la primera foto ya está en la GPU
+   (si no, se abría sobre negro) */
+.cel-frame{animation:cel-in 1.6s var(--ease-out) both paused}
+@keyframes cel-in{from{clip-path:inset(50% 0 50% 0)}}
+.cel-h1,.cel-cta,.cel-idx{animation:cel-fade 1.2s .9s var(--ease-out) both paused}
+.cel-listo .cel-frame,.cel-listo .cel-h1,.cel-listo .cel-cta,.cel-listo .cel-idx{animation-play-state:running}
+@keyframes cel-fade{from{opacity:0;transform:translateY(12px)}}
+
+@media (max-width:760px){
+  .cel{height:180vh}
+  .cel-h1{top:calc(58px + 1.2rem);font-size:.68rem}
+  .cel-info{bottom:7.2rem}
+  .cel-nombre{font-size:clamp(2.6rem,13vw,4rem);white-space:normal;line-height:.95}
+  .cel-cta span{display:none}
+  .cel-cta{bottom:7.4rem}
+  .cel-idx{grid-template-columns:repeat(var(--n),1fr);gap:.35rem;bottom:4.2rem}
+  .cel-idx button{font-size:0;padding-top:.7rem}
+}
+</style>
+</head>
+<body>
+<main>
+  <section class="cel" id="inicio" aria-label="Obras de Estudio 21">
+    <div class="cel-sticky">
+      <div class="cel-frame">
+        <img class="cel-fallback" alt="" src="img/villa-platero.webp">
+        <canvas class="cel-gl" aria-hidden="true"></canvas>
+        <div class="cel-velo"></div>
+        <div class="cel-txt">
+          <h1 class="cel-h1">Estudio 21 · Arquitectura y desarrollo inmobiliario en Montevideo</h1>
+          <div class="cel-info" aria-live="polite">
+            <p class="cel-estado mk-estado"><span></span></p>
+            <h2 class="cel-nombre"></h2>
+            <p class="cel-meta"><span></span></p>
+          </div>
+          <a class="cel-cta" href="#"><span>Ver proyecto</span><i><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M1 8h13M9 3l5 5-5 5"/></svg></i></a>
+          <ol class="cel-idx" aria-label="Proyectos"></ol>
+        </div>
+      </div>
+      <div class="cel-marks" aria-hidden="true"><span class="m1"></span><span class="m2"></span><span class="m3"></span><span class="m4"></span></div>
+      <div class="cel-pie" aria-hidden="true"><span class="cel-pie-n"></span><span>Montevideo</span></div>
+    </div>
+  </section>
+</main>
+
+<script type="module">
+import { montarMaqueta, SIGUIENTE } from './comun/maqueta.js';
+import { PROYECTOS, ESTADOS, meta } from './comun/datos.js';
+import { crearGL, programa, VS_PANTALLA, trianguloPantalla, textura, cargarImagen, ajustar, GLSL_COMUN, reducido, clamp, lerp, easeInOut } from './comun/gl.js';
+
+const nav = montarMaqueta(1, { oscuro: true });
+document.querySelector('main').insertAdjacentHTML('beforeend', SIGUIENTE);
+
+// las siete obras con la mejor foto de hero
+const OBRAS = ['villa-platero', 'vila-rodona', 'sushi-wok', 'terrazas-de-cajal', 'chana-i', 'terrazas-de-italia', 'patios-del-regimiento']
+  .map((s) => PROYECTOS.find((p) => p.slug === s));
+
+const DUR = 6.5;      // segundos que se queda cada obra
+const TRANS = 1.9;    // lo que tarda en girar la celosía
+const LAMAS = 14;
+
+const $ = (s) => document.querySelector(s);
+const sec = $('.cel'), frame = $('.cel-frame'), canvas = $('.cel-gl');
+const elEstado = $('.cel-estado span'), elNombre = $('.cel-nombre'), elMeta = $('.cel-meta span');
+const idx = $('.cel-idx');
+idx.style.setProperty('--n', OBRAS.length);
+idx.innerHTML = OBRAS.map((p, i) => `<li><button type="button" data-i="${i}">${p.nombre}</button></li>`).join('');
+const botones = [...idx.querySelectorAll('button')];
+
+/* ---------------- textos: cada letra sube desde atrás de su máscara ---------------- */
+function letras(txt) {
+  return [...txt].map((c) => `<span class="l">${c === ' ' ? '&nbsp;' : c}</span>`).join('');
+}
+function cambiarTexto(p, primera) {
+  const sale = [...elNombre.querySelectorAll('.l')];
+  const pinta = () => {
+    elNombre.innerHTML = letras(p.nombre);
+    elNombre.setAttribute('aria-label', p.nombre);
+    [...elNombre.querySelectorAll('.l')].forEach((l, i) => l.animate(
+      [{ transform: 'translateY(135%)' }, { transform: 'translateY(0)' }],
+      { duration: 1100, delay: (primera ? 500 : 0) + i * 28, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' }));
+    for (const [el, txt] of [[elEstado, ESTADOS[p.estado]], [elMeta, meta(p)]]) {
+      el.getAnimations().forEach((a) => a.cancel());
+      el.textContent = txt;
+      el.animate([{ transform: 'translateY(110%)' }, { transform: 'translateY(0)' }],
+        { duration: 900, delay: primera ? 700 : 250, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' });
+    }
+    $('.cel-estado').dataset.e = p.estado;
+  };
+  if (!sale.length) return pinta();
+  sale.forEach((l, i) => l.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-105%)' }],
+    { duration: 520, delay: i * 16, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'forwards' }));
+  for (const el of [elEstado, elMeta]) el.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-110%)' }],
+    { duration: 420, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'forwards' });
+  setTimeout(pinta, 520 + sale.length * 16);
+}
+
+/* ---------------- WebGL: la celosía ---------------- */
+const FS = `#version 300 es
+precision highp float;
+in vec2 vUv; out vec4 o;
+uniform sampler2D uA, uB;
+uniform vec2 uRes, uSa, uSb, uFa, uFb, uMouse;
+uniform float uP, uZa, uZb, uTime, uLight;
+const float N = ${LAMAS}.;
+${GLSL_COMUN}
+vec3 grado(vec3 c){
+  // un mismo "revelado" para renders y fotos distintos: algo menos de saturación,
+  // negros cálidos y un toque de contraste
+  float l = dot(c, vec3(.299,.587,.114));
+  c = mix(vec3(l), c, .88);
+  c = c * c * (3. - 2. * c) * .35 + c * .65;
+  return c * vec3(1., .985, .955);
+}
+vec3 muestraA(vec2 uv){ return grado(texture(uA, cubrir(uv + uMouse * .012, uRes, uSa, uFa, uZa)).rgb); }
+vec3 muestraB(vec2 uv){ return grado(texture(uB, cubrir(uv + uMouse * .012, uRes, uSb, uFb, uZb)).rgb); }
+void main(){
+  float i = floor(vUv.x * N);
+  float sx = fract(vUv.x * N);
+  // cada lama arranca un poco después que la anterior (barrido de izquierda a derecha)
+  float spread = .62;
+  float p = clamp(uP * (1. + spread) - (i / (N - 1.)) * spread, 0., 1.);
+  p = p * p * (3. - 2. * p);
+  float a = p * 3.14159265;
+  float c = cos(a);
+  float w = max(abs(c), .0001);            // ancho aparente de la lama al girar
+  float x = sx - .5;
+  // detrás de las lamas: la obra siguiente, en sombra
+  vec3 detras = muestraB(vUv) * (.28 + .5 * p);
+  vec3 col = detras;
+  float borde = .5 * w - abs(x);
+  if (borde > 0.) {
+    float sl = .5 + x / w;                  // posición sobre la lama (0..1)
+    vec2 suv = vec2((i + sl) / N, vUv.y);   // la lama "estira" su franja de foto
+    vec3 cara = c > 0. ? muestraA(suv) : muestraB(suv);
+    // luz rasante: la lama se oscurece al girar; un canto encendido la dibuja
+    float luz = .42 + .58 * pow(w, .7);
+    cara *= luz;
+    float canto = smoothstep(.06, 0., abs(sl - (c > 0. ? 1. : 0.))) * (1. - w);
+    cara += vec3(1., .96, .9) * canto * .45;
+    // antialias del canto; con la lama de frente no hay canto (si no, quedaba una raya)
+    float aa = clamp(borde * uRes.x / N * 1.5 + smoothstep(.985, 1., w), 0., 1.);
+    col = mix(detras, cara, aa);
+  }
+  // luz de estudio que sigue al cursor, muy suave
+  vec2 d = (vUv - (uMouse * .5 + .5)) * vec2(uRes.x / uRes.y, 1.);
+  col += vec3(1., .95, .86) * .07 * uLight * exp(-dot(d, d) * 3.);
+  // viñeta y grano
+  vec2 v = vUv - .5;
+  col *= 1. - dot(v, v) * .55;
+  col += (hash(vUv * uRes + fract(uTime) * 91.) - .5) * .035;
+  o = vec4(col, 1.);
+}`;
+
+cambiarTexto(OBRAS[0], true);
+const fb = $('.cel-fallback');
+(fb.decode ? fb.decode() : Promise.resolve()).catch(() => {}).then(() => document.documentElement.classList.add('cel-listo'));
+
+const gl = reducido() ? null : crearGL(canvas);
+let render = null;
+let lista = () => true;
+if (!gl) document.documentElement.classList.add('no-gl');
+else {
+  const prog = programa(gl, VS_PANTALLA, FS);
+  const dibujar = trianguloPantalla(gl, prog);
+  // las dos primeras antes de arrancar; las demás se suben a la GPU de fondo
+  const cache = new Map();
+  const subir = (i) => textura(gl, OBRAS[i].img).then((t) => cache.set(i, t));
+  await Promise.all([subir(0), subir(1)]);
+  OBRAS.forEach((_, i) => i > 1 && subir(i));
+  lista = (i) => cache.has(i);
+  const tx = (i) => cache.get(i);
+
+  render = ({ a, b, p, za, zb, mouse, t, luz }) => {
+    const A = tx(a), B = tx(b) || A;
+    if (!A) return;
+    const { w, h } = ajustar(canvas, gl, 1.75);
+    gl.useProgram(prog.p);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, A.t); gl.uniform1i(prog.u.uA, 0);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, B.t); gl.uniform1i(prog.u.uB, 1);
+    gl.uniform2f(prog.u.uRes, w, h);
+    gl.uniform2f(prog.u.uSa, A.w, A.h); gl.uniform2f(prog.u.uSb, B.w, B.h);
+    gl.uniform2f(prog.u.uFa, ...OBRAS[a].foco); gl.uniform2f(prog.u.uFb, ...OBRAS[b].foco);
+    gl.uniform2f(prog.u.uMouse, mouse.x, mouse.y);
+    gl.uniform1f(prog.u.uP, p); gl.uniform1f(prog.u.uZa, za); gl.uniform1f(prog.u.uZb, zb);
+    gl.uniform1f(prog.u.uTime, t); gl.uniform1f(prog.u.uLight, luz);
+    dibujar();
+  };
+}
+
+/* ---------------- reloj, puntero y scroll ---------------- */
+let actual = 0, siguiente = 1, tObra = 0, girando = false, tGiro = 0, ultimo = performance.now();
+let pausa = false;
+const mouse = { x: 0, y: 0, tx: 0, ty: 0 }; let luz = 0, luzT = 0;
+const fallback = $('.cel-fallback');
+
+function ir(i) {
+  if (girando || i === actual || !lista(i)) return;
+  siguiente = i; girando = true; tGiro = 0;
+  cambiarTexto(OBRAS[i]);
+  if (!gl) { fallback.src = OBRAS[i].img; }
+}
+function marcar() {
+  botones.forEach((b, i) => {
+    b.setAttribute('aria-current', i === actual ? 'true' : 'false');
+    b.style.setProperty('--p', i === actual ? Math.min(1, tObra / DUR) : (i === siguiente && girando ? 0 : 0));
+  });
+}
+botones.forEach((b) => b.addEventListener('click', () => ir(+b.dataset.i)));
+idx.addEventListener('pointerenter', () => (pausa = true));
+idx.addEventListener('pointerleave', () => (pausa = false));
+
+addEventListener('pointermove', (e) => {
+  if (e.pointerType !== 'mouse') return;
+  mouse.tx = (e.clientX / innerWidth) * 2 - 1;
+  mouse.ty = -((e.clientY / innerHeight) * 2 - 1);
+  luzT = 1;
+});
+document.addEventListener('pointerleave', () => (luzT = 0));
+
+let scrollP = 0;
+function onScroll() {
+  const r = sec.getBoundingClientRect();
+  const rango = sec.offsetHeight - innerHeight;
+  scrollP = clamp(-r.top / rango);
+  const s = easeInOut(clamp(scrollP / .82));
+  // la foto se recoge en una lámina apaisada centrada en el papel
+  const mx = Math.max(innerWidth * .09, 20), mt = innerHeight * .15, mb = innerHeight * .19;
+  const root = $('.cel-sticky').style;
+  root.setProperty('--cx', (s * mx).toFixed(1) + 'px');
+  root.setProperty('--ct', (s * mt).toFixed(1) + 'px');
+  root.setProperty('--cb', (s * mb).toFixed(1) + 'px');
+  root.setProperty('--mo', clamp((s - .55) / .35).toFixed(3));
+  const txt = $('.cel-txt').style;
+  txt.setProperty('--ty', (-s * 60).toFixed(1) + 'px');
+  txt.setProperty('--to', (1 - clamp(s / .55)).toFixed(3));
+  // el navbar vuelve a su versión de papel cuando la foto ya no está detrás
+  const oscuro = s < .5;
+  nav.classList.toggle('on-dark', oscuro);
+  nav.classList.toggle('solid', scrollP >= 1);
+}
+addEventListener('scroll', onScroll, { passive: true });
+addEventListener('resize', onScroll);
+onScroll();
+
+
+function frame_(ahora) {
+  const dt = Math.min(.05, (ahora - ultimo) / 1000); ultimo = ahora;
+  const visible = scrollP < 1;
+  if (!pausa && !girando && scrollP < .25 && !reducido()) tObra += dt;
+  if (!girando && tObra >= DUR) ir((actual + 1) % OBRAS.length);
+  let p = 0;
+  if (girando) {
+    tGiro += dt; p = clamp(tGiro / TRANS);
+    if (p >= 1) { actual = siguiente; siguiente = (actual + 1) % OBRAS.length; girando = false; tObra = 0; p = 0; }
+  }
+  marcar();
+  mouse.x = lerp(mouse.x, mouse.tx, .05); mouse.y = lerp(mouse.y, mouse.ty, .05);
+  luz = lerp(luz, luzT, .04);
+  $('.cel-pie-n').textContent = `${OBRAS[actual].nombre} — ${OBRAS[actual].barrio}`;
+  if (render && visible) {
+    // zoom lento (Ken Burns) mientras la obra está en pantalla; la siguiente entra más cerca
+    const za = 1.05 + .07 * (1 - clamp(tObra / (DUR + TRANS)));
+    render({ a: actual, b: siguiente, p, za: za + (girando ? -.01 * p : 0), zb: 1.12, mouse, t: ahora / 1000, luz });
+    canvas.classList.add('on');
+  }
+  requestAnimationFrame(frame_);
+}
+requestAnimationFrame(frame_);
+</script>
+</body>
+</html>

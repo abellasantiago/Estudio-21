@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Opción 5 · Umbral — Hero Estudio 21</title>
+<link rel="stylesheet" href="comun/base.css">
+<style>
+/* ============================================================
+   OPCIÓN 5 — UMBRAL
+   Una galería en perspectiva: las obras cuelgan a los dos lados de
+   un pasillo que se pierde en el papel, sobre un piso cuadriculado
+   dibujado como una perspectiva a mano. La cámara avanza sola,
+   despacio; el scroll la empuja hacia adelante (y hacia atrás al
+   subir) y el cursor gira la mirada. Es la evolución del "corredor
+   de marcos" que ya tiene el hero de hoy: los marcos ahora tienen
+   adentro las obras.
+   Todo es CSS 3D (sin WebGL): las fotos se ven con la nitidez del
+   navegador y funciona en cualquier equipo.
+   ============================================================ */
+.umb{position:relative;height:240vh}
+.umb-sticky{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:var(--paper);
+  perspective:1100px;perspective-origin:var(--po-x,50%) var(--po-y,46%)}
+.umb-mundo{position:absolute;inset:0;transform-style:preserve-3d}
+
+/* piso y techo: la cuadrícula se dibuja en un canvas 2D con la MISMA
+   proyección que usa el CSS 3D. Como plano 3D de CSS no servía: Chrome
+   rasteriza las capas 3D gigantes a menor resolución y las líneas de 1 px
+   desaparecían. */
+.umb-grilla{position:absolute;inset:0;width:100%;height:100%;opacity:var(--vis,0)}
+
+/* rótulo de pared, como en una muestra */
+.umb-rot{position:absolute;left:0;top:calc(100% + 16px);display:flex;gap:1.2em;white-space:nowrap;
+  font-family:var(--font-mono);font-size:13px;letter-spacing:.08em;color:var(--ink-soft)}
+.umb-rot em{font-style:normal;color:var(--concrete)}
+
+/* cada obra, colgada */
+.umb-marco{position:absolute;left:50%;top:50%;width:var(--fw);height:var(--fh);margin:calc(var(--fh) / -2) 0 0 calc(var(--fw) / -2);
+  transform-style:preserve-3d;will-change:transform,opacity}
+.umb-marco a{position:absolute;inset:0;display:block;background:var(--paper-deep);box-shadow:0 30px 60px -30px rgba(26,25,22,.45);
+  transition:transform .6s var(--ease-out)}
+.umb-marco img{width:100%;height:100%;object-fit:cover}
+/* piso de hormigón pulido: cada obra se refleja apenas (sólo Chrome/Safari;
+   donde no existe, no pasa nada) */
+.umb-marco a{-webkit-box-reflect:below calc(2 * var(--sombra) + 2px) linear-gradient(to bottom, rgba(0,0,0,.2), transparent 45%)}
+.umb-marco a::after{content:"";position:absolute;inset:-14px;border:1px solid rgba(26,25,22,.0);transition:border-color .5s ease}
+.umb-marco a:hover{transform:translateZ(60px)}
+.umb-marco a:hover::after{border-color:rgba(26,25,22,.45)}
+/* sombra en el piso */
+.umb-marco i{position:absolute;left:4%;right:4%;top:calc(100% + var(--sombra));height:60px;border-radius:50%;
+  background:radial-gradient(closest-side, rgba(26,25,22,.22), transparent);transform:rotateX(90deg);pointer-events:none}
+/* niebla: un velo de papel por delante de cada foto (más denso cuanto más lejos) */
+.umb-marco b{position:absolute;inset:0;background:var(--paper);opacity:var(--niebla,0);pointer-events:none}
+
+/* textos */
+.umb-txt{position:absolute;inset:0;pointer-events:none;opacity:var(--to,1)}
+.umb-txt a{pointer-events:auto}
+.umb-h1{position:absolute;left:var(--gutter);right:var(--gutter);top:calc(58px + clamp(1.4rem,4vh,2.6rem));font-family:var(--font-mono);font-weight:400;
+  font-size:var(--mono-dato);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft);display:flex;align-items:center;gap:.8em}
+.umb-h1::before{content:"";width:1.6rem;height:1px;background:var(--petrol)}
+.umb-info{position:absolute;left:var(--gutter);bottom:clamp(1.6rem,5vh,3rem)}
+.umb-info .mk-estado{color:var(--ink-soft);height:1.4em;overflow:hidden}
+.umb-nombre{font-family:var(--font-display);font-weight:500;font-size:clamp(2.6rem,6.4vw,7rem);letter-spacing:-.035em;line-height:.95;
+  margin:.15em 0 .12em -.03em;overflow:hidden;height:1.06em;padding-bottom:.06em}
+.umb-meta{font-family:var(--font-mono);font-size:.8rem;letter-spacing:.08em;color:var(--ink-soft);overflow:hidden;height:1.6em}
+.umb-info span{display:block}
+.umb-cta{position:absolute;right:var(--gutter);bottom:clamp(1.6rem,5vh,3rem);display:flex;align-items:center;gap:.9rem;
+  font-family:var(--font-mono);font-size:var(--mono-dato);letter-spacing:.12em;text-transform:uppercase;color:var(--ink)}
+.umb-cta i{width:52px;height:52px;border-radius:50%;border:1px solid var(--ink);display:grid;place-items:center;transition:background .4s,color .4s}
+.umb-cta:hover i{background:var(--ink);color:var(--paper)}
+.umb-cta svg{width:15px;height:15px}
+.umb-guia{position:absolute;left:50%;bottom:clamp(1.6rem,5vh,3rem);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:.6rem;
+  font-family:var(--font-mono);font-size:var(--mono-dato);letter-spacing:.14em;text-transform:uppercase;color:var(--concrete)}
+.umb-guia::after{content:"";width:1px;height:38px;background:linear-gradient(var(--ink-soft),transparent);animation:umb-guia 2.2s var(--ease-io) infinite}
+@keyframes umb-guia{0%{transform:scaleY(0);transform-origin:top}45%{transform:scaleY(1);transform-origin:top}55%{transform:scaleY(1);transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+
+/* ⚠ nada de opacity en .umb-mundo: en un elemento preserve-3d la opacidad
+   lo aplana y las obras pierden la perspectiva. La entrada y la salida
+   se hacen con la opacidad de cada pieza (lo escribe el script). */
+@media (max-width:760px){
+  .umb-guia{display:none}
+  .umb-cta span{display:none}
+  .umb-info{bottom:4.6rem}
+  .umb-cta{bottom:4.6rem}
+}
+</style>
+</head>
+<body>
+<main>
+  <section class="umb" id="inicio" aria-label="Obras de Estudio 21">
+    <div class="umb-sticky">
+      <canvas class="umb-grilla" aria-hidden="true"></canvas>
+      <div class="umb-mundo"></div>
+      <div class="umb-txt">
+        <h1 class="umb-h1">Estudio 21 · Arquitectura y desarrollo inmobiliario en Montevideo</h1>
+        <div class="umb-info" aria-live="polite">
+          <p class="mk-estado"><span></span></p>
+          <h2 class="umb-nombre"><span></span></h2>
+          <p class="umb-meta"><span></span></p>
+        </div>
+        <span class="umb-guia">Recorrer</span>
+        <a class="umb-cta" href="#"><span>Ver proyecto</span><i><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M1 8h13M9 3l5 5-5 5"/></svg></i></a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script type="module">
+import { montarMaqueta, SIGUIENTE } from './comun/maqueta.js';
+import { PROYECTOS, ESTADOS, meta } from './comun/datos.js';
+import { reducido, clamp, lerp, easeInOut } from './comun/gl.js';
+
+const nav = montarMaqueta(5);
+document.querySelector('main').insertAdjacentHTML('beforeend', SIGUIENTE);
+
+const $ = (s) => document.querySelector(s);
+const sec = $('.umb'), sticky = $('.umb-sticky'), mundo = $('.umb-mundo');
+const OBRAS = PROYECTOS.slice(0, 8);
+
+const D = 1000;                    // distancia entre obras, en px de profundidad
+const L = D * OBRAS.length;        // largo del pasillo antes de repetirse
+const PERSP = 1100;                // = perspective de .umb-sticky
+const PISO = .3;                   // el piso, a 30% de pantalla por debajo del centro
+mundo.insertAdjacentHTML('beforeend', OBRAS.map((p, i) => `
+  <div class="umb-marco" data-i="${i}"><a href="#" aria-label="${p.nombre}"><img src="${p.img}" alt="" style="object-position:${p.foco[0] * 100}% ${p.foco[1] * 100}%"><b></b></a>
+  <span class="umb-rot" aria-hidden="true">${p.nombre}<em>${p.barrio}, ${p.anio}</em></span><i></i></div>`).join(''));
+const marcos = [...document.querySelectorAll('.umb-marco')];
+
+function medidas() {
+  const fw = clamp(innerWidth * .36, 220, 660), fh = fw * .68;
+  sticky.style.setProperty('--fw', fw + 'px');
+  sticky.style.setProperty('--fh', fh + 'px');
+  // los marcos cuelgan con el pie a la misma altura; el piso queda un poco abajo
+  sticky.style.setProperty('--sombra', Math.max(20, innerHeight * PISO - fh / 2) + 'px');
+  return { fw, fh, lado: fw * .6 + Math.min(innerWidth * .04, 60) };
+}
+let M = medidas();
+addEventListener('resize', () => (M = medidas()));
+
+/* ---------------- textos ---------------- */
+let actual = -1;
+function rotular(i) {
+  if (i === actual) return;
+  const primera = actual < 0; actual = i;
+  const p = OBRAS[i];
+  $('.umb-info .mk-estado').dataset.e = p.estado;
+  [['.umb-info .mk-estado', ESTADOS[p.estado]], ['.umb-nombre', p.nombre], ['.umb-meta', meta(p)]].forEach(([sel, txt], n) => {
+    const caja = $(sel), viejo = caja.querySelector('span'), nuevo = document.createElement('span');
+    nuevo.textContent = txt;
+    if (primera) { viejo.replaceWith(nuevo); nuevo.animate([{ transform: 'translateY(110%)' }, { transform: 'none' }], { duration: 1100, delay: 600 + n * 90, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' }); return; }
+    viejo.animate([{ transform: 'none' }, { transform: 'translateY(-110%)' }], { duration: 380, delay: n * 50, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'forwards' })
+      .finished.then(() => { viejo.replaceWith(nuevo); nuevo.animate([{ transform: 'translateY(110%)' }, { transform: 'none' }], { duration: 800, easing: 'cubic-bezier(.16,1,.3,1)' }); });
+  });
+}
+
+/* ---------------- cámara ---------------- */
+const quieto = reducido();
+let camZ = D * .55, auto = 0, scrollP = 0;
+const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
+addEventListener('pointermove', (e) => {
+  if (e.pointerType !== 'mouse') return;
+  mouse.tx = (e.clientX / innerWidth) * 2 - 1; mouse.ty = (e.clientY / innerHeight) * 2 - 1;
+});
+addEventListener('scroll', () => {
+  scrollP = clamp(-sec.getBoundingClientRect().top / (sec.offsetHeight - innerHeight));
+  nav.classList.toggle('solid', scrollP >= 1);
+}, { passive: true });
+
+let ultimo = performance.now();
+const t0 = performance.now();
+
+/* ---------------- piso y techo en perspectiva ---------------- */
+const cv = $('.umb-grilla'), cx2 = cv.getContext('2d');
+function grilla(ox, oy) {
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  const W = sticky.clientWidth, H = sticky.clientHeight;
+  if (cv.width !== W * dpr) { cv.width = W * dpr; cv.height = H * dpr; }
+  cx2.setTransform(dpr, 0, 0, dpr, 0, 0);
+  cx2.clearRect(0, 0, W, H);
+  const O = [W * ox, H * oy];
+  // misma cuenta que perspective: el punto se acerca al origen según su z
+  const P = (x, y, z) => { const k = PERSP / (PERSP - z); return [O[0] + (x - O[0]) * k, O[1] + (y - O[1]) * k]; };
+  const LEJOS = -7000, CERCA = 700, PASO = 200;
+  const planos = [{ y: H / 2 + H * PISO, a: .42, paso: PASO, trans: true }, { y: H / 2 - H * .5, a: .2, paso: PASO * 2, trans: false }];
+  cx2.lineWidth = 1;
+  for (const pl of planos) {
+    // líneas que fugan (a lo largo del pasillo)
+    for (let k = -16; k <= 16; k++) {
+      const x = W / 2 + k * pl.paso;
+      const [x0, y0] = P(x, pl.y, CERCA), [x1, y1] = P(x, pl.y, LEJOS);
+      const g = cx2.createLinearGradient(x0, y0, x1, y1);
+      g.addColorStop(0, `rgba(103,101,93,${pl.a})`); g.addColorStop(.55, `rgba(103,101,93,${pl.a * .35})`); g.addColorStop(1, 'rgba(103,101,93,0)');
+      cx2.strokeStyle = g; cx2.beginPath(); cx2.moveTo(x0, y0); cx2.lineTo(x1, y1); cx2.stroke();
+    }
+    if (!pl.trans) continue;
+    // líneas transversales: se mueven con la cámara
+    const off = modulo(camZ, PASO);
+    for (let z = CERCA - (PASO - off); z > LEJOS; z -= PASO) {
+      const a = pl.a * Math.pow(1 - (CERCA - z) / (CERCA - LEJOS), 2.2);
+      const [x0, y0] = P(W / 2 - 16 * pl.paso, pl.y, z), [x1, y1] = P(W / 2 + 16 * pl.paso, pl.y, z);
+      cx2.strokeStyle = `rgba(103,101,93,${a.toFixed(3)})`;
+      cx2.beginPath(); cx2.moveTo(x0, y0); cx2.lineTo(x1, y1); cx2.stroke();
+    }
+  }
+}
+const modulo = (n, m) => ((n % m) + m) % m;
+function loop(ahora) {
+  const dt = Math.min(.05, (ahora - ultimo) / 1000); ultimo = ahora;
+  if (!quieto) auto += dt * 95;                         // avance solo, despacio
+  // el scroll empuja: dos pasillos enteros a lo largo del tramo del hero
+  const objetivo = D * .55 + auto + scrollP * L * .9;
+  camZ = lerp(camZ, objetivo, .08);
+  mouse.x = lerp(mouse.x, mouse.tx, .05); mouse.y = lerp(mouse.y, mouse.ty, .05);
+  // mirar: el cursor corre el punto de fuga (el ojo), no gira el mundo; así el
+  // canvas del piso y el CSS 3D comparten exactamente la misma proyección
+  const pox = 50 - mouse.x * 9, poy = 46 - mouse.y * 6;
+  sticky.style.setProperty('--po-x', pox.toFixed(2) + '%');
+  sticky.style.setProperty('--po-y', poy.toFixed(2) + '%');
+  grilla(pox / 100, poy / 100);
+
+  // entrada al cargar y salida al terminar el tramo (el pasillo se funde en el papel)
+  const vis = easeInOut(clamp((ahora - t0) / 1800)) * (1 - easeInOut(clamp((scrollP - .6) / .4)));
+  sticky.style.setProperty('--vis', vis.toFixed(3));
+  let proxima = 0, dMin = Infinity;
+  marcos.forEach((m, i) => {
+    // distancia de la obra a la cámara: 0 = pegada, L = al fondo
+    const d = modulo(i * D - camZ, L);
+    const z = -d + 600;
+    const lado = i % 2 ? 1 : -1;
+    const x = lado * M.lado;
+    const giro = -lado * 22;
+    // aparece desde el fondo y se va al pasar al lado de la cámara
+    const lejos = clamp((d - L * .45) / (L * .5));
+    const cerca = clamp((700 - d) / 500);
+    m.style.transform = `translate3d(${x.toFixed(1)}px, 0, ${z.toFixed(1)}px) rotateY(${giro}deg)`;
+    m.style.opacity = ((1 - cerca) * vis).toFixed(3);
+    m.style.setProperty('--niebla', (easeInOut(lejos) * .95).toFixed(3));
+    m.style.zIndex = Math.round(L - d);
+    m.style.visibility = cerca >= 1 ? 'hidden' : 'visible';
+    // la obra que se está por cruzar es la que se nombra
+    if (d > 900 && d < dMin) { dMin = d; proxima = i; }
+  });
+  rotular(proxima);
+  $('.umb-txt').style.setProperty('--to', (1 - clamp(scrollP / .5)).toFixed(3));
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

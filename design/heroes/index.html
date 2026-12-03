@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hero nuevo — cinco propuestas · Estudio 21</title>
+<link rel="stylesheet" href="comun/base.css">
+<style>
+body{background:var(--paper)}
+.ix{max-width:1240px;margin:0 auto;padding:calc(58px + clamp(2.5rem,7vw,5rem)) var(--gutter) clamp(4rem,9vw,7rem)}
+.ix-cab{display:grid;grid-template-columns:1.1fr .9fr;gap:clamp(2rem,6vw,6rem);align-items:end;padding-bottom:clamp(2rem,5vw,3.5rem);border-bottom:1px solid var(--ink)}
+.ix h1{font-family:var(--font-display);font-weight:500;font-size:clamp(2.4rem,5.6vw,5rem);line-height:.98;letter-spacing:-.035em}
+.ix-cab p{color:var(--ink-soft);max-width:52ch}
+.ix-cab p + p{margin-top:.9rem;color:var(--concrete)}
+
+.ix h2{font-family:var(--font-display);font-weight:500;font-size:clamp(1.6rem,2.8vw,2.3rem);letter-spacing:-.02em;line-height:1.1;margin-top:1rem}
+
+/* opciones */
+.ix-ops{list-style:none;margin-top:clamp(2.5rem,6vw,4rem)}
+.ix-op{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:clamp(1.5rem,4vw,3.5rem);padding:clamp(1.8rem,4vw,2.8rem) 0;border-bottom:1px solid var(--line)}
+.ix-op a.foto{position:relative;display:block;overflow:hidden;aspect-ratio:16/10;background:var(--paper-deep)}
+.ix-op a.foto img{width:100%;height:100%;object-fit:cover;transition:transform 1.2s var(--ease-out)}
+.ix-op a.foto:hover img{transform:scale(1.04)}
+.ix-op a.foto span{position:absolute;left:1rem;bottom:1rem;padding:.5rem .75rem;background:var(--paper-2);font-family:var(--font-mono);font-size:var(--mono-dato);letter-spacing:.1em;text-transform:uppercase}
+.ix-n{font-family:var(--font-mono);font-size:var(--mono-dato);letter-spacing:.12em;text-transform:uppercase;color:var(--petrol)}
+.ix-op h3{font-family:var(--font-display);font-weight:500;font-size:clamp(1.7rem,3vw,2.5rem);letter-spacing:-.025em;line-height:1.05;margin:.4rem 0 .8rem}
+.ix-op p{color:var(--ink-soft);max-width:58ch}
+.ix-op dl{display:grid;grid-template-columns:auto 1fr;gap:.45rem 1.2rem;margin-top:1.2rem;font-size:.95rem}
+.ix-op dt{font-family:var(--font-mono);font-size:var(--mono-dato);letter-spacing:.08em;color:var(--concrete);padding-top:.2rem;white-space:nowrap}
+.ix-op dd{color:var(--ink-soft)}
+.ix-op .abrir{display:inline-flex;align-items:center;gap:.7rem;margin-top:1.4rem;padding:.8rem 1.1rem;background:var(--petrol);color:#fff;
+  font-family:var(--font-mono);font-size:var(--mono-dato);letter-spacing:.1em;text-transform:uppercase;transition:background .3s}
+.ix-op .abrir:hover{background:var(--petrol-bright)}
+.ix-op.reco{position:relative}
+.ix-reco{display:inline-block;margin-left:.8rem;padding:.2rem .55rem;border:1px solid var(--petrol);color:var(--petrol);font-family:var(--font-mono);font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;vertical-align:middle}
+
+/* análisis */
+.ix-an{margin-top:clamp(4rem,9vw,6.5rem);display:grid;grid-template-columns:.8fr 1.2fr;gap:clamp(2rem,6vw,6rem)}
+.ix-an > div:first-child p{color:var(--ink-soft);margin-top:1rem;max-width:44ch}
+.ix-pat{list-style:none;counter-reset:p}
+.ix-pat li{padding:1.1rem 0;border-top:1px solid var(--line)}
+.ix-pat li:last-child{border-bottom:1px solid var(--line)}
+.ix-pat b{display:block;font-family:var(--font-display);font-weight:500;font-size:1.2rem;letter-spacing:-.01em;color:var(--ink)}
+.ix-pat span{display:block;color:var(--ink-soft);margin-top:.25rem;max-width:62ch}
+.ix-pat.no b{color:var(--ink-soft)}
+.ix-fuentes{margin-top:2rem;font-size:.88rem;color:var(--concrete)}
+.ix-fuentes a{text-decoration:underline;text-underline-offset:3px;color:var(--ink-soft)}
+.ix-fuentes li{margin-left:1.1rem}
+
+.ix-nota{margin-top:clamp(3rem,7vw,5rem);padding:1.4rem 1.6rem;background:var(--paper-2);border-left:2px solid var(--petrol);color:var(--ink-soft);max-width:80ch}
+.ix-nota b{color:var(--ink);font-weight:400;font-family:var(--font-display);font-size:1.1rem}
+
+@media (max-width:900px){
+  .ix-cab,.ix-op,.ix-an{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<main class="ix">
+  <header class="ix-cab">
+    <div>
+      <span class="mk-eyebrow">Maquetas · Hero de la home</span>
+      <h1>Que lo primero que se vea sean las obras</h1>
+    </div>
+    <div>
+      <p>Cinco formas de abrir el sitio con los proyectos como protagonistas, en lugar del "21" girando en el centro. Las cinco usan las fotos reales, los datos reales y la misma paleta, tipografías y navbar del sitio: se pueden comparar como si ya estuvieran publicadas.</p>
+      <p>Cada maqueta termina en "Quiénes somos", para ver cómo sale el hero hacia la página. Arriba hay un selector para pasar de una a otra.</p>
+    </div>
+  </header>
+
+  <ol class="ix-ops">
+    <li class="ix-op reco">
+      <a class="foto" href="2-revelado.html"><img src="img/terrazas-de-italia.webp" alt=""><span>Abrir maqueta</span></a>
+      <div>
+        <span class="ix-n">Opción 2</span><span class="ix-reco">La que recomiendo</span>
+        <h3>Del trazo a la obra</h3>
+        <p>Cada obra aparece primero como dibujo a lápiz sobre el papel del sitio —se traza sola, de lo estructural a lo fino— y después se revela como obra terminada, con un frente de tinta que corre por el papel. El cursor es un retículo de CAD con cotas: por donde pasa, la obra vuelve a ser plano. Abajo, una carátula de lámina con los datos del proyecto.</p>
+        <dl>
+          <dt>Efectos</dt><dd>Dibujo calculado en vivo sobre cada foto (WebGL), revelado tipo acuarela, lente del cursor, transformación de un dibujo en otro. Al bajar, la obra vuelve a plano y el plano se borra en el papel de la sección siguiente.</dd>
+          <dt>Por qué</dt><dd>Es lo único de la lista que no puede tener otra desarrolladora: cuenta que acá los que desarrollan son arquitectos. Y sigue el idioma que el sitio ya tiene (la planta del preloader, la axonometría que se dibuja con el scroll).</dd>
+          <dt>Ojo</dt><dd>El dibujo sale mejor de renders con arquitectura limpia que de fotos con mucho follaje. Hay que elegir bien qué imagen usa cada obra.</dd>
+        </dl>
+        <a class="abrir" href="2-revelado.html">Ver la opción 2</a>
+      </div>
+    </li>
+    <li class="ix-op">
+      <a class="foto" href="1-celosia.html"><img src="img/villa-platero.webp" alt=""><span>Abrir maqueta</span></a>
+      <div>
+        <span class="ix-n">Opción 1</span>
+        <h3>Celosía</h3>
+        <p>La obra a pantalla completa, con el nombre grande abajo. De un proyecto al siguiente se pasa como gira una celosía de lamas verticales: cada lama rota sobre su eje y del otro lado aparece la obra siguiente. Una barra de progreso abajo deja elegir cualquiera.</p>
+        <dl>
+          <dt>Efectos</dt><dd>Transición de lamas en WebGL con luz rasante, zoom lento de cada foto, parallax y una luz suave que sigue al cursor. Al bajar, la foto se recoge en una lámina con marcas de registro y deja paso al papel.</dd>
+          <dt>Por qué</dt><dd>Es el lenguaje de las desarrolladoras premium (obra a sangre, cine, pocas palabras), con un gesto que viene de la arquitectura y no de una plantilla.</dd>
+          <dt>Ojo</dt><dd>Es la más "esperable" de las cinco, aunque el gesto de la celosía la hace propia.</dd>
+        </dl>
+        <a class="abrir" href="1-celosia.html">Ver la opción 1</a>
+      </div>
+    </li>
+    <li class="ix-op">
+      <a class="foto" href="4-mesa.html"><img src="img/patios-del-vitraux-2.webp" alt="" style="object-position:50% 30%"><span>Abrir maqueta</span></a>
+      <div>
+        <span class="ix-n">Opción 4</span>
+        <h3>Mesa de trabajo</h3>
+        <p>Todas las fotos de todas las obras, desplegadas en una mesa infinita que se arrastra en cualquier dirección. Se mira a través de una lente: el centro, nítido y a color; los bordes se curvan y se lavan en el papel. Un visor con marcas de registro encuadra y nombra la obra del centro; un click la abre a pantalla completa.</p>
+        <dl>
+          <dt>Efectos</dt><dd>Lienzo infinito en WebGL con lente, inercia, elasticidad y un imán que centra la foto más cercana. Cursor propio que dice qué va a pasar ("Arrastrar", "Centrar", "Abrir"). Se recorre sola si nadie la toca.</dd>
+          <dt>Por qué</dt><dd>Muestra el volumen de trabajo de un vistazo (46 imágenes de 10 obras) y es la más inmersiva y lúdica.</dd>
+          <dt>Ojo</dt><dd>Depende de que todas las fotos estén a la altura: una foto floja se nota más acá que en ninguna otra opción.</dd>
+        </dl>
+        <a class="abrir" href="4-mesa.html">Ver la opción 4</a>
+      </div>
+    </li>
+    <li class="ix-op">
+      <a class="foto" href="3-indice.html"><img src="img/chana-i.webp" alt=""><span>Abrir maqueta</span></a>
+      <div>
+        <span class="ix-n">Opción 3</span>
+        <h3>Índice</h3>
+        <p>El hero es la lista de las diez obras en tipografía grande, como se presentan los estudios de autor. La foto de la obra señalada acompaña al cursor por la columna derecha como una lámina física: tiene inercia, se curva con la velocidad, se inclina hacia el puntero y cambia de obra con un barrido.</p>
+        <dl>
+          <dt>Efectos</dt><dd>Plano WebGL con inercia, curvatura y separación de color según la velocidad; entrada de los nombres desde su máscara. Sin mouse, el índice se recorre solo.</dd>
+          <dt>Por qué</dt><dd>Es la más sobria y la que mejor se lee: las diez obras están en la primera pantalla, con barrio y estado.</dd>
+          <dt>Ojo</dt><dd>Es la menos espectacular a primera vista; brilla cuando se la usa con el mouse.</dd>
+        </dl>
+        <a class="abrir" href="3-indice.html">Ver la opción 3</a>
+      </div>
+    </li>
+    <li class="ix-op">
+      <a class="foto" href="5-umbral.html"><img src="img/vila-rodona.webp" alt=""><span>Abrir maqueta</span></a>
+      <div>
+        <span class="ix-n">Opción 5</span>
+        <h3>Umbral</h3>
+        <p>Una galería en perspectiva: las obras cuelgan a los dos lados de un pasillo que se pierde en el papel, sobre un piso cuadriculado dibujado como una perspectiva a mano y con un reflejo apenas visible. La cámara avanza sola; el scroll la empuja y el cursor mueve el punto de fuga.</p>
+        <dl>
+          <dt>Efectos</dt><dd>Recorrido 3D atado al scroll (reversible), niebla de papel, rótulos de pared como en una muestra.</dd>
+          <dt>Por qué</dt><dd>Es la evolución directa del "corredor de marcos" que ya tiene el hero de hoy: los marcos ahora tienen adentro las obras. Es CSS 3D, sin WebGL: la más liviana.</dd>
+          <dt>Ojo</dt><dd>Las obras se ven más chicas que en las otras opciones mientras están lejos.</dd>
+        </dl>
+        <a class="abrir" href="5-umbral.html">Ver la opción 5</a>
+      </div>
+    </li>
+  </ol>
+
+  <section class="ix-an" aria-labelledby="an-t">
+    <div>
+      <span class="mk-eyebrow">Investigación</span>
+      <h2 id="an-t">Qué hacen las desarrolladoras que ganan premios</h2>
+      <p>Se revisaron los sitios inmobiliarios premiados en Awwwards, FWA y CSS Design Awards (Site of the Day y Developer Award) y las técnicas de los estudios que los hacen. Lo que se repite en el primer pantallazo:</p>
+    </div>
+    <div>
+      <ul class="ix-pat">
+        <li><b>La obra es la imagen principal, no la marca</b><span>Render, foto o modelo 3D del edificio a pantalla completa; el logo va chico. ERA, Springs y Likova abren con el edificio y una cámara que lo recorre.</span></li>
+        <li><b>Una sola idea, sostenida en todo el sitio</b><span>Luz Art Déco en ERA, agua en Springs, una escultura en Silver Pinewood. El mismo estudio advierte contra juntar efectos de moda sin una idea que los una.</span></li>
+        <li><b>Movimiento lento y que responde</b><span>Transiciones largas, nada brusco; el cursor modifica la escena "en voz baja". El lujo se comunica con calma, no con velocidad.</span></li>
+        <li><b>El nombre del proyecto como titular</b><span>Tipografía grande, pocas palabras, datos en letra chica (barrio, año, unidades). Nada de "viví el lujo".</span></li>
+        <li><b>La transición entre obras es un gesto de marca</b><span>Barridos, desplazamientos y distorsiones con shaders en vez del slider con flechas y puntitos.</span></li>
+        <li><b>El scroll cuenta algo y no se secuestra</b><span>La imagen se recoge, se transforma o se vuelve plano al bajar; el ritmo lo sigue poniendo el usuario.</span></li>
+      </ul>
+      <ul class="ix-pat no" style="margin-top:1.6rem">
+        <li><b>Lo que evitan</b><span>Videos pesados en loop sin control, sliders genéricos, frases promocionales, el edificio flotando en un fondo vacío y escenas que se traban en un teléfono.</span></li>
+      </ul>
+      <ul class="ix-fuentes">
+        <li><a href="https://www.awwwards.com/websites/real-estate/" target="_blank" rel="noopener">Awwwards — Real estate</a></li>
+        <li><a href="https://videinfra.com/blog/best-real-estate-websites-examples" target="_blank" rel="noopener">Vide Infra — 7 sitios inmobiliarios Site of the Day</a> (ERA, AIR, Likova, Springs, Silver Pinewood, Ever)</li>
+        <li><a href="https://videinfra.com/work/era" target="_blank" rel="noopener">ERA</a> · <a href="https://videinfra.com/work/springs" target="_blank" rel="noopener">Springs</a> · <a href="https://videinfra.com/work/silver-pinewood-residences" target="_blank" rel="noopener">Silver Pinewood</a></li>
+        <li><a href="https://tympanus.net/codrops/2019/11/05/creative-webgl-image-transitions/" target="_blank" rel="noopener">Codrops — transiciones de imagen en WebGL</a></li>
+      </ul>
+    </div>
+  </section>
+
+  <aside class="ix-nota">
+    <b>Son maquetas, no el sitio.</b> Están pensadas para elegir una dirección. La que se elija se integra al Astro con su versión mobile, el modo de movimiento reducido y el presupuesto de rendimiento que ya tiene la home (el motor que se apaga cuando no hay nada que animar, carga diferida de las fotos, etc.).
+  </aside>
+</main>
+
+<script type="module">
+import { OPCIONES } from './comun/maqueta.js';
+const LOGO = new URL('../../src/assets/marca/banner_negro.png', location.href).href;
+document.body.insertAdjacentHTML('afterbegin', `<header class="mk-nav solid"><a href="./"><img class="mk-logo" src="${LOGO}" alt="Estudio 21 Arquitectos" width="111" height="32"></a>
+<ul class="mk-links">${OPCIONES.map((o) => `<li><a href="${o.archivo}">${o.n} · ${o.nombre}</a></li>`).join('')}</ul></header>`);
+</script>
+</body>
+</html>
