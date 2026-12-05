@@ -66,6 +66,18 @@ gusten**: las 25 se rechazaron sin un criterio que permitiera iterar.
   hay que **sumarlo a la tabla `fontFaces` de `BaseLayout`**: si no está declarado, el
   navegador lo sintetiza (falso bold) o cae al más cercano — que es lo que pasaba con el
   `font-weight:600` de `.ph-name`, que en realidad se veía 700 (hoy declarado 700).
+  ⚠ **Recortar las fuentes por glifo ya se evaluó y no paga.** Los cuatro
+  archivos son 63 KB bloqueantes en cada página, o sea el costo fijo más grande
+  del sitio, y el texto publicado usa nada más que **91 caracteres distintos**:
+  parece el recorte obvio. Pero el peso no está donde uno cree. Medido tabla por
+  tabla, **en Inter el `glyf` son 24,5 KB de 66 y `GPOS`+`GSUB` son 32,6** —
+  kerning y features—, y esas dos no se pueden tocar sin romper el espaciado
+  (ni dejar afuera `tnum`, que el sitio usa en tres lugares con
+  `font-variant-numeric`). Con un juego de caracteres seguro —ASCII, Latin-1 y
+  la puntuación tipográfica, 186 glifos de los 515— el techo del ahorro es
+  **18% (63 → 51,7 KB)**, y para cobrarlo habría que escribir a mano un
+  codificador woff2 y la clausura de GSUB (si se vacía el glifo de la ligadura
+  "fi", "fiscales" sale con un agujero). No vale el riesgo por 11 KB.
 - `@astrojs/sitemap`, `sharp`, y una integración propia
   (`scripts/lib/minificar-inline.mjs`) que minifica los `<script is:inline>` y los
   JSON del HTML al publicar — ver "Peso de lo que se publica".
@@ -238,6 +250,32 @@ Del lado de **la entrega**, siete cosas que son fáciles de romper:
   —el ancho del PNG—: 35 KB para pintar 111, en cada página. Con `widths` el `src`
   de respaldo sigue saliendo al ancho del original y el build emite igual ese
   archivo; con `densities` el respaldo es el de 111px y el de 864 no existe.
+  Y va con **`<Picture>`**, no con `<Image>`: era la última imagen del sitio que
+  no recibía AVIF. A la MISMA calidad 90, el avif pesa **16,6 KB en 3× contra
+  19,4** del webp y **11,0 en 2× contra 12,0**, con el mismo dibujo (SSIM 0,99584
+  contra 0,99577 a 333px, medido sobre el papel). En 1× el avif es medio KB más
+  grande que el webp: se acepta, porque la mayoría de las pantallas de hoy son
+  2× o 3×. ⚠ El `<picture>` es inline y `.brand` es flex: lleva
+  `.brand picture{display:flex}` o queda el hueco de la línea de base debajo
+  del logo.
+  ⚠ **No se puede abaratar más achicándolo ni limpiándolo.** El artwork está
+  limpio (tinta plana bien antialiasada, sin ruido de escaneo, verificado a
+  escala) y lo que cuesta son los bordes: dos renglones de palo seco en bold
+  tienen muchísimo borde. Se probó aplanar el RGB a un solo tono dejando sólo el
+  alfa —sale 9,8 KB— y **no sirve**: la tinta no es uniforme y el SSIM se cae a
+  0,953.
+
+⚠ **Dos ajustes del encoder que ya se midieron y NO dan nada.** Los dos parecen
+dinero gratis y no lo son:
+- **Subir `effort` del AVIF no achica nada.** libaom trabaja por calidad
+  objetivo, así que más búsqueda compra algo de calidad, no bytes: de effort 4 a
+  8, la portada más pesada pasó de 377,9 a 378,8 KB (SSIM 0,98543 → 0,98627) y
+  el encode de 5,9 a 16,8 s. Con lo que tarda el build en frío, es un mal
+  negocio.
+- **`chromaSubsampling: '4:2:0'` no es gratis.** Ahorra un 12% con la MISMA
+  luma, pero el croma se paga: en la portada de Terrazas de Cajal el peor canal
+  cae de 0,978 a 0,966, y para volver a 0,978 con 4:2:0 hay que subir de q80 —
+  más pesado que el 4:4:4 de hoy. Las fotos del sitio quedan en **4:4:4**.
 
 ⚠ **El build en frío pasó de 3m58s a 9m18s**: AVIF decodifica bastante más lento
 que JPEG y cada variante vuelve a decodificar la fuente. Localmente no se nota
@@ -957,13 +995,29 @@ dibujo se edita el modelo, no un SVG.
     `cover 17%` a ~61% (`--r0`/`--rp`/`--rd`): arranca con ~3/4 de la lámina a la
     vista y termina con la lámina un poco por encima del centro. **Al subir, se
     desarma.**
-  - ⚠ **La lámina se INSERTA tarde.** Los bytes se bajan cuando el navegador
-    está ocioso (`requestIdleCallback`), pero el `innerHTML` espera a que la
-    lámina esté a dos pantallas: meter el SVG son 814 nodos de una, y medido con
-    la CPU frenada 4× eso es una tarea de 62 ms (46 de parseo, 41 de árbol de
-    estilo) que antes caía a los ~550 ms de cargar la home —justo cuando uno
-    hace el primer scroll— y se sentía como un tirón. Además, puestos desde el
-    principio, esos 814 nodos le suman ~1 ms de trabajo a cada frame del hero.
+  - ⚠ **La lámina se INSERTA tarde Y DE A TANDAS**, y las dos cosas son por lo
+    mismo: meterla son 814 nodos, y medido con la CPU frenada 4× eso era **un
+    frame de ~110 ms** que caía a los ~900 ms de cargar la home —justo cuando se
+    levanta el telón del preloader y uno hace el primer scroll— y se sentía como
+    un tirón. Hoy ese frame mide **~54 ms** (medido A/B intercalado, dos rondas:
+    56/51 contra 117/108). Tres decisiones, que es fácil deshacer sin querer:
+    · **el pedido arranca en `requestIdleCallback`**, así no compite con las
+      fuentes, las fotos y el arranque del motor;
+    · **el parseo lo hace el propio pedido**: la lámina se trae con
+      `XMLHttpRequest` y `responseType = 'document'`, NO con `fetch`, para que
+      el navegador arme el árbol a medida que llegan los bytes en vez de parsear
+      los 89 KB de una cuando ya está todo (32 ms contra 50 de
+      `fetch().text()` + `DOMParser`). El árbol sale fuera de la página, así que
+      todavía no hay estilo ni layout que calcular;
+    · **el montaje va de a 12 hijos por frame**, cuando la lámina está a dos
+      pantallas. El trabajo total es el mismo, pero el navegador recalcula
+      estilo una vez por frame: lo que duele no es cuánto hay sino cuánto cae
+      junto. El `<style>` del SVG es el primer hijo y entra en la primera tanda
+      (si entrara al final, lo anterior se pintaría sin reglas), y si la lámina
+      llega a asomar antes de terminar se vuelca lo que queda de una — más vale
+      un frame largo que medio dibujo a la vista.
+    Además, puestos desde el principio, esos 814 nodos le suman ~1 ms de trabajo
+    a cada frame del hero.
   - ⚠ **La animación va por GRUPO, no por path, y esto era lo que trancaba el
     scroll de TODA la home** — hasta el hero, a tres pantallas de distancia.
     `lamina.ts` agrupa las corridas consecutivas de un mismo tramo en 98
@@ -2324,6 +2378,19 @@ ficha" mide en realidad el primer tramo de la home.
 ⚠ Al medir: el hero no se puede comparar entre dos cargas distintas (la deriva
 del fondo vivo arranca con fase aleatoria) y el fps no sirve de medida en una
 ventana fuera de pantalla, donde queda capado.
+
+**Frames largos al CARGAR la home** (Long Animation Frames API, CPU ×4, ventana
+de 12 s desde la navegación). Es la medida que corresponde al "se tranca un poco
+en el primer scroll": el scroll en sí está holgado —mediana 16,6 ms, p99 22,7,
+peor 31, 1% de frames sobre 22— y **ningún** frame largo cae durante el
+recorrido; los que hay son todos de la carga, y el primer scroll llega pisándoles
+la cola. Atribuidos bloqueando pieza por pieza: la **axonometría** costaba ~280
+ms de frames largos y el **preloader** ~160, sobre un piso de ~475 ms de trabajo
+de carga. Con el montaje por tandas (ver "Axonometría de Quiénes somos") el frame
+de la lámina bajó de **~110 a ~54 ms**.
+⚠ Los totales de esta medida derivan mucho entre corridas (se vieron 535 y 1107
+ms sin cambiar una línea): lo que sirve comparar es el frame de la pieza que se
+está tocando, A/B intercalado, no el total.
 
 **Latencia de interacción (proxy de INP)**, Event Timing con CPU ×4: abrir el
 visor de la galería ~170–185 ms (el peor caso, igual antes y después), filtros

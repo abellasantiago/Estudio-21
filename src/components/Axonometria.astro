@@ -81,27 +81,71 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     /*
      * ⚠ Bajar los bytes y METERLOS EN LA PÁGINA son dos cosas distintas, y se
      * hacen en momentos distintos a propósito:
-     *   · el fetch arranca cuando el navegador está ocioso (requestIdleCallback),
+     *   · el pedido arranca cuando el navegador está ocioso (requestIdleCallback),
      *     así no compite con las fuentes, las fotos y el arranque del motor;
-     *   · el `innerHTML` espera a que la lámina esté a dos pantallas. Insertar
-     *     el SVG son 814 nodos de una: medido con la CPU frenada 4×, una tarea
-     *     de 62 ms (46 de parseo, 41 de árbol de estilo) que caía a los ~550 ms
-     *     de cargar la home, justo cuando uno hace el primer scroll — y se
-     *     sentía como un tirón. Encima, metidos desde el principio, esos 814
-     *     nodos le suman trabajo de estilo y de capas a cada frame del hero,
-     *     que está tres pantallas más arriba.
-     * Dos pantallas de anticipación alcanzan: el dibujo recién empieza a
-     * trazarse cuando la lámina asoma por abajo.
+     *   · la lámina se MONTA cuando está a dos pantallas, y se monta POR
+     *     TANDAS (ver `poner`). Dos pantallas de anticipación alcanzan: el
+     *     dibujo recién empieza a trazarse cuando la lámina asoma por abajo.
+     * Metidos desde el principio, esos 814 nodos le suman trabajo de estilo y
+     * de capas a cada frame del hero, que está tres pantallas más arriba.
      */
-    let svgGuardado: string | null = null;
+    let docGuardado: XMLDocument | null = null;
     let puesta = false;
 
+    /*
+     * ⚠ El SVG NO se mete de una. `lamina.innerHTML = svg` son 814 nodos en un
+     * solo frame: medido con la CPU frenada 4×, una tarea de ~100 ms que caía a
+     * los ~900 ms de cargar la home —justo cuando se levanta el telón del
+     * preloader y uno hace el primer scroll— y se sentía como un tirón.
+     * Así que se parte en dos mitades que cuestan distinto:
+     *   · el PARSEO lo hace el propio pedido. Por eso la lámina se trae con
+     *     XMLHttpRequest y `responseType = 'document'` y no con `fetch`: así el
+     *     navegador arma el árbol A MEDIDA QUE LLEGAN LOS BYTES, repartido
+     *     entre los trozos de la respuesta, en vez de parsear los 89 KB de una
+     *     cuando ya está todo. Medido con la CPU frenada 4×: 32 ms contra los
+     *     50 de `fetch().text()` + `DOMParser`, y 16 menos en el frame. El
+     *     árbol sale fuera de la página, así que no hay estilo ni layout que
+     *     calcular todavía;
+     *   · el MONTAJE va de a tandas de 12 hijos por frame. El costo total es el
+     *     mismo, pero repartido en ~10 frames de unos pocos ms en vez de uno
+     *     solo de 100: el navegador recalcula estilo una vez por frame, así que
+     *     lo que importa no es cuánto trabajo hay sino cuánto cae junto.
+     * ⚠ El `<style>` del SVG es su primer hijo y entra en la primera tanda: si
+     * entrara al final, las tandas anteriores se pintarían sin sus reglas.
+     * ⚠ Y si la lámina llega a asomar antes de terminar, se vuelca lo que queda
+     * de una: más vale un frame largo que medio dibujo a la vista.
+     */
+    const TANDA = 12;
+
     const poner = () => {
-      if (puesta || svgGuardado === null || !dosColumnas.matches) return;
+      if (puesta || docGuardado === null || !dosColumnas.matches) return;
       puesta = true;
-      lamina.innerHTML = svgGuardado;
-      svgGuardado = null;
-      animar();
+      const raiz = document.adoptNode(docGuardado.documentElement) as unknown as SVGElement;
+      docGuardado = null;
+
+      const resto = document.createDocumentFragment();
+      while (raiz.firstChild) resto.appendChild(raiz.firstChild);
+      lamina.appendChild(raiz);
+
+      const vaciar = () => {
+        raiz.appendChild(resto);
+        animar();
+      };
+
+      const tanda = () => {
+        if (!resto.firstChild) {
+          animar();
+          return;
+        }
+        // Si ya asoma, se termina de montar de una: nunca se ve a medio armar.
+        if (lamina.getBoundingClientRect().top < window.innerHeight) {
+          vaciar();
+          return;
+        }
+        for (let i = 0; i < TANDA && resto.firstChild; i++) raiz.appendChild(resto.firstChild);
+        requestAnimationFrame(tanda);
+      };
+      requestAnimationFrame(tanda);
     };
 
     let cerca = !('IntersectionObserver' in window);
@@ -121,17 +165,25 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     const traer = () => {
       if (pedida || !dosColumnas.matches) return;
       pedida = true;
-      fetch(src)
-        .then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
-        .then((svg) => {
-          svgGuardado = svg;
+      // Sin lámina la sección se lee igual: el texto es el contenido. Si algo
+      // falla se deja reintentar, por si fue un corte de red momentáneo.
+      const fallo = () => {
+        pedida = false;
+      };
+      const xhr = new XMLHttpRequest();
+      xhr.open('GET', src);
+      xhr.responseType = 'document';
+      xhr.onerror = fallo;
+      xhr.onload = () => {
+        const doc = xhr.responseXML;
+        if (xhr.status >= 200 && xhr.status < 300 && doc && !doc.querySelector('parsererror')) {
+          docGuardado = doc;
           if (cerca) poner();
-        })
-        .catch(() => {
-          // Sin lámina la sección se lee igual: el texto es el contenido. Se
-          // deja reintentar por si fue un corte de red momentáneo.
-          pedida = false;
-        });
+        } else {
+          fallo();
+        }
+      };
+      xhr.send();
     };
 
     const ocioso = (window as unknown as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => void })

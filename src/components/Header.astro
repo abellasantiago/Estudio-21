@@ -1,5 +1,5 @@
 ---
-import { Image } from 'astro:assets';
+import { Image, Picture } from 'astro:assets';
 import { getCollection } from 'astro:content';
 import { getPortada } from '../lib/images';
 import '../styles/header.css';
@@ -56,13 +56,20 @@ const PREV_FOTO_W = 208;
           página, aunque ningún navegador con srcset lo pida.
           La calidad va en 90 y no en el default: es un grafismo de dos tonos
           con bordes duros, y el logo del estudio no es el lugar para ahorrar
-          los 2 KB que separan 80 de 90. */}
-      <Image
+          los 2 KB que separan 80 de 90.
+          Va con `<Picture>` y no con `<Image>`, que emite un solo formato y en
+          Astro ese formato es webp: era la última foto del sitio que no recibía
+          AVIF. A la MISMA calidad 90 el avif pesa 16,6 KB en 3× contra 19,4 del
+          webp, con el mismo dibujo (SSIM 0,99584 contra 0,99577, medido sobre
+          el papel): −2,8 KB en cada página del sitio en un teléfono retina. */}
+      <Picture
         src={banner}
         alt="Estudio 21 Arquitectos"
         width={111}
         height={32}
         densities={[2, 3]}
+        formats={['avif']}
+        fallbackFormat="webp"
         quality={90}
         loading="eager"
         class="mark-img"

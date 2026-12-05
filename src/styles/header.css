@@ -23,6 +23,9 @@ header.scrolled{border-bottom-color:var(--line);background:var(--paper);backgrou
 .brand{display:flex;align-items:center}
 /* logotipo "Estudio 21 Arquitectos" en el navbar */
 .brand .mark-img{display:block;height:2rem;width:auto}
+/* El `<picture>` es inline: sin esto el `.brand`, que es flex, le da una caja
+   con el hueco de la línea de base debajo del logo. */
+.brand picture{display:flex}
 /* `align-self:stretch` → la fila de links toma los 58px del navbar (sus propios
    links siguen centrados). Sin eso mide sólo lo que ocupa el texto (~30px) y el
    panel de "Proyectos", que cuelga de `top:100%`, arrancaba 14px ARRIBA del
