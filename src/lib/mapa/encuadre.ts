@@ -15,10 +15,10 @@
  */
 
 /** Ancho del encuadre, igual en los diez: cambia el centro, no la escala. */
-export const ANCHO_KM = 11;
+const ANCHO_KM = 11;
 
 /** Alto = ancho / esto. 1,78 ≈ la proporción de una banda cómoda en la ficha. */
-export const PROPORCION = 1.78;
+const PROPORCION = 1.78;
 
 /*
  * El proyecto no va en el centro exacto sino un poco por ENCIMA (a un 43 % del
@@ -66,7 +66,7 @@ export interface Proyector {
 }
 
 /** Dónde cae la obra dentro del cuadro, en fracciones de 0 a 1. */
-export function posicionEnCuadro(obra: [number, number]): [number, number] {
+function posicionEnCuadro(obra: [number, number]): [number, number] {
   const [oLon, oLat] = obra;
   const k = Math.cos((oLat * Math.PI) / 180);
   const dx = (oLon - NUCLEO[0]) * KM_POR_GRADO * k; // + = al este del núcleo

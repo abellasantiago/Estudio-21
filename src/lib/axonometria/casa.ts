@@ -28,9 +28,9 @@ import { CUB, L1, L2, PA, PB } from './niveles.ts';
    (≈1,48 contra 1,59) → el dibujo llena más la columna. */
 export const VISTA = { az: 35, el: 42, esc: 13 } as const;
 /** Sol alto desde el nor-noroeste: la sombra cae hacia el observador. */
-export const SOL: XY = [0.34, -0.8];
+const SOL: XY = [0.34, -0.8];
 
-export const CORTES: Corte[] = [
+const CORTES: Corte[] = [
   { x: 21, y: 14, z0: PB + 0.01, z1: PA + 0.01, x1: 24.5 },
   { x: 17, y: 18.5, z0: PA + 0.01, z1: 9 },
 ];

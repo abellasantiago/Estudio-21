@@ -76,7 +76,8 @@ src/
 │  ├─ images.ts          descubre fotos por convención de carpetas
 │  ├─ proyectos.ts       orden editorial (cilindro de la home y Anterior / Siguiente)
 │  ├─ mapa/              encuadre y dibujo del mapa de situación
-│  └─ axonometria/       el modelo de la lámina (casa, niveles, piezas, motor)
+│  ├─ axonometria/       el modelo de la lámina (casa, niveles, piezas, motor)
+│  └─ svg/ruta.ts        reescribe los paths generados en relativo (pesan menos)
 ├─ scripts/immersive.ts  motor de la home inmersiva
 ├─ pages/
 │  ├─ index.astro            home
@@ -85,7 +86,8 @@ src/
 │  └─ 404.astro
 └─ styles/               global.css (tokens) + un .css por componente
 public/                  robots.txt, favicon.png, favicon-48.png, apple-touch-icon.png, og-default.png
-scripts/                 tareas a mano (no corren en el build): optimizar-fotos, bajar-mapa, generar-marca
+scripts/                 tareas a mano: optimizar-fotos, bajar-mapa, generar-marca
+scripts/lib/             utilidades suyas, y minificar-inline.mjs, que SÍ corre en el build
 tests/                   unit/ · build/ (lee dist/) · e2e/ (Chrome por CDP)
 design/estudio21-home.html   diseño original (fuente de verdad visual)
 ```

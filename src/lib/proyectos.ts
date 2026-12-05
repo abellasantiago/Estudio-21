@@ -13,7 +13,7 @@ import type { CollectionEntry } from 'astro:content';
  * que sigue en el cilindro. (El desplegable del navbar arma la misma lista
  * pero agrupada por estado, así que repite el criterio de año a mano.)
  */
-export const ordenEstado = { 'en-proceso': 0, proximamente: 1, terminado: 2 } as const;
+const ordenEstado = { 'en-proceso': 0, proximamente: 1, terminado: 2 } as const;
 
 export function ordenEditorial(
   proyectos: CollectionEntry<'proyectos'>[],

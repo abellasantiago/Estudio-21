@@ -16,15 +16,16 @@ esa estética (paleta hormigón cálido + tinta + acento petróleo; tipografías
 Grotesk / Inter / IBM Plex Mono; el "21" sobredimensionado de fondo; marcas de
 registro), no rediseñar. Todo el copy va en **español rioplatense**.
 
-**Hero nuevo en exploración** (2026-12-02): a los arquitectos no les gusta el
-"21" grande como protagonista y piden que el hero se lo dé a los proyectos.
-`design/heroes/` tiene cinco maquetas con fotos y datos reales (Celosía, Del
-trazo a la obra, Índice, Mesa de trabajo, Umbral) y una página índice con el
-análisis de referentes. Se ven con `node design/heroes/servir.mjs` →
-`http://localhost:4400/design/heroes/` (o la config `maquetas-hero` de
-`.claude/launch.json`); con doble click no andan, porque WebGL no acepta fotos
-leídas desde `file://`. Todavía no hay una elegida: el hero publicado sigue
-siendo el del "21" que se describe más abajo.
+**El hero se queda como está** (decisión del 2026-12-05). Durante 2026-12-02 y
+2026-12-05 se exploraron tres tandas de maquetas de hero fuera del build
+(`design/heroes/`, `design/heroes-nuevos/` y `design/heroes-logo/`: 25 en
+total, las dos primeras dándole el hero a los proyectos y la tercera tratando
+el nombre como imagen) y una cuarta con el proyecto Chaná metido en el hero
+actual. **Se descartaron todas** y las carpetas se borraron del repo: el hero
+publicado sigue siendo el del "21" que se describe más abajo. Si alguna vez se
+quieren mirar, la primera tanda vive en el historial de git. **No hacer otra
+tanda de maquetas sin que el estudio dé referencias concretas de sitios que le
+gusten**: las 25 se rechazaron sin un criterio que permitiera iterar.
 
 ## Stack
 

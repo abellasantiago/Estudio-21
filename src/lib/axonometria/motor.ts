@@ -315,7 +315,7 @@ function esConvexo(pl: readonly XY[]): boolean {
 
 // ---------------------------------------------------------------------------
 // orden del pintor
-export function cajaDe(it: Item): Caja {
+function cajaDe(it: Item): Caja {
   if (it.t === 'g') return it.caja;
   let x0 = Infinity;
   let y0 = Infinity;
