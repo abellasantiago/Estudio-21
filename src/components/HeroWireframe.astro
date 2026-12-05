@@ -32,6 +32,7 @@
  * reduced-motion queda visible estático y tenue; oculto en <900px.
  * Decoración pura (aria-hidden).
  */
+import { compacta } from '../lib/svg/ruta.ts';
 import '../styles/hero-wireframe.css';
 
 // ---- cámara y escena (unidades en metros; pantalla = viewBox 1600×900) ----
@@ -67,7 +68,9 @@ const pt = (u: number, v: number, h: number): Sp => {
 type Line = { d: string; o: number; w: number };
 const lines: Line[] = [];
 const L = (a: Sp, b: Sp, o: number, w = 1) =>
-  lines.push({ d: `M${a.x} ${a.y} L${b.x} ${b.y}`, o: +o.toFixed(2), w });
+  // El `d` se escribe relativo (ver src/lib/svg/ruta.ts): a 332 trazos, los
+  // absolutos cuestan 1,5 KB en crudo de más en el HTML de la home.
+  lines.push({ d: compacta(`M${a.x} ${a.y}L${b.x} ${b.y}`), o: +o.toFixed(2), w });
 
 // ---- horizontales de las dos fachadas (nacen en el vértice) ----
 const RAILS: [number, number][] = [
@@ -215,6 +218,34 @@ for (const [h, o] of RAILS) {
 for (let j = 6; j <= 8; j++) {
   L(pt(0, j * BAY, 0), pt(0, j * BAY, H), 0.16 - (j - 5) * 0.04);
 }
+/*
+ * Los 332 trazos se agrupan por (stroke-opacity, stroke-width) en 29 <g>, en
+ * vez de llevar los dos atributos cada uno: son 11 KB en crudo menos en el HTML
+ * de la home —la mitad de este SVG, 0,7 KB con gzip— y, sobre todo, la mitad de
+ * los nodos a parsear en la carga, que es donde se sentía el tirón del primer
+ * scroll. El `stroke-width` sólo se escribe cuando NO es 1, que es el valor por
+ * omisión de SVG y el de los 213 trazos finos.
+ *
+ * ⚠ Agrupar REORDENA el dibujo, y eso es seguro acá por un motivo concreto:
+ * todos los trazos son del MISMO color (`currentColor`), y para un mismo color
+ * el `source-over` de dos alfas da el mismo resultado en cualquier orden
+ * (a1 + a2 − a1·a2 es simétrico). Si algún día un trazo lleva otro color, el
+ * orden vuelve a importar y esto hay que rehacerlo.
+ * ⚠ Y sólo vale mientras hero-wireframe.css no fije `stroke-width`: una regla
+ * de CSS le gana al atributo y pisaría la jerarquía de grosores.
+ */
+const grupos: { o: number; w: number; ds: string[] }[] = [];
+const porClave = new Map<string, { o: number; w: number; ds: string[] }>();
+for (const l of lines) {
+  const clave = `${l.o}|${l.w}`;
+  let g = porClave.get(clave);
+  if (!g) {
+    g = { o: l.o, w: l.w, ds: [] };
+    porClave.set(clave, g);
+    grupos.push(g);
+  }
+  g.ds.push(l.d);
+}
 ---
 
 <div class="hero-wireframe" aria-hidden="true" data-wireframe data-depth="0.07">
@@ -235,7 +266,13 @@ for (let j = 6; j <= 8; j++) {
       </mask>
     </defs>
     <g mask="url(#wf-fade)">
-      {lines.map((l) => <path d={l.d} stroke-opacity={l.o} stroke-width={l.w} />)}
+      {grupos.map((g) => (
+        <g stroke-opacity={g.o} stroke-width={g.w === 1 ? undefined : g.w}>
+          {g.ds.map((d) => (
+            <path d={d} />
+          ))}
+        </g>
+      ))}
     </g>
   </svg>
 </div>

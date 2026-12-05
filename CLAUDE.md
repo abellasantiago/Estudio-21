@@ -65,7 +65,9 @@ siendo el del "21" que se describe más abajo.
   hay que **sumarlo a la tabla `fontFaces` de `BaseLayout`**: si no está declarado, el
   navegador lo sintetiza (falso bold) o cae al más cercano — que es lo que pasaba con el
   `font-weight:600` de `.ph-name`, que en realidad se veía 700 (hoy declarado 700).
-- `@astrojs/sitemap`, `sharp`.
+- `@astrojs/sitemap`, `sharp`, y una integración propia
+  (`scripts/lib/minificar-inline.mjs`) que minifica los `<script is:inline>` y los
+  JSON del HTML al publicar — ver "Peso de lo que se publica".
 - Imágenes con `<Picture>` de Astro (AVIF + WebP + srcset). **Las fuentes de
   `src/assets/` son AVIF**, generadas a mano con `scripts/optimizar-fotos.mjs` —
   ver "Fotos — formato, peso y entrega", que explica por qué AVIF y no WebP, y
@@ -242,6 +244,84 @@ que JPEG y cada variante vuelve a decodificar la fuente. Localmente no se nota
 push arrancaba de cero, así que `deploy.yml` **cachea esa carpeta** (unos 108 MB)
 con `restore-keys`, para que al cambiar una foto se reusen igual las variantes de
 todas las demás.
+
+## Peso de lo que se publica
+
+Tres recortes de build que **no cambian un píxel** y que conviene no deshacer a
+ojo. Los tres se midieron con el documento comprimido con gzip, que es lo que
+viaja, y se verificaron comparando el dibujo resultante.
+
+- **Las rutas de los SVG generados se escriben RELATIVAS**
+  (`src/lib/svg/ruta.ts`, `compacta()` / `compactaRutas()`). Los tres dibujos
+  del sitio —el mapa de la ficha, la axonometría y el wireframe del hero— se
+  serializaban con los puntos absolutos tal cual salen de la proyección, que es
+  lo más claro de leer en el código y lo más caro en bytes: cada punto arrastra
+  su parte entera de 3-4 dígitos aunque esté a media unidad del anterior, y
+  gzip no lo puede recuperar, porque los absolutos son todos distintos entre sí
+  mientras los deltas repiten los mismos valores chicos. Un `L358.0 177.7` son
+  12 caracteres para decir lo que `l11.8-20.2` dice en 10. Resultado: el `d`
+  baja **un 28% en la axonometría y un 37% en el mapa**, y con gzip el mapa de
+  una ficha pasa de 18,3 a 11,4 KB. Se aplica como post-proceso sobre el SVG ya
+  armado (una línea por generador), así que agregar un dibujo nuevo es envolver
+  su `return` en `compactaRutas`.
+  Tres cosas que lo hacen seguro, y que son las que rompería una reescritura:
+  · **se trabaja en DÉCIMAS de unidad, con enteros**, y el delta se calcula
+    contra la posición ya emitida, no contra el número real — con floats y un
+    `toFixed(1)` al final, una costa de 400 vértices termina corrida;
+  · **tras una `M` absoluta el comando implícito es `L`, también absoluto**, así
+    que el primer lineto de cada subtrazo se escribe sí o sí (`l`). Es el bug
+    clásico de estos codificadores y no se ve hasta que el dibujo sale torcido;
+  · **cada path se verifica** (se vuelve a parsear lo emitido y se comparan los
+    puntos), y un path con comandos que no sabe —curvas, arcos— vuelve intacto.
+  Lo cubre `tests/unit/ruta.test.ts`; y una vez, a mano, se compararon los 1.206
+  paths del build viejo contra el nuevo: idénticos a 0,0001 unidades.
+- **Los 332 trazos del wireframe del hero se agrupan por
+  `(stroke-opacity, stroke-width)`** en 29 `<g>`, en vez de llevar los dos
+  atributos cada uno: **22,8 → 11,9 KB en crudo** (0,5 KB con gzip) y, sobre
+  todo, la mitad de los nodos a parsear en la carga de la home. El
+  `stroke-width` sólo se escribe cuando **no** es 1, que es el valor por omisión
+  de SVG y el de los 213 trazos finos.
+  ⚠ Agrupar **reordena** el dibujo, y acá es seguro por un motivo concreto:
+  todos los trazos son del MISMO color (`currentColor`), y para un mismo color
+  el `source-over` de dos alfas da el mismo resultado en cualquier orden
+  (`a1 + a2 − a1·a2` es simétrico). Si algún día un trazo lleva otro color, el
+  orden vuelve a importar.
+  ⚠ Y sigue valiendo lo de siempre: `hero-wireframe.css` **no** puede fijar
+  `stroke-width`, porque una regla de CSS le gana al atributo (ahora al del
+  `<g>`) y pisaría la jerarquía de grosores.
+- **Los `<script is:inline>` y los JSON del HTML se minifican al publicar**
+  (`scripts/lib/minificar-inline.mjs`, integración `e21:minificar-inline` en
+  `astro.config.mjs`). Astro minifica lo que bundlea y comprime el HTML, pero un
+  script inline lo emite tal cual: con sus comentarios, su sangría y sus nombres
+  de variable completos. Este sitio tiene 12 por página —el boot del preloader,
+  el menú, el formulario, las transiciones— y están comentados a conciencia
+  porque son la parte más delicada del código: esos comentarios tienen que
+  quedar **en el fuente** y no en lo que descarga un visitante (medido: 1,6 KB
+  gzip de sólo comentarios en la home, 2,9 con los nombres cortos de esbuild).
+  Cada clase se trata distinto, y la diferencia importa:
+  · `type="module"` se minifica como ESM, así esbuild puede acortar también los
+    nombres de nivel superior (el ámbito de un módulo es privado);
+  · un script **clásico** (el boot inline) se minifica sin formato, para que
+    esbuild **no** toque los nombres de arriba, que ahí son globales;
+  · `application/ld+json` y `speculationrules` se reescriben con
+    `JSON.stringify`, que les saca la sangría sin tocar un dato.
+  ⚠ Si algún día un script inline necesita que un nombre suyo sobreviva —p. ej.
+  declarar algo que lea otro script—, tiene que ser **clásico**, no un módulo.
+
+Qué quedó, en gzip del documento (contra el build anterior):
+
+| | antes | ahora |
+|---|---|---|
+| home | 26,1 KB | **22,9 KB** |
+| ficha (Villa Platero) | 34,5 KB | **25,5 KB** |
+| `/axonometria.svg` | 27,9 KB | **19,4 KB** |
+| 404 | 9,7 KB | **8,0 KB** |
+
+Y lo que transfiere un visitante con caché fría (`astro preview`, gzip): la home
+en escritorio **145 → 134 KB** (ahí entra la axonometría) y la ficha **301 →
+292 KB**. En móvil el total casi no se mueve —350 → 347 KB en la home— porque lo
+dominan las fotos (237 KB) y las fuentes (64 KB), que no se tocaron: lo que baja
+es el documento.
 
 ## Home — secciones
 
@@ -616,7 +696,8 @@ leería como "ya visto" y nunca dibujaría en la primera carga).
   en dos tramos decrecientes + columnas extra desvaneciéndose): el dibujo **no
   termina en seco a la izquierda — se disuelve** contra el fade.
   Recursos de **boceto de edificio** (trazo 0.8 el rayado; el `stroke-width` va por
-  atributo en cada path — no ponerlo en la CSS, lo pisaría): columnas cercanas a
+  atributo, hoy en el `<g>` que agrupa los trazos de ese grosor — ver "Peso de lo
+  que se publica"; no ponerlo en la CSS, lo pisaría): columnas cercanas a
   **doble línea** con arranque marcado al pie, **hatching** a lápiz en la banda de
   fascia de ambas fachadas, sombra de la cubierta rayada sobre el piso interior,
   diagonales de "vidrio" en paños cercanos y marcas de terreno al pie. Tenue
@@ -882,47 +963,49 @@ dibujo se edita el modelo, no un SVG.
     estilo) que antes caía a los ~550 ms de cargar la home —justo cuando uno
     hace el primer scroll— y se sentía como un tirón. Además, puestos desde el
     principio, esos 814 nodos le suman ~1 ms de trabajo a cada frame del hero.
-  - ⚠ **Las animaciones eran, de lejos, lo más caro del sitio, y trancaban el
-    scroll de TODA la home** — hasta el hero, a tres pantallas de distancia. Son
-    ~800 (298 trazos + 513 rellenos) y el compositor las recorre en cada frame
-    de la página esté el dibujo a la vista o no. Dos recortes, los dos medidos
-    con trazas de Chrome (`PaintArtifactCompositor::Update`, o sea layerización)
-    y verificados con diferencia de píxeles:
-    · **se enganchan sólo con la lámina cerca** (`.axo-cerca`, lo pone y lo saca
-      un `IntersectionObserver`; sin la clase, la CSS no les pone
-      `animation-timeline`). Desenganchadas la lámina se ve completa, que es el
-      estado que corresponde antes de llegar y después de pasar. ⚠ El margen es
-      **asimétrico: media pantalla arriba y NADA abajo**. Bajando, la lámina
-      entra por abajo, y el hero mide 240vh —o sea que la lámina queda a ~1,3
-      pantallas del borde inferior—: con margen abajo las animaciones se
-      prendían a mitad del scroll del hero, que es justo el tramo que había que
-      dejar libre (medido: el frame del hero pasaba de 11,3 ms a 19,7 por eso
-      solo). Sin margen abajo sobra anticipación igual, porque el primer trazo
-      recién aparece en `cover 17%`, unos 250px de scroll después de que la
-      lámina asoma; el margen de arriba es por si se vuelve subiendo desde
-      Proyectos;
-    · **el fundido de los rellenos va por `fill-opacity`, no por `opacity`**
-      (keyframe `axo-relleno-fill`, que termina en `var(--fo,1)` para conservar
-      el valor propio del vidrio, la sombra y la copa). `opacity` es
-      compositable, así que Chrome le arma un nodo de efecto a cada uno de los
-      513 rellenos; `fill-opacity` no arma ninguno, y como esos paths no tienen
-      trazo se ve igual. Los tres rellenos que SÍ tienen trazo —`c-copa`,
-      `l-copa2` y `l-graf`— se quedan con `opacity`, que es la única que les
-      desvanece el contorno: 27 elementos en vez de 513.
-    Medido a 1440×900, frame del hilo principal mientras se scrollea: **el hero
-    pasó de 23,7 ms a 6,4** (layerización de 15,4 a 1,2) y **el tramo donde se
-    dibuja la lámina, de 23,4 a 6,8**. En la misma ventana de tiempo el
-    navegador pinta 138 frames donde antes pintaba 99. El dibujo sale idéntico:
-    el 89,6% de los píxeles no cambia ni un punto y el resto son bordes
-    antialiaseados de 1px (una capa compositada antialiasea distinto que un
-    relleno pintado directo). ⚠ Arrancándolo antes, casi toda la obra se dibujaba con la lámina
-    todavía cortada contra el borde de abajo de la pantalla (medido en 1024×768).
+  - ⚠ **La animación va por GRUPO, no por path, y esto era lo que trancaba el
+    scroll de TODA la home** — hasta el hero, a tres pantallas de distancia.
+    `lamina.ts` agrupa las corridas consecutivas de un mismo tramo en 98
+    `<g class="g kN">` (807 paths) y la animación vive en el `<g>`:
+    `stroke-dasharray`, `stroke-dashoffset`, `fill-opacity` y `stroke-opacity`
+    son propiedades SVG que **se heredan**, y como cada trazo lleva
+    `pathLength="1"`, el mismo `dashoffset` los dibuja a todos por igual. Son
+    **98 grupos × 2 animaciones (trazo y relleno, con tramos distintos) + 27
+    individuales**, en vez de las ~800 de antes.
+    - ⚠ **Ningún fundido va por `opacity`**, y no es cuestión de gusto:
+      `opacity` la sabe animar el compositor, así que Chrome le arma un nodo de
+      efecto propio a cada elemento animado y los recorre en cada frame de la
+      página. `fill-opacity` / `stroke-opacity` no arman ninguno y pintan lo
+      mismo. Los 27 que llevan relleno **y** trazo (la copa de los árboles, su
+      sombreado, el círculo del norte) se funden enteros con `axo-fundido`
+      —clase `rf`, animación individual— porque un dash los dibujaría mal.
+    - ⚠ **Por eso ningún relleno puede declarar `fill-opacity` propia**: le
+      ganaría a lo heredado del grupo y aparecería de golpe. El alfa de los
+      translúcidos (vidrio, sombra, copa) va **en el color**.
+    - ⚠ **Y por eso las animaciones NO se enganchan y desenganchan con una
+      clase** según la lámina esté cerca o lejos, como se hacía antes
+      (`.axo-cerca` + `IntersectionObserver`): enganchar 811 animaciones de una
+      obliga a recalcular el estilo del documento ENTERO en un frame —medido:
+      **285 ms de tarea con la CPU frenada 4×**, justo al salir del hero, que
+      era exactamente el tirón que se sentía— y ese recálculo no se puede
+      abaratar, porque es el cambio de estado en sí. Con los grupos y sin un
+      solo `opacity` animado, tenerlas siempre puestas cuesta **0,4 ms** de
+      frame en el hero: sale mucho más barato que el tirón.
+    Medido con trazas de Chrome, barrido completo de la home a 1680×1050 ×2 con
+    la CPU frenada 4× (A/B intercalado, dos rondas): **el frame mediano pasó de
+    32,6 ms a 16,7** —o sea de ~30 a 60 fps—, el peor frame de ~410 ms a 67, y
+    las tareas largas (>50 ms) de 4-5 por barrido a ninguna. Ver "Rendimiento —
+    mediciones". El dibujo sale idéntico: verificado con diferencia de píxeles
+    (el estado quieto, 0,000%) y comparando los 807 paths uno por uno.
+    ⚠ Arrancándolo antes, casi toda la obra se dibujaba con la lámina todavía
+    cortada contra el borde de abajo de la pantalla (medido en 1024×768).
   - Sin soporte: se dibuja por tiempo la primera vez que entra en pantalla (script con
     `IntersectionObserver`, clases `.axo-pendiente` / `.axo-dibujando`). Sin JS o con
     `prefers-reduced-motion`: completa desde el principio.
   - Medido: 60 fps mientras se dibuja (mediana de 16,7 ms por frame).
-- **Peso y entrega:** la lámina son ~116 KB de SVG (~27 KB con gzip) y **no viaja en el
-  HTML**. Se sirve como archivo propio —`src/pages/axonometria.svg.ts` → `/axonometria.svg`,
+- **Peso y entrega:** la lámina son ~89 KB de SVG (~19 KB con gzip — eran 116 y
+  27 antes de que el `d` se escribiera relativo, ver "Peso de lo que se
+  publica") y **no viaja en el HTML**. Se sirve como archivo propio —`src/pages/axonometria.svg.ts` → `/axonometria.svg`,
   que Astro prerenderiza en el build— y `Axonometria.astro` la trae con `fetch` **sólo si
   `(min-width: 901px)`**, que es donde se ve; se queda escuchando la media query por si se
   agranda la ventana. Antes iba inline y la bajaba todo el mundo: era el **55% del HTML de
@@ -2097,7 +2180,9 @@ habla por CDP (`tests/e2e/cdp.mjs`, un cliente de ~150 líneas; `CHROME=/ruta`
 para otro ejecutable). Nada de Playwright ni Puppeteer.
 
 - `npm run test:rapido` — sin servidor: `tests/unit/` (orden editorial y vecinos
-  de `lib/proyectos.ts`) y `tests/build/` (todo lo que referencian las páginas de
+  de `lib/proyectos.ts`; y la re-codificación de rutas SVG de `lib/svg/ruta.ts`,
+  que reescribe la geometría de los tres dibujos generados: si se equivoca, el
+  plano sale torcido y ninguna prueba de humo lo ve) y `tests/build/` (todo lo que referencian las páginas de
   `dist/` existe, las anclas apuntan a ids reales, los links a fichas llevan la
   barra final, `target=_blank` lleva `noopener`; cada card ofrece su portada
   hasta el ancho del archivo; `og:image` y las imágenes del JSON-LD apuntan a
@@ -2165,6 +2250,12 @@ de verdad no se puede medir — lo de abajo es un proxy.
 | Sushi WOK | 99 → 99 | 2,03 → 1,83 s | 358 → 304 | 100 | 0,36 s |
 | 404 | 100 | 1,35 → 1,28 s | 119 → 94 | 100 | 0,32 → 0,28 s |
 
+⚠ Esa tabla es del 2026-12-03 y **no se volvió a correr** después de los
+recortes de peso del 2026-12-04 (Lighthouse no está instalado; sumarlo son ~50
+MB de dependencia de desarrollo). Lo que cambió desde entonces es el documento,
+y sólo hacia abajo: ver la tabla de "Peso de lo que se publica". Las columnas de
+KB de arriba siguen sirviendo de orden de magnitud porque las dominan las fotos.
+
 CLS 0 en todas; TBT ≤ 114 ms (móvil, Sushi WOK, igual que antes). Accesibilidad
 100 y SEO 100 en todas, salvo **SEO 66 en la 404, a propósito** (`noindex`).
 **Buenas prácticas 78–79 en la home sobre HTTPS** por el formulario de Contacto:
@@ -2184,19 +2275,51 @@ y, dentro, `Document::recalcStyle`, `RunPaintLifecyclePhase`,
 de la GPU, `CALayerTreeCoordinator::ApplyBackpressure`, que es el compositor
 esperando a la placa.
 
-| tramo | antes | ahora |
-|---|---|---|
-| hero, arriba de todo | 27,2 ms | **9,4 ms** |
-| hero, saliendo | ~27 ms | **8,7 ms** |
-| dibujando la lámina | — | 16,6 ms |
-| proyectos | — | 6,1 ms |
-| espera de la GPU por frame | 8,3 ms | **0** |
+⚠ **Y hay que medir A/B INTERCALADO**, una ronda de cada versión y repetir: el
+costo de frame de esta máquina deriva bastante entre corridas separadas por
+media hora (se midió el hero entre 7,9 y 11,0 ms sin cambiar una línea), así que
+dos números tomados en momentos distintos no se pueden comparar. Intercalando,
+un `git stash` + `npm run build` entre medición y medición, la diferencia que
+queda es la del código.
 
-En la misma ventana de tiempo el navegador pinta 143 frames de 143 posibles,
-donde antes pintaba 121. El tramo del dibujo es el que queda más caro y es
-esperable —son ~800 animaciones de trazo y relleno dibujándose—; si alguna vez
-molesta, el camino es bajar la CANTIDAD de animaciones (agrupar paths por tramo
-de obra), no los recortes que ya están.
+**Barrido completo de la home** (7.000 px de scroll, A/B intercalado del
+2026-12-04, dos rondas, las dos con el mismo resultado):
+
+| | antes | ahora |
+|---|---|---|
+| frame mediano | 32,9 / 32,4 ms | **16,7 ms** |
+| frames pintados | 182 / 183 | **217 / 212** |
+| p99 | ~100 ms | 51 / 66 ms |
+| peor frame | 401 / 417 ms | **67 ms** |
+| tareas largas (>50 ms) | 4 y 5 por barrido | **ninguna y una** |
+| frames de más de 22 ms | 56% / 52% | **20% / 19%** |
+| frame del hilo principal | 18,96 / 18,75 ms | **12,01 ms** |
+| rAF y animaciones | 6,24 / 6,11 ms | **3,56 ms** |
+
+O sea: la home pasó de ir a ~30 fps con tirones de 0,4 s a ir a 60 fps sin una
+sola tarea larga. Lo que lo explica está en "Axonometría de Quiénes somos" (las
+animaciones por grupo, y sacar el enganche por clase) y en "Peso de lo que se
+publica" (menos HTML que parsear en la carga, que es lo que se comía el primer
+frame).
+
+**La zona del hero**, que era la que se trancaba (el "21" girando):
+
+| | antes | ahora |
+|---|---|---|
+| peor frame | 433 / 452 ms | **34 ms** |
+| tareas largas | [100, 220] / [53, 74, 231] | **ninguna / [69]** |
+| frames de más de 22 ms | 6% / 5% | **2% / 3%** |
+
+Y **sin frenar la CPU** (lo que se parece a la máquina de uno): hero con frame
+mediano 16,7 ms, p99 **17,6**, peor 33 ms y **1%** de frames por encima de 22;
+barrido completo, mediano 16,7 y p90 17,6.
+
+**La ficha de proyecto** está holgada: frame del hilo principal **2,44 ms** con
+la CPU frenada 4× (la galería, 2,84), 1% de frames sobre 22 ms y peor frame de
+33. No hay nada que optimizar ahí. ⚠ Al medirla, ojo con el medidor: hay que
+apuntarlo a la URL de la ficha, porque por defecto carga la home y una "zona
+ficha" mide en realidad el primer tramo de la home.
+
 ⚠ Al medir: el hero no se puede comparar entre dos cargas distintas (la deriva
 del fondo vivo arranca con fase aleatoria) y el fps no sirve de medida en una
 ventana fuera de pantalla, donde queda capado.

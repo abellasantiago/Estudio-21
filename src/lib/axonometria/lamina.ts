@@ -11,6 +11,7 @@
  * mismos de siempre; lo único que cambió es que se serializa a texto en vez de
  * resolverse con JSX.
  */
+import { compactaRutas } from '../svg/ruta.ts';
 import { axonometria, VISTA } from './casa.ts';
 import { proyeccion } from './motor.ts';
 
@@ -36,9 +37,11 @@ export function laminaSVG(): string {
     5: [0.66, 0.84], // equipamiento
     6: [0.82, 1], // sombras, vegetación, figuras
   };
-  // el sombreado de las copas (arcos cortos) entra con fundido junto con la
-  // copa, que ya es un relleno: dibujado con dash se adelantaría a su árbol
-  const FUNDIDO = new Set(['l-copa2']);
+  // Los que se funden por OPACIDAD en vez de dibujarse con dash: llevan trazo
+  // propio (la copa de los árboles y su sombreado), así que el dash los
+  // dibujaría mal o se adelantarían a su árbol. Son la excepción y conservan su
+  // animación individual (clase `rf`).
+  const OPACIDAD = new Set(['l-copa2', 'c-copa']);
 
   const porFase = new Map<number, number>();
   for (const e of elementos) porFase.set(e.fase, (porFase.get(e.fase) ?? 0) + 1);
@@ -49,13 +52,37 @@ export function laminaSVG(): string {
     const [f0, f1] = FASES[e.fase] ?? [0, 1];
     const t = f0 + (i / (porFase.get(e.fase) ?? 1)) * (f1 - f0);
     const k = Math.min(PASOS - 1, Math.floor(t * PASOS));
-    const dibuja = e.trazo && !FUNDIDO.has(e.c);
-    return { d: e.d, cls: `${e.c} ${dibuja ? 't' : 'r'} k${k}`, dibuja };
+    const op = OPACIDAD.has(e.c);
+    return { d: e.d, c: e.c + (op ? ' rf' : ''), k, dibuja: e.trazo && !op };
   });
   // Las reglas de los tramos viajan DENTRO del SVG: así tampoco llegan a los
   // teléfonos, y un <style> inline se aplica igual al inyectarse en el
   // documento.
   const reglasPasos = Array.from({ length: PASOS }, (_, k) => `.axo .k${k}{--k:${k}}`).join('');
+
+  // ---- la animación va por GRUPO, no por path -------------------------------
+  // `stroke-dasharray`, `stroke-dashoffset` y `fill-opacity` son propiedades
+  // SVG que se HEREDAN: puestas en un <g> valen para todos sus paths, y como
+  // cada path lleva `pathLength="1"`, el mismo dashoffset los dibuja a todos
+  // por igual. Así el dibujo pasa de 811 animaciones atadas al scroll a una
+  // por tramo (dos, en rigor: trazo y relleno llevan tramos distintos), que es
+  // lo que costaba el tirón al salir del hero: enganchar 811 animaciones de
+  // una obligaba a recalcular el estilo del documento entero (medido: 285 ms
+  // de tarea en un solo frame) y después el compositor las recorría todas en
+  // cada frame. El dibujo sale idéntico: los grupos no pintan nada propio
+  // (no llevan opacity ni filtro, que serían una capa aparte) y el ORDEN del
+  // documento no cambia — se agrupan corridas consecutivas, así que el
+  // algoritmo del pintor queda igual.
+  type Grupo = { k: number; items: typeof paths };
+  const grupos: Grupo[] = [];
+  for (const p of paths) {
+    const ult = grupos[grupos.length - 1];
+    if (ult && ult.k === p.k) ult.items.push(p);
+    else grupos.push({ k: p.k, items: [p] });
+  }
+  const unPath = (p: (typeof paths)[number]) =>
+    `<path class="${p.c}" d="${p.d}"${p.dibuja ? ' pathLength="1"' : ''}/>`;
+  const grupo = (k: number, dentro: string) => `<g class="g k${k}">${dentro}</g>`;
 
   // ---- grafismo de lámina, en el plano del terreno --------------------------
   const P = proyeccion(VISTA);
@@ -107,21 +134,25 @@ export function laminaSVG(): string {
     'Axonometría seccionada de una casa de dos plantas: planta baja vidriada, ' +
     'dormitorio y baño en la planta alta, terraza, pérgola y piscina.';
 
-  return (
+  return compactaRutas(
     `<svg class="axo" viewBox="${viewBox}" preserveAspectRatio="xMidYMid meet"` +
     ` xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="axo-titulo">` +
     `<title id="axo-titulo">${esc(titulo)}</title>` +
     `<style>${reglasPasos}</style>` +
-    paths
-      .map((p) => `<path class="${p.cls}" d="${p.d}"${p.dibuja ? ' pathLength="1"' : ''}/>`)
-      .join('') +
-    `<path class="l-graf r k45" d="${circuloN}"/>` +
-    `<path class="l-graf t k45" pathLength="1" d="${flechaN}"/>` +
-    `<text class="axo-txt r k46" x="${n1(uN)}" y="${n1(vN)}" text-anchor="middle">N</text>` +
-    `<path class="l-graf t k44" pathLength="1" d="${escala}"/>` +
-    rotulos
-      .map((r) => `<text class="axo-txt r k46" x="${r.u}" y="${r.v}" text-anchor="middle">${r.t}</text>`)
-      .join('') +
-    `</svg>`
+    grupos.map((g) => grupo(g.k, g.items.map(unPath).join(''))).join('') +
+    grupo(
+      45,
+      `<path class="l-graf rf" d="${circuloN}"/>` +
+        `<path class="l-graf" pathLength="1" d="${flechaN}"/>`,
+    ) +
+    grupo(46, `<text class="axo-txt" x="${n1(uN)}" y="${n1(vN)}" text-anchor="middle">N</text>`) +
+    grupo(44, `<path class="l-graf" pathLength="1" d="${escala}"/>`) +
+    grupo(
+      46,
+      rotulos
+        .map((r) => `<text class="axo-txt" x="${r.u}" y="${r.v}" text-anchor="middle">${r.t}</text>`)
+        .join(''),
+    ) +
+    `</svg>`,
   );
 }

@@ -16,9 +16,9 @@
  *
  * Cómo se anima (axonometria.css):
  *   · con scroll-driven animations (Chrome/Edge, Safari 26+): atada al scroll
- *     con `view-timeline` → al subir se desarma. ⚠ Las animaciones se enganchan
- *     sólo con la lámina cerca (`.axo-cerca`, ver más abajo): enganchadas
- *     siempre, trancaban el scroll de toda la home;
+ *     con `view-timeline` → al subir se desarma. Es UNA animación por tramo de
+ *     obra, no por trazo (ver lamina.ts): con una por trazo eran ~800 y
+ *     trancaban el scroll de toda la home;
  *   · sin eso: se dibuja sola, por tiempo, cuando entra en pantalla (script);
  *   · con prefers-reduced-motion: está completa desde el principio.
  * Sin JS no hay dibujo (no hay quién lo pida): ahí la columna no se reserva
@@ -47,47 +47,20 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
     const animar = () => {
       const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const conScroll = typeof CSS !== 'undefined' && CSS.supports('animation-timeline: view()');
 
       /*
-       * ⚠ Las animaciones atadas al scroll se enganchan SÓLO con la lámina
-       * cerca (`.axo-cerca`; sin la clase, la CSS no les pone
-       * `animation-timeline` y la lámina se ve completa).
-       *
-       * Son ~700 animaciones —una por trazo y una por relleno— y el compositor
-       * las recorre en CADA frame de la página, aunque el dibujo esté a tres
-       * pantallas de distancia: medido scrolleando el hero, el frame pasaba de
-       * 3,8 ms a 23,7 (15,4 de ellos de layerización). Era lo que trancaba el
-       * scroll de toda la home.
-       *
-       * ⚠ El margen es ASIMÉTRICO —medio arriba, NADA abajo— y es a propósito.
-       * Bajando, la lámina entra por abajo: con margen ahí las animaciones se
-       * prendían mientras todavía se estaba scrolleando EL HERO, que es justo
-       * el tramo que había que dejar libre (el hero mide 240vh y la lámina
-       * queda a ~1,3 pantallas del borde de abajo, así que hasta un margen de
-       * media pantalla caía adentro). Medido a 1680×1050 retina con la CPU
-       * frenada 4×: el frame del hero pasaba de 11,3 ms a 19,7 por eso solo.
-       * Sin margen abajo igual sobra anticipación, porque el primer trazo
-       * recién aparece en `cover 17%`: unos 250px de scroll DESPUÉS de que la
-       * lámina asoma. Arriba sí hay media pantalla, que es por donde entra
-       * cuando se vuelve subiendo desde Proyectos.
+       * Con scroll-driven animations no hay nada que hacer acá: las reglas de
+       * axonometria.css atan cada tramo al recorrido de la lámina y valen
+       * desde que el SVG entra al documento. Antes se enganchaban y
+       * desenganchaban con una clase (`axo-cerca`) según la lámina estuviera
+       * cerca o lejos, porque eran ~800 animaciones —una por path— y el
+       * compositor las recorría en cada frame de la página. Hoy son 98, una
+       * por tramo de obra (ver lamina.ts), y conviene dejarlas puestas: el
+       * ENGANCHE costaba un recálculo de estilo del documento entero en un
+       * solo frame —285 ms con la CPU frenada 4×— y caía justo al salir del
+       * hero, que es donde se sentía el tirón.
        */
-      if (conScroll) {
-        if (quieto || !('IntersectionObserver' in window)) {
-          // Sin IntersectionObserver no hay a quién preguntarle: quedan
-          // enganchadas siempre, como antes.
-          if (!quieto) lamina.classList.add('axo-cerca');
-          return;
-        }
-        const cerca = new IntersectionObserver(
-          (entradas) => {
-            for (const e of entradas) lamina.classList.toggle('axo-cerca', e.isIntersecting);
-          },
-          { rootMargin: '50% 0px 0px 0px' },
-        );
-        cerca.observe(lamina);
-        return;
-      }
+      if (typeof CSS !== 'undefined' && CSS.supports('animation-timeline: view()')) return;
 
       // Plan B para navegadores sin scroll-driven animations: la lámina se
       // dibuja por tiempo la primera vez que entra en pantalla.

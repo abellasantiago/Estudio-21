@@ -16,6 +16,7 @@
  * armado alrededor de su obra (ver encuadre.ts).
  */
 import datos from '../../data/mapa/montevideo.json';
+import { compactaRutas } from '../svg/ruta.ts';
 import { ANCHO, proyector } from './encuadre.ts';
 
 type Punto = [number, number];
@@ -314,7 +315,7 @@ export function mapaSVG({ lon, lat, barrio }: Proyecto): string {
     `<stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>` +
     `<mask id="m-halo"><rect width="${ANCHO}" height="${alto}" fill="url(#m-ghalo)"/></mask>`;
 
-  return `<svg class="mapa" viewBox="0 0 ${ANCHO} ${alto}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Plano de ubicación: ${esc(barrio)}, Montevideo">
+  return compactaRutas(`<svg class="mapa" viewBox="0 0 ${ANCHO} ${alto}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Plano de ubicación: ${esc(barrio)}, Montevideo">
 <defs>${grad('m-gx1', 0, 0, 1, 0)}${grad('m-gx2', 1, 0, 0, 0)}${grad('m-gy1', 0, 0, 0, 1)}${grad('m-gy2', 0, 1, 0, 0)}
 ${desvanecido}
 ${halo}
@@ -343,5 +344,5 @@ ${refs}
 <path d="M${ANCHO - 22} 28V15.5M${ANCHO - 24.6} 19l2.6 -3.5 2.6 3.5"/>
 <text class="m-n" x="${ANCHO - 22}" y="41">N</text>
 </g>
-</svg>`;
+</svg>`);
 }
