@@ -1992,6 +1992,27 @@ Las **fuentes** son `src/assets/marca/banner_negro.png` (el lockup) e
 `icono-21.png` (el icono): son artwork, no se generan — si hay que rehacer una
 pieza se toca el script, no el PNG de salida.
 
+Las cuatro piezas se escriben con la **compresión PNG al máximo**, y los dos
+ajustes de sharp no son lo mismo: `compressionLevel: 9` es sin pérdida de
+verdad (sólo le da más tiempo al zlib), mientras que **`effort: 10` le suma una
+paleta de 256 colores EN SILENCIO** — el archivo sale indexado y eso ya es una
+decisión de calidad, no de compresión. Por eso los iconos van con paleta, donde
+es **exacto** (son dos tonos y su antialias, mucho menos de 256 colores:
+verificado píxel a píxel) y bajan de **25,4 a 11,0 KB**, y la og:image **no**,
+porque lleva el degradé de la "luz de estudio" y una paleta cambiaría 24.333 de
+3.024.000 bytes (máximo 4/255) justo donde un degradé grande la delata; queda en
+**175,4 KB** con los mismos píxeles de antes. No es peso que pague un visitante
+—son el icono de la pestaña y lo que baja WhatsApp para armar la vista previa de
+un link— pero es gratis.
+
+⚠ **Hoy el script NO se puede correr tal cual en esta máquina**: tira
+`Fontconfig error: Cannot load default config file` y, sin fontconfig, Pango no
+encuentra ninguna fuente y cae a una genérica — las piezas salen con la
+tipografía equivocada (se ve clarísimo en el "21" fantasma y en la bajada mono
+de la og:image). Las que están en `public/` son las buenas; si hay que
+regenerarlas, primero hay que arreglar fontconfig y comparar el resultado contra
+las actuales antes de pisarlas.
+
 Dos detalles que hay que respetar si se toca el script:
 - **Las tipografías salen de los `.woff` de Fontsource convertidos a `.ttf` al vuelo**
   (`scripts/lib/woff-a-ttf.mjs`, WOFF1 = sfnt con cada tabla en zlib). Pango **no lee
@@ -2391,6 +2412,40 @@ de la lámina bajó de **~110 a ~54 ms**.
 ⚠ Los totales de esta medida derivan mucho entre corridas (se vieron 535 y 1107
 ms sin cambiar una línea): lo que sirve comparar es el frame de la pieza que se
 está tocando, A/B intercalado, no el total.
+
+**El tirón del hero al bajar la primera vez** (2026-12-05). Hay que medirlo con
+**Chrome CON GPU, no headless** —headless rasteriza por software y el problema
+no aparece— a 1680×1050 con densidad 2×, y con un **gesto de scroll sintetizado**
+(`Input.synthesizeScrollGesture`), no con un chorro de `mouseWheel` por CDP, que
+mete ruido propio. Así medido, bajando los 1.400 px del hero: mediana 16,7 ms
+(o sea 60 fps), pero **p99 de 100-120 ms y picos sueltos de 300 a 780 ms**.
+- **No es trabajo del hilo principal.** Los frames largos tienen, según la
+  Long Animation Frames API, `blockingDuration` 0, render 1-3 ms, estilo+layout
+  1 ms y **ningún script**: el hilo principal no hace nada. Es el compositor.
+  Por eso ninguna optimización de JS lo mueve.
+- **Es el corredor de marcos.** Apagando una pieza del hero por vez, la única
+  que cambia el resultado es `.depth-corridor`: con él, 4 a 10 picos por bajada;
+  sin él, **0 a 3** y el p99 cae de ~113 a ~34 ms. Repetido, y es el único
+  resultado que se repite. Apagar la sombra del 21, el 21 entero, el wireframe,
+  el grano, la luz o los fantasmas no cambia nada.
+- **Por qué.** El corredor es un elemento a pantalla completa con
+  `transform-style: preserve-3d` (7 marcos a distinto Z), **máscara radial** y
+  **opacidad de grupo**, y el motor le escribe `translateZ` y `opacity` en cada
+  frame. Máscara + opacidad de grupo obligan a renderizar todo el subárbol 3D a
+  una textura aparte, a pantalla completa y a 2×, **en cada frame**. (Ojo: por
+  spec una máscara debería aplanar el `transform-style`, pero Chrome lo computa
+  igual en `preserve-3d` — verificado —, así que el grupo 3D se arma de verdad.)
+- **Lo que se probó y NO alcanza:** sacarle el `backdrop-filter` al header
+  (la primera sospecha, porque el tirón coincide con la aparición de la navbar),
+  no animar ese filtro, `will-change: transform, opacity` en el corredor, sacarle
+  la máscara, y sacarle el `will-change` a los marcos. Ninguna mueve la aguja más
+  que el ruido. Lo del header está medido aparte: **el blur del navbar no es el
+  problema** (con y sin él, p99 y peor frame iguales dentro del ruido), y
+  además casi no se ve —el panel está al 94% de papel, así que quitarlo cambia
+  como mucho 12/255 en un borde—; se deja porque en un navegador viejo el
+  fallback plano ya lo cubre.
+- **Para arreglarlo de verdad hay que tocar el corredor**, y eso es una decisión
+  visual: la máscara es lo que lo vuelve discreto y es lo que lo hace caro.
 
 **Latencia de interacción (proxy de INP)**, Event Timing con CPU ×4: abrir el
 visor de la galería ~170–185 ms (el peor caso, igual antes y después), filtros

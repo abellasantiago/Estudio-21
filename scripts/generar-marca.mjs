@@ -17,6 +17,22 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { woffToTtf } from './lib/woff-a-ttf.mjs';
 
+/*
+ * Compresión de las piezas PNG. Los dos ajustes NO son lo mismo y la diferencia
+ * importa, porque en sharp `effort` sólo hace algo si el encoder cuantiza a
+ * paleta — y lo hace EN SILENCIO (el archivo sale de 8 bits indexados):
+ *   · `compressionLevel: 9` es sin pérdida de verdad: sólo le da más tiempo al
+ *     zlib. Los píxeles salen idénticos byte a byte, verificado.
+ *   · `effort: 10` suma la paleta de 256 colores. En los iconos es EXACTO —son
+ *     dos tonos y su antialias, o sea mucho menos de 256 colores— y los baja de
+ *     25,4 a 11,0 KB. En la og:image NO: tiene el degradé de la "luz de
+ *     estudio", y la paleta la bajaría a 121 KB cambiando 24.333 de 3.024.000
+ *     bytes (máximo 4/255). Es poquísimo, pero un degradé grande es justo donde
+ *     se ve una paleta, así que la og:image se queda sin ella.
+ */
+const PNG_ICONO = { compressionLevel: 9, effort: 10 };
+const PNG_PLANO = { compressionLevel: 9 };
+
 const OUT = process.argv[2] ?? 'public';
 mkdirSync(OUT, { recursive: true });
 
@@ -149,7 +165,7 @@ async function generarIcono(tamaño, archivo) {
   }
 
   await sharp(out, { raw: { width: tamaño, height: tamaño, channels: 4 } })
-    .png()
+    .png(PNG_ICONO)
     .toFile(join(OUT, archivo));
   console.log('·', archivo, `(${tamaño}×${tamaño})`);
 }
@@ -227,7 +243,7 @@ async function generarOg() {
       { input: regla, left: xIzq, top: yPie + Math.round(bMeta.height / 2) - 1 },
       { input: bajada, left: xIzq + anchoRegla + 16, top: yPie },
     ])
-    .png()
+    .png(PNG_PLANO)
     .toFile(join(OUT, 'og-default.png'));
   console.log('·', 'og-default.png', `(${W}×${H})`);
 }
