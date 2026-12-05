@@ -49,6 +49,10 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       if (p === '' || p === '/' || p === '/index.html') return { tipo: 'home' };
       var m = p.match(/^\/proyectos\/([^/]+)\/?$/);
       if (m) return { tipo: 'proyecto', slug: decodeURIComponent(m[1]) };
+      // Sitios de terceros servidos desde `public/` (el showroom 3D): son
+      // páginas que Astro no genera, así que no llevan el opt-in de
+      // `@view-transition` — ver el salteo en `pageswap`.
+      if (/^\/showroom\//.test(p)) return { tipo: 'subsitio' };
       return { tipo: 'otra' };
     }
 
@@ -215,7 +219,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 <script>
   type Posicion = { y: number; slug?: string; filtro?: string; vista?: string };
   type Vt = {
-    tipoDe: (url: string) => { tipo: 'home' | 'proyecto' | 'otra'; slug?: string };
+    tipoDe: (url: string) => { tipo: 'home' | 'proyecto' | 'subsitio' | 'otra'; slug?: string };
     claveEntrada: () => string | null;
     leerPosiciones: () => Record<string, Posicion>;
     limpiar: () => void;
@@ -349,6 +353,21 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       const destinoUrl = e.activation?.entry?.url ?? linkReciente()?.href ?? null;
       const destino = destinoUrl ? vt.tipoDe(destinoUrl) : null;
       const aqui = vt.tipoDe(location.href);
+
+      /*
+       * ⚠ Hacia el showroom 3D no hay transición posible, y hay que decirlo.
+       * Una transición entre documentos necesita el opt-in de LAS DOS páginas,
+       * y el showroom no es una página de Astro: no lo tiene. Sin este salteo
+       * Chrome la arranca igual, del otro lado descubre que nadie la acompaña y
+       * la aborta — dejando un `InvalidStateError: … Page already revealed` en
+       * la consola, en cada entrada al showroom. El salto ya lo cubre el telón
+       * de la lámina (ver "Showroom 3D" en CLAUDE.md).
+       */
+      if (destino?.tipo === 'subsitio') {
+        e.viewTransition.skipTransition();
+        return;
+      }
+
       let foto: string | null = null;
       let src: string | null = null;
 

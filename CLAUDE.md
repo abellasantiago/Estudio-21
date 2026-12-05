@@ -1922,6 +1922,16 @@ parada de tabulación.
   imagen de la lámina es literalmente lo que se ve del otro lado. Queda en WebP
   —`optimizar-fotos.mjs` la saltea— porque el AVIF salía más pesado (ver la
   regla `MIN_AHORRO` en "Fotos").
+- ⚠ **Hacia el showroom NO hay transición entre páginas, y eso está escrito.**
+  Una transición entre documentos necesita el opt-in de `@view-transition` en
+  LAS DOS páginas, y el showroom no es una página de Astro: no lo tiene. Sin
+  decirlo, Chrome la arranca igual, del otro lado descubre que nadie la
+  acompaña y la aborta — con un `InvalidStateError: … Page already revealed` en
+  la consola, **en cada entrada**. Por eso `tipoDe` en `Transiciones.astro`
+  reconoce `/showroom/` como `tipo: 'subsitio'` y `pageswap` le hace
+  `skipTransition()`. Verificado A/B sobre el build: sin el salteo hay error,
+  con él la consola queda limpia. Cualquier otro sitio que se sirva desde
+  `public/` entra por la misma puerta.
 - **El telón**: al hacer click la página se funde a tinta antes de navegar, y
   del otro lado la portada del showroom también es de noche, así que el salto no
   se percibe como un corte sino como entrar. Es progressive enhancement puro
