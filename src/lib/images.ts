@@ -8,6 +8,8 @@ import type { ImageMetadata } from 'astro';
  *   Proyectos:  src/assets/proyectos/<slug>/portada.jpg   -> portada
  *               src/assets/proyectos/<slug>/galeria-01.jpg -> galería
  *   Equipo:     src/assets/equipo/<slug>.jpg               -> retrato
+ *   Showroom:   src/assets/showroom/<slug>.webp            -> portada de la
+ *               lámina de entrada al showroom 3D de ese proyecto
  *
  * Formatos aceptados: jpg, jpeg, png, webp, avif.
  */
@@ -19,6 +21,11 @@ const proyectoFiles = import.meta.glob<{ default: ImageMetadata }>(
 
 const equipoFiles = import.meta.glob<{ default: ImageMetadata }>(
   '/src/assets/equipo/*.{jpg,jpeg,png,webp,avif}',
+  { eager: true },
+);
+
+const showroomFiles = import.meta.glob<{ default: ImageMetadata }>(
+  '/src/assets/showroom/*.{jpg,jpeg,png,webp,avif}',
   { eager: true },
 );
 
@@ -59,6 +66,17 @@ export function getGaleria(slug: string): ImageMetadata[] {
 export function getFotoEquipo(slug: string): ImageMetadata | undefined {
   const entry = Object.entries(equipoFiles).find(([path]) =>
     new RegExp(`/equipo/${slug}\\.[^/]+$`, 'i').test(path),
+  );
+  return entry?.[1].default;
+}
+
+/**
+ * Portada de la lámina de entrada al showroom 3D de un proyecto.
+ * Sin archivo, el componente no se monta: ver ProjectLayout.
+ */
+export function getPortadaShowroom(slug: string): ImageMetadata | undefined {
+  const entry = Object.entries(showroomFiles).find(([path]) =>
+    new RegExp(`/showroom/${slug}\\.[^/]+$`, 'i').test(path),
   );
   return entry?.[1].default;
 }

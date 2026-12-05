@@ -1,0 +1,350 @@
+/* ============================================================
+   ENTRADA AL SHOWROOM 3D — ficha de proyecto
+   (src/components/ShowroomEntrada.astro)
+
+   Una lámina de TINTA al pie de la ficha, después de la galería: el
+   visitante ya vio las fotos y recién ahí se le ofrece entrar a
+   caminarlo. Es el mismo recurso que usa Contacto —el único otro lugar
+   del sitio donde el papel se da vuelta— así que no inventa un lenguaje
+   nuevo: cambia el tono, no la gramática.
+
+   ⚠ NO es un CTA de venta. La ficha no los lleva (decisión del
+   2026-11-04, reafirmada el 2026-11-10: se probó dos veces y se sacó las
+   dos). Esto es NAVEGACIÓN, como las flechas Anterior / Siguiente: lleva
+   a otra pieza del sitio. Por eso no dice "consultá" ni "quiero
+   información" — dice qué hay del otro lado.
+
+   Cuatro cosas que parecen detalle y no lo son:
+
+   · `overflow:clip` y NO `hidden`. Un elemento con `overflow:hidden` ES
+     un contenedor de scroll, y entonces el `view()` del paralaje se
+     resolvería contra la lámina en vez de contra la página: el efecto no
+     corre. `clip` recorta igual (respeta el radio) sin crear ese
+     contenedor. Mismo motivo por el que `.ph-sticky` usa `clip`.
+
+   · El paralaje va en `.sre-foto` y el zoom del hover en el `<img>` de
+     adentro. Son DOS transform sobre dos elementos a propósito: una
+     animación le gana a una declaración normal, así que si los dos
+     vivieran en el mismo nodo el hover no se vería nunca.
+
+   · En ≤900px la lámina se DESARMA: la foto pasa a una banda 16/9 arriba
+     y el texto cae debajo, sobre la tinta plana. No es sólo estética —
+     con la foto de fondo a pantalla angosta la caja queda vertical, y
+     con `object-fit:cover` una foto 16/9 adentro de una caja 4/5 se
+     rasteriza a ~2,5× el ancho de la caja: un teléfono bajaba el escalón
+     de 2400px para pintar 350. Apilada, el ancho de archivo es el ancho
+     de la caja y el recorte deja de ser brutal.
+
+   · Sobre la tinta la tabla de contraste se da vuelta (ver CLAUDE.md):
+     el mono va en `--concrete-soft` (5,0:1 acá, 2,8:1 sobre papel) y el
+     `--concrete` de siempre NO pasa. Por eso el eyebrow se repinta, como
+     en Contacto; y el botón primario se invierte a papel (la regla vive
+     en global.css, junto a la de `.contact`).
+   ============================================================ */
+
+.sre {
+  margin-top: clamp(3.4rem, 7vw, 6rem);
+}
+
+/* ---- la lámina ---- */
+.sre-lamina {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  aspect-ratio: 16/7;
+  min-height: clamp(360px, 44vh, 540px);
+  background: var(--ink);
+  color: var(--paper-2);
+  border-radius: 2px;
+  overflow: clip; /* ⚠ clip, no hidden: ver cabecera */
+  isolation: isolate;
+}
+
+/* ---- la vista (foto + velo + apagón) ---- */
+.sre-vista {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+/* Alta de más (112%) para que el paralaje pueda correrla ±5% sin que
+   asome el fondo por arriba o por abajo. */
+.sre-foto {
+  position: absolute;
+  inset: -6% 0;
+}
+/* el <picture> es inline: sin esto el height:100% del <img> se mide
+   contra una caja del alto del contenido (misma nota que .proj-cover) */
+.sre-foto picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.sre-foto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 46% 26%;
+}
+
+/* El velo hunde el pie —donde va el texto— y el flanco izquierdo; la
+   esquina del edificio, arriba a la derecha, queda limpia. */
+.sre-velo {
+  position: absolute;
+  inset: 0;
+  opacity: 1;
+  background:
+    /* el pozo de tinta donde cae el bloque de texto */
+    radial-gradient(
+      116% 125% at 6% 104%,
+      rgba(26, 25, 22, 0.92) 0%,
+      rgba(26, 25, 22, 0.52) 46%,
+      rgba(26, 25, 22, 0) 74%
+    ),
+    linear-gradient(
+      to top,
+      rgba(26, 25, 22, 0.95) 0%,
+      rgba(26, 25, 22, 0.84) 28%,
+      rgba(26, 25, 22, 0.42) 64%,
+      rgba(26, 25, 22, 0.12) 100%
+    ),
+    linear-gradient(to right, rgba(26, 25, 22, 0.62) 0%, rgba(26, 25, 22, 0.2) 50%, rgba(26, 25, 22, 0) 82%);
+}
+
+/* Capa plana de tinta que se levanta cuando la lámina entra en pantalla:
+   "suben las luces". Es lo único que se anima con `opacity` acá, y es un
+   solo nodo (la advertencia de la axonometría era sobre ochocientos). */
+.sre-apagon {
+  position: absolute;
+  inset: 0;
+  background: var(--ink);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ---- la mira ----
+   Las marcas de registro del sitio, pero del lado de la tinta: más
+   grandes y en papel, como el visor de una cámara encuadrando la obra. */
+.sre-lamina .marks {
+  inset: clamp(13px, 1.5vw, 20px);
+  z-index: 3;
+}
+.sre-lamina .marks span {
+  width: 24px;
+  height: 24px;
+  opacity: 0.42;
+}
+.sre-lamina .marks span::before,
+.sre-lamina .marks span::after {
+  background: var(--paper-2);
+}
+
+/* ---- el texto ---- */
+.sre-cuerpo {
+  position: relative;
+  z-index: 4;
+  padding: clamp(1.5rem, 3.2vw, 2.9rem);
+  max-width: 44rem;
+}
+/* ⚠ Acá el mono NO va en --concrete-soft, que es lo que pide la tabla
+   invertida de la tinta (5,0:1). Esa cuenta vale sobre tinta PLANA; debajo de
+   esto hay una foto que aporta luz y sube el fondo, así que el ratio real cae
+   por debajo de AA. Va en papel translúcido —el mismo valor que Contacto usa
+   en las etiquetas de su lámina— que sube con el fondo en vez de competir con
+   él. Medido con el auditor de píxeles: ver CLAUDE.md → "Showroom 3D". */
+.sre-lamina .eyebrow,
+.sre-indice {
+  color: rgba(242, 241, 236, 0.68);
+}
+.sre-lamina .eyebrow::before {
+  background: var(--petrol-bright);
+}
+.sre-titulo {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: clamp(1.75rem, 3.4vw, 2.8rem);
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  margin-top: 1rem;
+  max-width: 17ch;
+  text-wrap: balance;
+  color: var(--paper-2);
+}
+.sre-lead {
+  margin-top: 1.1rem;
+  max-width: 44ch;
+  font-size: clamp(0.98rem, 1.2vw, 1.08rem);
+  line-height: 1.6;
+  color: rgba(242, 241, 236, 0.84);
+}
+
+/* No es decoración: son las secciones reales del showroom. Decir qué se
+   va a encontrar es lo que convierte un botón en una puerta. */
+.sre-indice {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.6em;
+  margin: clamp(1.1rem, 2vw, 1.5rem) 0 0;
+  padding: 0;
+  font-family: var(--font-mono);
+  font-size: var(--mono-dato);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  line-height: 1.9;
+}
+.sre-indice li:not(:last-child)::after {
+  content: "·";
+  margin-left: 0.6em;
+  color: rgba(242, 241, 236, 0.32);
+}
+
+.sre-accion {
+  margin-top: clamp(1.4rem, 2.6vw, 1.9rem);
+}
+
+/* ---- el telón ----
+   Al entrar, la página se va a tinta antes de navegar: del otro lado la
+   portada del showroom también es de noche, así que no hay corte. Lo
+   pone y lo saca el script del componente. */
+.sre-telon {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  background: var(--ink);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.42s ease;
+}
+html.sre-entrando .sre-telon {
+  opacity: 1;
+}
+
+/* ---- movimiento ---- */
+@media (hover: hover) {
+  .sre-foto img,
+  .sre-velo {
+    transition:
+      transform 0.9s cubic-bezier(0.2, 0.7, 0.3, 1),
+      opacity 0.5s ease;
+  }
+  .sre-lamina:hover .sre-foto img,
+  .sre-lamina:focus-visible .sre-foto img {
+    transform: scale(1.045);
+  }
+  .sre-lamina:hover .sre-velo,
+  .sre-lamina:focus-visible .sre-velo {
+    opacity: 0.84;
+  }
+}
+
+/* Paralaje y encendido atados al scroll: sin JS y sin costo de frame en
+   el hilo principal, la misma técnica que la axonometría de la home.
+   Donde no hay soporte —Safari y Firefox hoy— la lámina queda quieta y
+   no falta nada. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .sre-foto {
+      animation: sre-parallax linear both;
+      animation-timeline: view();
+      animation-range: entry 0% exit 100%;
+    }
+    .sre-apagon {
+      animation: sre-encender linear both;
+      animation-timeline: view();
+      animation-range: entry 5% entry 92%;
+    }
+    .sre-lamina .marks {
+      animation: sre-encuadre ease-out both;
+      animation-timeline: view();
+      animation-range: entry 20% entry 95%;
+    }
+  }
+}
+@keyframes sre-parallax {
+  from {
+    transform: translateY(-5%);
+  }
+  to {
+    transform: translateY(5%);
+  }
+}
+@keyframes sre-encender {
+  from {
+    opacity: 0.88;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes sre-encuadre {
+  from {
+    opacity: 0;
+    transform: scale(1.06);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sre-foto img,
+  .sre-velo {
+    transition: none;
+  }
+  .sre-lamina:hover .sre-foto img {
+    transform: none;
+  }
+  .sre-telon {
+    transition: none;
+  }
+}
+
+/* ---- ≤900px: la lámina se desarma ----
+   Banda 16/9 arriba, texto sobre tinta plana debajo. Ver la cabecera:
+   además de leerse mejor, es lo que evita que un teléfono baje una foto
+   de 2400px para pintar 350. */
+@media (max-width: 900px) {
+  .sre-lamina {
+    display: block;
+    aspect-ratio: auto;
+    min-height: 0;
+  }
+  .sre-vista {
+    position: relative;
+    display: block;
+    aspect-ratio: 16/9;
+  }
+  /* sin alto de sobra no hay lugar para el paralaje: queda quieta */
+  .sre-foto {
+    inset: 0;
+    animation: none;
+  }
+  .sre-foto img {
+    object-position: 50% 42%;
+  }
+  /* la foto se funde hacia abajo contra la tinta del cuerpo */
+  .sre-velo {
+    background: linear-gradient(
+      to top,
+      rgba(26, 25, 22, 1) 0%,
+      rgba(26, 25, 22, 0.55) 34%,
+      rgba(26, 25, 22, 0.12) 74%,
+      rgba(26, 25, 22, 0) 100%
+    );
+  }
+  .sre-lamina .marks {
+    display: none;
+  }
+  .sre-cuerpo {
+    max-width: none;
+    padding-top: clamp(1.2rem, 3vw, 1.8rem);
+    padding-bottom: clamp(1.8rem, 4vw, 2.4rem);
+  }
+}
+@media (max-width: 600px) {
+  .sre-titulo {
+    max-width: 15ch;
+  }
+}

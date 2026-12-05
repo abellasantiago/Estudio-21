@@ -1,0 +1,135 @@
+---
+/*
+ * ENTRADA AL SHOWROOM 3D
+ * Lámina de tinta al pie de la ficha de proyecto que lleva al showroom
+ * interactivo (`public/showroom/<slug>/`, ver CLAUDE.md → "Showroom 3D").
+ * Sólo aparece en los proyectos cuyo frontmatter declara `showroom: true`.
+ *
+ * El porqué de cada decisión está en src/styles/showroom-entrada.css; acá
+ * sólo quedan las que son del marcado.
+ */
+import { Picture } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import '../styles/showroom-entrada.css';
+
+interface Props {
+  nombre: string;
+  href: string;
+  /* `src/assets/showroom/<slug>.*`, por convención de carpetas (images.ts) */
+  portada: ImageMetadata;
+}
+
+const { nombre, href, portada } = Astro.props;
+
+/*
+ * Las cuatro son secciones REALES del showroom (su NAV completo es
+ * Recorrido aéreo · Edificio · Plantas · Unidades · Comparador · Amenities ·
+ * Renders · Proyecto · Ubicación · Contacto). Decir qué hay adentro es lo
+ * que convierte un botón en una puerta; si alguna vez cambian allá, cambian
+ * acá.
+ */
+const secciones = ['Recorrido aéreo', 'Plantas', 'Unidades', 'Amenities'];
+
+/*
+ * `sizes`: la lámina mide lo que el contenido de `.wrap`
+ * (`min(100vw − 2·gutter, --maxw)`, con el gutter en
+ * `clamp(1.25rem, 4vw, 3.5rem)`). En los DOS regímenes de la hoja —banda
+ * 16/9 apilada hasta 900px, lámina 16/7 arriba de eso— la foto (16/9) llena
+ * la caja POR EL ANCHO, así que el ancho a rasterizar es el de la caja y no
+ * hace falta el factor de `object-fit:cover` que sí necesita la portada de
+ * la ficha. El tramo del medio es 92vw porque el gutter son 4vw de cada
+ * lado; a partir de ~1352px el gutter llega a su tope y manda --maxw.
+ * ⚠ Estos cortes copian los de global.css (--gutter, --maxw) y los de
+ * showroom-entrada.css: si cambian allá, cambian acá.
+ */
+const sizes = ['(max-width: 500px) calc(100vw - 40px)', '(max-width: 1352px) 92vw', '1240px'].join(', ');
+---
+
+<section class="sre" aria-labelledby="sre-titulo">
+  {/* La lámina ENTERA es el link: es una puerta, no un botón con una foto
+      al lado. El `.btn` de adentro es un <span> —afordancia, no control—
+      así que hay un solo destino y una sola parada de tabulación. El
+      nombre accesible lo da `aria-label`, para que no se lea el párrafo
+      entero. */}
+  <a class="sre-lamina" href={href} aria-label={`Entrar al showroom 3D de ${nombre}`} data-sre>
+    <span class="sre-vista">
+      <span class="sre-foto">
+        <Picture
+          src={portada}
+          formats={['avif', 'webp']}
+          fallbackFormat="webp"
+          alt=""
+          widths={[620, 940, 1240, 1860, 2400]}
+          sizes={sizes}
+          loading="lazy"
+        />
+      </span>
+      <span class="sre-velo"></span>
+      <span class="sre-apagon"></span>
+    </span>
+
+    <span class="marks" aria-hidden="true">
+      <span class="tl"></span><span class="tr"></span><span class="bl"></span><span class="br"></span>
+    </span>
+
+    <span class="sre-cuerpo">
+      <span class="eyebrow">Showroom interactivo</span>
+      <h2 class="sre-titulo" id="sre-titulo">Recorré {nombre} en 3D</h2>
+      <p class="sre-lead">
+        El edificio entero modelado sobre la manzana real: subí piso por piso, entrá a cada unidad, mirá las
+        plantas y pasá del día a la noche.
+      </p>
+      <ul class="sre-indice">
+        {secciones.map((s) => <li>{s}</li>)}
+      </ul>
+      <span class="sre-accion">
+        <span class="btn btn--primary">
+          Ingresar al showroom
+          <span class="btn-arrow" aria-hidden="true">→</span>
+        </span>
+      </span>
+    </span>
+  </a>
+</section>
+
+{/* El telón vive FUERA de la lámina: es de la pantalla entera. */}
+<div class="sre-telon" aria-hidden="true"></div>
+
+<script>
+  /*
+   * El telón: antes de irse, la página se funde a tinta. Del otro lado la
+   * portada del showroom también es de noche, así que el salto de una
+   * página a la otra no se percibe como un corte sino como entrar.
+   *
+   * Es progressive enhancement puro: sin JS, o con `prefers-reduced-motion`,
+   * el link navega como cualquier otro. Y nunca puede dejar a nadie
+   * encerrado — si la transición no avisa, el salvavidas navega igual.
+   */
+  const link = document.querySelector<HTMLAnchorElement>('a[data-sre]');
+  const telon = document.querySelector<HTMLElement>('.sre-telon');
+  const quieto = matchMedia('(prefers-reduced-motion: reduce)');
+
+  if (link && telon) {
+    link.addEventListener('click', (e) => {
+      // click con modificador (otra pestaña, otra ventana) o botón que no
+      // es el principal: no es nuestro asunto
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if (quieto.matches) return;
+      e.preventDefault();
+      const destino = link.href;
+      let yendo = false;
+      const ir = () => {
+        if (yendo) return;
+        yendo = true;
+        location.href = destino;
+      };
+      telon.addEventListener('transitionend', ir, { once: true });
+      setTimeout(ir, 700); // salvavidas: si la transición no llega, se va igual
+      document.documentElement.classList.add('sre-entrando');
+    });
+  }
+
+  /* Al volver con "atrás", el bfcache devuelve la página tal cual quedó:
+     con el telón puesto. Hay que sacarlo. */
+  addEventListener('pageshow', () => document.documentElement.classList.remove('sre-entrando'));
+</script>

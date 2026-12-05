@@ -80,7 +80,8 @@ gusten**: las 25 se rechazaron sin un criterio que permitiera iterar.
   "fi", "fiscales" sale con un agujero). No vale el riesgo por 11 KB.
 - `@astrojs/sitemap`, `sharp`, y una integración propia
   (`scripts/lib/minificar-inline.mjs`) que minifica los `<script is:inline>` y los
-  JSON del HTML al publicar — ver "Peso de lo que se publica".
+  JSON del HTML al publicar — ver "Peso de lo que se publica". Saltea
+  `public/showroom/`, que es código de terceros: ver "Showroom 3D".
 - Imágenes con `<Picture>` de Astro (AVIF + WebP + srcset). **Las fuentes de
   `src/assets/` son AVIF**, generadas a mano con `scripts/optimizar-fotos.mjs` —
   ver "Fotos — formato, peso y entrega", que explica por qué AVIF y no WebP, y
@@ -122,6 +123,9 @@ Pages queda como preview/staging gratis y no hace falta tocar nada de esto.
   terminados; por año descendente dentro de cada grupo) vive en
   `src/lib/proyectos.ts` y lo comparten el cilindro de la home y las flechas
   Anterior / Siguiente de la ficha — tienen que recorrer el mismo anillo.
+  **`showroom: true`** enciende la lámina de entrada al showroom 3D al pie de la
+  ficha (hoy sólo Chaná I) — pide además la carpeta y la portada, ver
+  "Showroom 3D".
   Cada proyecto lleva además **`direccion`** (calle y número) y **`coords`**
   (`[lon, lat]`), que son lo que ubica la cruz del mapa de situación de la ficha
   — ver "Mapa de situación". Las diez coordenadas se geocodificaron una vez a
@@ -132,8 +136,9 @@ Pages queda como preview/staging gratis y no hace falta tocar nada de esto.
   inversor. Datos del estudio (mail, dirección, redes) en `src/data/site.ts` — lo que
   se completa aparece solo en Contacto.
 - **Fotos por convención** (`src/lib/images.ts`): tirar imágenes en
-  `src/assets/proyectos/<slug>/` (`portada.*`, `galeria-*.*`) y `src/assets/equipo/<slug>.*`
-  y aparecen solas, sin listarlas. Hasta que existan, se muestra un placeholder.
+  `src/assets/proyectos/<slug>/` (`portada.*`, `galeria-*.*`), `src/assets/equipo/<slug>.*`
+  y `src/assets/showroom/<slug>.*` (la portada de la lámina de entrada al
+  showroom 3D) y aparecen solas, sin listarlas. Hasta que existan, se muestra un placeholder.
   La columna gráfica de "Quiénes somos" **no** es una foto: es la axonometría que se
   genera en el build (ver "Axonometría de Quiénes somos").
 - **Sushi WOK Perú** está terminado (octubre de 2026). Su carpeta de imágenes
@@ -1441,7 +1446,9 @@ dibujo se edita el modelo, no un SVG.
 `ProjectLayout.astro` + `project-page.css`, con la galería en su propio
 componente (`Galeria.astro` + `galeria.css`).
 
-Orden de la página: **título · (portada | descripción) · ficha técnica · galería**.
+Orden de la página: **título · (portada | descripción) · ficha técnica · galería**,
+y al pie, sólo en los proyectos que lo tienen, la **entrada al showroom 3D**
+(ver "Showroom 3D").
 
 - **Título arriba de todo** (`.proj-head`), con el chip de estado a la derecha.
 - **Portada a la izquierda, descripción al costado** (`.proj-top`). Lo que manda
@@ -1849,6 +1856,138 @@ orden en que Astro junta las hojas no está garantizado.
   (`body:has(.lbox:not([hidden]))`). Donde no haya `:has()` quedan detrás del
   velo, que ya las tapa: no se rompe nada.
 
+## Showroom 3D
+
+El **showroom interactivo de Chaná I** —el edificio modelado en 3D sobre la
+manzana real, con recorrido aéreo, plantas, unidades, amenities y ciclo
+día/noche— vive **dentro del sitio**, en `/showroom/chana-i/`. No es un link
+que se va a otro lado: es una pieza más del dominio.
+
+- **Se publica desde `public/showroom/<slug>/`**, que Astro copia a `dist/` tal
+  cual, sin tocar un byte. Son **117 archivos y 18 MB** (en `dist/`, 21 MB: las
+  fotos de la entrada se suman aparte). Funciona ahí porque **todas sus rutas
+  internas son relativas**, así que le da igual colgar de `/` o de
+  `/Estudio-21/` — no hay que prefijarle el `base` a nada, al revés que
+  cualquier link escrito a mano del sitio.
+- **Es código de terceros y se trata como tal.** No se refactoriza, no se le
+  pasa el formateador y no se le corren las herramientas del sitio encima; los
+  únicos cambios locales van marcados con un comentario `<!-- e21: … -->` para
+  que se puedan rehacer si llega una versión nueva. Hoy hay **dos**:
+  · el favicon y el apple-touch-icon apuntan a los del sitio
+    (`../../favicon-48.png`, etc.), así la pestaña no cambia de icono al entrar;
+  · el pie decía "Sitio: estudio21arq.com" apuntando a un dominio que no existe
+    —era la ÚNICA puerta de vuelta del showroom—, y hoy apunta a `../../`.
+- ⚠ **Al traerlo del artifact hay que sacarle el envoltorio de la plataforma.**
+  El `index.html` que entrega el artifact viene con un
+  `<!doctype html><html><head>…<body>` de más al principio y un
+  `</body></html>` al final, alrededor del documento real. Dejarlos puesto no
+  "se ve igual": el navegador reparsea el `<head>` verdadero dentro del
+  `<body>` y el import map puede quedar fuera de lugar. Lo que se copió son
+  las líneas 2..5287 del fuente del artifact.
+- ⚠ **Las herramientas del build saltean esa carpeta, por nombre.** Hay dos
+  listas `SIN_TOCAR = ['showroom']`, con el mismo motivo y por separado:
+  · `scripts/lib/minificar-inline.mjs` — la integración `e21:minificar-inline`
+    reescribe los `<script is:inline>` de cada HTML de `dist/`, y sobre el
+    showroom fallaba: su import map es JSON (no JS) y sus módulos usan
+    `await` de nivel superior, que no entra en el target `es2020`;
+  · `tests/build/enlaces.test.mjs` y `tests/build/seo.test.mjs` — recorren las
+    páginas de `dist/` con un lector por regex, y el showroom resuelve sus
+    plantillas en el navegador: el HTML publicado lleva `href="#u-${u.id}"` y
+    `src="img/u/${u.img}.webp"`, que un lector por regex toma por enlaces rotos.
+  Y `tsconfig.json` lo excluye (`"exclude": ["dist", "public/showroom"]`): sin
+  eso `astro check` type-chequea el three.js vendorizado — 76 archivos y 42
+  avisos que no son del sitio.
+
+### La entrada — `ShowroomEntrada.astro`
+Una **lámina de tinta al pie de la ficha, después de la galería**: el visitante
+ya vio las fotos y recién ahí se le ofrece entrar a caminarlo. Toda la lámina es
+el link (una puerta, no un botón con una foto al lado); el `.btn` de adentro es
+un `<span>` —afordancia, no control— así que hay un solo destino y una sola
+parada de tabulación.
+
+- ⚠ **No es un CTA de venta**, y por eso no contradice la decisión de que la
+  ficha no lleva ninguno (2026-11-04, reafirmada el 2026-11-10). Es
+  **navegación**, como las flechas Anterior / Siguiente: lleva a otra pieza del
+  sitio. No dice "consultá" ni "quiero información" — dice qué hay del otro lado.
+  El índice (`Recorrido aéreo · Plantas · Unidades · Amenities`) son secciones
+  REALES del showroom: eso es lo que convierte un botón en una puerta. Si
+  cambian allá, cambian acá.
+- **Se activa por proyecto con `showroom: true` en el frontmatter**, y hacen
+  falta **las dos cosas**: la carpeta `public/showroom/<slug>/` y una portada en
+  `src/assets/showroom/<slug>.*` (misma convención de carpetas que el resto,
+  `getPortadaShowroom` en `lib/images.ts`). Sin la foto el componente no se
+  monta. Hoy sólo la tiene Chaná I.
+- **La portada es el render del atardecer del propio showroom**
+  (`img/r/hero-dia.webp`, copiado a `src/assets/showroom/chana-i.webp`): la
+  imagen de la lámina es literalmente lo que se ve del otro lado. Queda en WebP
+  —`optimizar-fotos.mjs` la saltea— porque el AVIF salía más pesado (ver la
+  regla `MIN_AHORRO` en "Fotos").
+- **El telón**: al hacer click la página se funde a tinta antes de navegar, y
+  del otro lado la portada del showroom también es de noche, así que el salto no
+  se percibe como un corte sino como entrar. Es progressive enhancement puro
+  —sin JS, o con `prefers-reduced-motion`, el link navega como cualquier otro—
+  y lleva un salvavidas de 700 ms por si el `transitionend` no llega: nunca
+  puede dejar a nadie encerrado. El `pageshow` lo saca al volver con "atrás"
+  (el bfcache devuelve la página con el telón puesto).
+- **El paralaje y el "suben las luces" van con scroll-driven animations**
+  (`animation-timeline: view()`), la misma técnica de la axonometría: sin JS y
+  sin costo de frame en el hilo principal. Donde no hay soporte —Safari y
+  Firefox hoy— la lámina queda quieta y no falta nada.
+
+Cuatro cosas que parecen detalle y no lo son:
+- **`overflow: clip`, NO `hidden`.** Un elemento con `overflow:hidden` ES un
+  contenedor de scroll, y entonces el `view()` del paralaje se resolvería contra
+  la lámina en vez de contra la página: el efecto no corre. Mismo motivo por el
+  que `.ph-sticky` usa `clip`.
+- **El paralaje va en `.sre-foto` y el zoom del hover en el `<img>` de adentro**,
+  en dos elementos a propósito: una animación le gana a una declaración normal,
+  así que en el mismo nodo el hover no se vería nunca.
+- **En ≤900px la lámina se DESARMA**: banda 16/9 arriba y el texto debajo, sobre
+  tinta plana. No es sólo estética — con la foto de fondo a pantalla angosta la
+  caja queda vertical, y con `object-fit:cover` una foto 16/9 adentro de una
+  caja 4/5 se rasteriza a ~2,5× el ancho de la caja: un teléfono bajaba el
+  escalón de 2400px para pintar 350. Apilada, el ancho de archivo es el de la
+  caja.
+- ⚠ **Sobre la foto la tabla invertida de la tinta NO vale.** En Contacto el
+  mono va en `--concrete-soft` porque sobre tinta PLANA da 4,9:1; acá debajo hay
+  una foto que aporta luz y sube el fondo, y ahí el mismo color da **3,41:1**
+  (medido en el punto más claro bajo el eyebrow) — no pasa AA. Por eso el mono
+  de la lámina va en papel translúcido, que sube con el fondo en vez de competir
+  con él.
+
+**Medido** con un auditor de píxeles (se captura la lámina con el bloque de
+texto oculto, se toma el p95 de luminancia bajo cada caja —el peor caso
+realista— y se compone encima el color rgba declarado; el método de "Verificar
+legibilidad" no sirve acá, porque el fondo no es un color declarado):
+
+| | escritorio (sobre la foto) | teléfono (tinta plana) |
+|---|---|---|
+| eyebrow | 5,94 | 7,72 |
+| título | 9,51 | 15,54 |
+| lead | 9,63 | 11,21 |
+| índice | 7,58 | 7,72 |
+
+El botón es el mismo primario invertido a papel de Contacto (15,5:1); la regla
+vive en `global.css`, al lado de la de `.contact`.
+
+**Desde el sitio se entra sólo por la ficha de Chaná I**, y por ahora queda
+así. Dos cosas que el estudio ya dijo que quiere revisar más adelante
+(2026-12-05), y que conviene no "arreglar" por las nuestras mientras tanto:
+- **un acceso desde el hero**, porque el showroom da para hacerle más
+  propaganda. ⚠ No es un cambio menor: el hero está congelado (ver
+  "Descripción"), así que es una decisión del estudio y no se toca sin que la
+  pidan;
+- **la lámina queda demasiado al final de la ficha.** Hoy va después de la
+  galería a propósito —el visitante ve los renders y recién ahí se le ofrece
+  entrar—, pero el estudio la quiere más arriba. Si se sube, hay que rever qué
+  pasa con la galería: las dos piezas muestran lo mismo y la que quede segunda
+  pierde fuerza.
+
+⚠ **El proyecto se llama "Chana I" en el frontmatter y "Chaná I" en el
+showroom** (y su dirección es `Chaná 2033`), así que la lámina dice hoy
+"Recorré Chana I en 3D". Es un dato del estudio, no un error de maquetado:
+decidir con ellos cuál de las dos grafías es la buena y unificar.
+
 ## Transiciones entre páginas
 
 `Transiciones.astro` (en el `<head>` de todas las páginas) + `transiciones.css`.
@@ -2194,10 +2333,11 @@ fantasmas "21" sangran a propósito; verificado que no se pueda scrollear en x d
   con `import.meta.glob(..., { eager: true })` para que aparezcan solas por
   convención de carpetas, y Vite emite todo lo importado. No lo descarga nadie —es
   peso del artefacto de deploy, no del visitante— y es el precio de esa comodidad.
-- **`dist/` pesa ~149 MB y eso NO es lo que baja un visitante.** Son todas las
+- **`dist/` pesa ~213 MB y eso NO es lo que baja un visitante.** Son todas las
   variantes de todas las fotos (cada ancho en avif y en webp) más los originales
-  emitidos; cada visitante baja una sola variante de cada foto que mira. El número
-  a vigilar es el de "Fotos — formato, peso y entrega", no el de `du -sh dist`.
+  emitidos, y 21 MB del showroom 3D; cada visitante baja una sola variante de
+  cada foto que mira, y el showroom sólo si entra. El número a vigilar es el de
+  "Fotos — formato, peso y entrega", no el de `du -sh dist`.
 
 ## Verificar legibilidad
 
@@ -2263,7 +2403,9 @@ para otro ejecutable). Nada de Playwright ni Puppeteer.
   barra final, `target=_blank` lleva `noopener`; cada card ofrece su portada
   hasta el ancho del archivo; `og:image` y las imágenes del JSON-LD apuntan a
   archivos del sitio, y toda referencia `@id` del JSON-LD resuelve en la misma
-  página). Necesita un `npm run build` local (con `base` = `/`).
+  página). Necesita un `npm run build` local (con `base` = `/`). Los dos que
+  recorren `dist/` saltean `showroom/`, que es un sitio de terceros con
+  plantillas que se resuelven en el navegador — ver "Showroom 3D".
   `tests/build/seo.test.mjs` deduce el `base` del canonical, así que también
   se puede correr contra el build de Pages:
   `GITHUB_ACTIONS=true npx astro build --outDir <carpeta>` y después

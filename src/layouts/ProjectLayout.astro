@@ -5,7 +5,8 @@ import { getCollection, render } from 'astro:content';
 import BaseLayout from './BaseLayout.astro';
 import Galeria from '../components/Galeria.astro';
 import Mapa from '../components/Mapa.astro';
-import { getPortada, getGaleria } from '../lib/images';
+import ShowroomEntrada from '../components/ShowroomEntrada.astro';
+import { getPortada, getGaleria, getPortadaShowroom } from '../lib/images';
 import { vecinos } from '../lib/proyectos';
 import { site } from '../data/site';
 import '../styles/project-page.css';
@@ -31,11 +32,21 @@ const {
   portadaFoco,
   portadaZoom,
   portadaAspecto,
+  showroom,
 } = proyecto.data;
 
 const { Content } = await render(proyecto);
 const portada = getPortada(slug);
 const galeria = getGaleria(slug);
+
+/*
+ * Showroom 3D. Pide las DOS cosas: el `showroom: true` del frontmatter y la
+ * portada de la lámina en `src/assets/showroom/<slug>.*`. Sin la portada la
+ * entrada no se monta — una lámina sin foto no es una puerta, es un cartel.
+ * Los archivos del showroom viven en `public/showroom/<slug>/` y se sirven
+ * tal cual (ver CLAUDE.md → "Showroom 3D").
+ */
+const portadaShowroom = showroom ? getPortadaShowroom(slug) : undefined;
 const estadoLabels = {
   proximamente: 'Próximamente',
   'en-proceso': 'En proceso',
@@ -316,6 +327,14 @@ const ficha = [
       )}
 
       <Galeria fotos={galeria} nombre={nombre} slug={slug} />
+
+      {/* La entrada al showroom va DESPUÉS de la galería: el visitante ya
+          vio las fotos de la obra y recién ahí se le ofrece entrar a
+          caminarla. Es navegación, no una acción de venta — la ficha sigue
+          sin llevar ninguna (ver CLAUDE.md). */}
+      {portadaShowroom && (
+        <ShowroomEntrada nombre={nombre} href={`${base}/showroom/${slug}/`} portada={portadaShowroom} />
+      )}
 
       {/* Pasar de una ficha a la otra sin volver a la home. En pantallas
           anchas son dos tiras fijas en los márgenes; en el resto, una banda

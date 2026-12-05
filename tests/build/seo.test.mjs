@@ -19,12 +19,24 @@ const DIST = process.env.E21_DIST
   ? fileURLToPath(pathToFileURL(process.env.E21_DIST.replace(/\/?$/, '/')))
   : fileURLToPath(new URL('../../dist/', import.meta.url));
 
-function htmls(dir) {
+/*
+ * ⚠ Las carpetas de `SIN_TOCAR` quedan afuera: son sitios de terceros
+ * copiados tal cual en `public/` (hoy el showroom 3D, ver CLAUDE.md →
+ * "Showroom 3D"), no páginas que genere este sitio. Sus plantillas se
+ * resuelven en el navegador, así que el HTML publicado lleva literales
+ * `${...}` en href y src que un lector por regex toma por URLs rotas. Es la
+ * misma exclusión que hace `scripts/lib/minificar-inline.mjs`.
+ */
+const SIN_TOCAR = ['showroom'];
+
+function htmls(dir, raiz = dir) {
   const out = [];
   for (const n of readdirSync(dir)) {
     const p = join(dir, n);
-    if (statSync(p).isDirectory()) out.push(...htmls(p));
-    else if (n.endsWith('.html')) out.push(p);
+    if (statSync(p).isDirectory()) {
+      if (dir === raiz && SIN_TOCAR.includes(n)) continue;
+      out.push(...htmls(p, raiz));
+    } else if (n.endsWith('.html')) out.push(p);
   }
   return out;
 }

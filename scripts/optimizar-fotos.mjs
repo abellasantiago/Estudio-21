@@ -52,6 +52,7 @@ const MIN_AHORRO = 8; // % mínimo de ahorro para que valga reencodear (ver cabe
 const CARPETAS = [
   { dir: 'src/assets/proyectos', alfa: false }, // fotos: el alfa se aplana
   { dir: 'src/assets/equipo', alfa: true }, // recortes: el alfa ES la foto
+  { dir: 'src/assets/showroom', alfa: false }, // portadas de la entrada al showroom
 ];
 
 const dry = process.argv.includes('--dry');

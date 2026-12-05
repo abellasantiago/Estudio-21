@@ -11,6 +11,7 @@ unidades: 35
 metros: 2247 # área construida, dato del estudio (2026-11-09)
 portadaFoco: "70% 50%"
 portadaZoom: 1
+showroom: true # ver /showroom/chana-i/
 ---
 
 Chana I es un edificio de viviendas en Chaná 2033, en el barrio Cordón, a pasos

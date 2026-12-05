@@ -56,6 +56,13 @@ const proyectos = defineCollection({
     // sólo hace falta tocarlo cuando esa proporción le queda mal a una foto
     // muy apaisada (recorta demasiado). No afecta la card del helicoidal.
     portadaAspecto: z.string().optional(),
+    // ¿Este proyecto tiene showroom 3D? Con `true`, la ficha monta la lámina
+    // de entrada al pie (ShowroomEntrada.astro) apuntando a
+    // `/showroom/<slug>/`. Las dos cosas tienen que existir: los archivos en
+    // `public/showroom/<slug>/` y la portada de la lámina en
+    // `src/assets/showroom/<slug>.*` — sin esa portada la lámina no se monta.
+    // Ver CLAUDE.md → "Showroom 3D".
+    showroom: z.boolean().optional(),
   }),
 });
 

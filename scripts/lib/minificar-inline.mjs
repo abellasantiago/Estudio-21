@@ -32,12 +32,25 @@ import { join } from 'node:path';
 const JSON_TIPOS = ['application/ld+json', 'speculationrules'];
 const RE = /<script(\b[^>]*)>([\s\S]*?)<\/script>/g;
 
-async function htmls(dir) {
+/*
+ * Carpetas de `public/` que se copian TAL CUAL y que esto no debe tocar.
+ * `showroom/` es el showroom 3D: código de terceros (three.js y un módulo de
+ * 4.600 líneas), con un importmap que no es JS —esbuild se atragantaba— y con
+ * `await` de nivel superior que el target es2020 no acepta. Minificarlo no
+ * ahorra nada útil (ya viene apretado y se baja una sola vez, al entrar) y
+ * cualquier reescritura silenciosa ahí rompe el 3D sin que se note en el
+ * build. Ver CLAUDE.md → "Showroom 3D".
+ */
+const SIN_TOCAR = ['showroom'];
+
+async function htmls(dir, raiz = dir) {
   const salida = [];
   for (const e of await readdir(dir, { withFileTypes: true })) {
     const p = join(dir, e.name);
-    if (e.isDirectory()) salida.push(...(await htmls(p)));
-    else if (e.name.endsWith('.html')) salida.push(p);
+    if (e.isDirectory()) {
+      if (dir === raiz && SIN_TOCAR.includes(e.name)) continue;
+      salida.push(...(await htmls(p, raiz)));
+    } else if (e.name.endsWith('.html')) salida.push(p);
   }
   return salida;
 }

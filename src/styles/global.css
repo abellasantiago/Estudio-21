@@ -251,12 +251,17 @@ section.alt{background:var(--paper-2)}
 
 /* Sobre el campo oscuro de Contacto el petróleo casi desaparece (1,5:1 contra
    --ink): ahí el primario se invierte a papel, que es lo más fuerte que puede
-   haber sobre ese fondo (15,5:1). */
-.contact .btn--primary{background:var(--paper-2);border-color:var(--paper-2);color:var(--ink)}
+   haber sobre ese fondo (15,5:1). Lo mismo vale para la lámina de entrada al
+   showroom, que es el otro lugar donde el papel se da vuelta — el hover va en
+   la lámina y no en el botón porque ahí el que se clickea es el panel entero. */
+.contact .btn--primary,
+.sre-lamina .btn--primary{background:var(--paper-2);border-color:var(--paper-2);color:var(--ink)}
 .contact .btn--ghost{border-color:rgba(255,255,255,.28);color:var(--paper-2)}
 @media(hover:hover){
   .contact .btn--primary:hover{background:var(--paper);border-color:var(--paper)}
   .contact .btn--ghost:hover{border-color:var(--paper-2);color:var(--paper-2)}
+  .sre-lamina:hover .btn--primary{background:var(--paper);border-color:var(--paper)}
+  .sre-lamina:hover .btn-arrow{transform:translateX(4px)}
 }
 
 @media(prefers-reduced-motion:reduce){
