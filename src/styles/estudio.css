@@ -97,7 +97,11 @@
 .person .pname,
 .person .prole{transition:transform .45s cubic-bezier(.2,.7,.3,1)}
 
-@media(hover:hover){
+/* Sólo con un mouse de verdad: `hover:hover` solo no alcanza, porque hay
+   teléfonos que lo declaran (los que traen lápiz, varios Android) y ahí el
+   tap dejaba el retrato "hovereado" y al tocar en otro lado se achicaba de
+   vuelta — un zoom out que no pidió nadie. */
+@media(hover:hover) and (pointer:fine){
   .person:hover .portrait{
     transform:translateY(-6px);
     border-color:var(--ink);
@@ -144,4 +148,14 @@
   .person:hover .portrait img,
   .person:hover .pname,
   .person:hover .prole{transform:none}
+}
+
+/* En touch los retratos quedan QUIETOS e iguales: sin transiciones, así ni
+   un :hover pegado, ni un :active, ni nada que cambie de estado puede
+   animarles el tamaño. */
+@media(hover:none),(pointer:coarse){
+  .person .portrait,
+  .person .portrait img,
+  .person .pname,
+  .person .prole{transition:none}
 }

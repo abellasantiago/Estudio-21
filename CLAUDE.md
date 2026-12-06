@@ -1444,7 +1444,11 @@ dibujo se edita el modelo, no un SVG.
   foto hace zoom 1.05; el nombre y el rol acompañan la mitad (−3px). Se anima el
   **retrato**, no `.person`: la ficha es una celda del cuadro y **sus bordes son las
   líneas de la retícula** — moverla entera correría esas líneas y se rompería la
-  grilla.
+  grilla. ⚠ El hover pide **`(hover:hover) and (pointer:fine)`**, no sólo
+  `hover:hover`: hay teléfonos que declaran hover (los que traen lápiz, varios
+  Android), y ahí un tap dejaba el retrato agrandado y al tocar en otro lado se
+  achicaba — un "zoom out" a cada toque. En touch, además, los retratos van sin
+  transiciones: quietos e iguales siempre.
 - **Contacto: un formulario y, al lado, los canales directos** (2026-11-11).
   Hasta ahora la sección eran tres filas y nada más: las tres sacaban al
   visitante del sitio, y no había **un solo `<form>`** en todo el código. El
