@@ -2,9 +2,13 @@
 /*
  * MARCO DEL SHOWROOM 3D
  * El showroom (`public/showroom/<slug>/`, ver CLAUDE.md → "Showroom 3D")
- * se abre DENTRO de la ficha: la lámina de `ShowroomEntrada.astro` crece
- * hasta llenar la ventana y el showroom carga adentro, en un <iframe>.
- * No se navega, así que no se sale del sitio.
+ * se abre DENTRO de la ficha, en un <iframe>. No se navega, así que no se
+ * sale del sitio.
+ *
+ * Dos tiempos: al tocar la lámina, el showroom CARGA EN EL MISMO
+ * RECTÁNGULO de la lámina —la foto queda donde está y el botón se vuelve
+ * la barra de progreso—, y recién cuando avisa que está listo el
+ * rectángulo crece hasta llenar la ventana.
  *
  * Este componente es dueño de TODO lo que pasa al tocar la lámina —
  * también de navegar a la página suelta donde el marco no entra (un
@@ -39,37 +43,51 @@ const { nombre, href } = Astro.props;
   role="dialog"
   aria-modal="true"
   aria-label={`Showroom 3D de ${nombre}`}
+  tabindex="-1"
 >
-  {/* La barra es del SITIO y vive FUERA del iframe: es la razón de fondo
-      para embeber. Pase lo que pase adentro, la salida está. */}
-  <div class="sx-barra">
-    <p class="sx-id">
-      <b>Estudio 21</b><i aria-hidden="true">·</i><span>{nombre}<span class="sx-id-larga"> — Showroom</span></span>
-    </p>
-    {/* El `aria-label` no es redundante con el texto: en pantallas
-        angostas la etiqueta se oculta y queda sólo el icono, que es
-        decorativo. Con el label, el botón se llama igual siempre. */}
-    <div class="sx-ctrl">
-      <button type="button" class="sx-b" data-sx-fs aria-pressed="false" aria-label="Pantalla completa">
-        <i aria-hidden="true">⛶</i><span class="sx-b-txt">Pantalla completa</span>
-      </button>
-      <button type="button" class="sx-b" data-sx-x aria-label={`Cerrar el showroom y volver a ${nombre}`}>
-        <i aria-hidden="true">✕</i><span class="sx-b-txt">Cerrar</span>
-      </button>
-    </div>
-  </div>
-
-  <div class="sx-caja">
-    {/* la foto la CLONA el script desde la lámina: es el mismo archivo ya
-        descargado y decodificado, así el crecimiento no espera nada */}
-    <div class="sx-foto" data-sx-foto></div>
-
-    <div class="sx-carga" data-sx-carga>
-      <p class="sx-carga-tit">{nombre}</p>
-      <p class="sx-carga-k">
-        <span data-sx-txt role="status">Cargando el barrio</span><b data-sx-pct>0%</b>
+  {/* El lienzo lleva la contra-escala del marco: ver "El crecimiento" en
+      la hoja. Todo lo de adentro se maqueta UNA vez, a pantalla completa. */}
+  <div class="sx-lienzo">
+    {/* La barra es del SITIO y vive FUERA del iframe: es la razón de fondo
+        para embeber. Pase lo que pase adentro, la salida está. */}
+    <div class="sx-barra">
+      <p class="sx-id">
+        <b>Estudio 21</b><i aria-hidden="true">·</i><span>{nombre}<span class="sx-id-larga"> — Showroom</span></span>
       </p>
-      <div class="sx-riel"><i data-sx-riel></i></div>
+      {/* El `aria-label` no es redundante con el texto: en pantallas
+          angostas la etiqueta se oculta y queda sólo el icono, que es
+          decorativo. Con el label, el botón se llama igual siempre. */}
+      <div class="sx-ctrl">
+        <button type="button" class="sx-b" data-sx-fs aria-pressed="false" aria-label="Pantalla completa">
+          <i aria-hidden="true">⛶</i><span class="sx-b-txt">Pantalla completa</span>
+        </button>
+        <button type="button" class="sx-b" data-sx-x aria-label={`Cerrar el showroom y volver a ${nombre}`}>
+          <i aria-hidden="true">✕</i><span class="sx-b-txt">Cerrar</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="sx-caja">
+      {/* La capa tapa el iframe mientras carga y se desvanece al entrar.
+          La foto y el velo los CLONA el script desde la lámina: es el
+          mismo archivo ya descargado y decodificado, así que el primer
+          frame es idéntico a lo que había en pantalla. */}
+      <div class="sx-capa">
+        <div class="sx-foto" data-sx-foto></div>
+        <div class="sx-velo" data-sx-velo></div>
+      </div>
+
+      {/* Va donde estaba el texto de la lámina: el eyebrow y el título se
+          clonan de allá (quedan quietos en su lugar) y debajo, en vez del
+          texto y el botón, el progreso. */}
+      <div class="sx-carga" data-sx-carga>
+        <div class="sx-prog">
+          <p class="sx-carga-k">
+            <span data-sx-txt role="status">Cargando el barrio</span><b data-sx-pct>0%</b>
+          </p>
+          <div class="sx-riel"><i data-sx-riel></i></div>
+        </div>
+      </div>
     </div>
   </div>
 </div>
@@ -88,13 +106,18 @@ const { nombre, href } = Astro.props;
 
   if (marco && lamina) {
     const destino = marco.dataset.sxHref || lamina.href;
+    const lienzo = marco.querySelector<HTMLElement>('.sx-lienzo')!;
     const caja = marco.querySelector<HTMLElement>('.sx-caja')!;
-    const hueco = marco.querySelector<HTMLElement>('[data-sx-foto]')!;
+    const foto = marco.querySelector<HTMLElement>('[data-sx-foto]')!;
+    const velo = marco.querySelector<HTMLElement>('[data-sx-velo]')!;
+    const carga = marco.querySelector<HTMLElement>('[data-sx-carga]')!;
+    const prog = marco.querySelector<HTMLElement>('.sx-prog')!;
     const riel = marco.querySelector<HTMLElement>('[data-sx-riel]')!;
     const pct = marco.querySelector<HTMLElement>('[data-sx-pct]')!;
     const texto = marco.querySelector<HTMLElement>('[data-sx-txt]')!;
     const bFs = marco.querySelector<HTMLButtonElement>('[data-sx-fs]')!;
     const bX = marco.querySelector<HTMLButtonElement>('[data-sx-x]')!;
+    const TEXTO_INICIAL = texto.textContent || '';
 
     /*
      * Dónde entra el marco. El corte es geométrico, como los demás del
@@ -122,10 +145,6 @@ const { nombre, href } = Astro.props;
      *   clickear ni enfocar nada adentro, y el teclado y los lectores de
      *   pantalla tampoco lo veían. Verificado con `elementFromPoint`,
      *   que sobre el botón de cerrar devolvía el <body>.
-     *
-     * Nacen donde nacen porque el componente vive al pie de la lámina;
-     * mudarlos acá no cuesta nada (están ocultos) y deja el marcado del
-     * componente junto a lo que describe.
      */
     if (telon && telon.parentElement !== document.body) document.body.appendChild(telon);
     if (marco.parentElement !== document.body) document.body.appendChild(marco);
@@ -139,64 +158,374 @@ const { nombre, href } = Astro.props;
      */
     if (history.state && (history.state as any).sx) history.replaceState(null, '');
 
+    /*
+     * Los estados, en orden:
+     *   cerrado → asomando (trae la lámina a la vista, si hace falta)
+     *   → cargando (el showroom carga en el rectángulo de la lámina)
+     *   → creciendo → adentro → cerrando → cerrado.
+     */
+    type Estado = 'cerrado' | 'asomando' | 'cargando' | 'creciendo' | 'adentro' | 'cerrando';
+    let estado: Estado = 'cerrado';
     let iframe: HTMLIFrameElement | null = null;
-    let abierto = false;
     /* si el showroom dio señal de vida (su mensaje `hola`) */
     let hablo = false;
-    let cerrando = false;
     let salvavidas = 0;
+    let relojes: number[] = [];
+    let animando: Animation[] = [];
+    let viaje = 0;
     const dormidos: Element[] = [];
 
-    /* ---- el rectángulo del que sale y al que vuelve ---- */
-    const px = (n: number) => Math.round(n) + 'px';
-    function encuadrar() {
-      const l = lamina!.getBoundingClientRect();
-      marco!.style.setProperty('--sx-t', px(l.top));
-      marco!.style.setProperty('--sx-r', px(innerWidth - l.right));
-      marco!.style.setProperty('--sx-b', px(innerHeight - l.bottom));
-      marco!.style.setProperty('--sx-l', px(l.left));
+    const reloj = (fn: () => void, ms: number) => {
+      relojes.push(window.setTimeout(fn, ms));
+    };
 
-      /*
-       * La foto arranca EXACTAMENTE donde está la de la lámina. Se mide
-       * `.sre-foto` y no la lámina: esa caja es 112% de alto (el paralaje
-       * la corre ±5%) y su rect ya trae el transform aplicado, así que es
-       * la posición real en pantalla. Medirla mal es lo que hace que el
-       * edificio pegue un saltito al abrir.
-       */
-      const f = (lamina!.querySelector('.sre-foto') || lamina!).getBoundingClientRect();
-      const c = caja.getBoundingClientRect();
-      marco!.style.setProperty('--sx-ft', px(f.top - c.top));
-      marco!.style.setProperty('--sx-fr', px(c.right - f.right));
-      marco!.style.setProperty('--sx-fb', px(c.bottom - f.bottom));
-      marco!.style.setProperty('--sx-fl', px(f.left - c.left));
+    /* ================================================================
+       LA GEOMETRÍA
+       Una "pose" es todo lo que cambia entre la lámina y la pantalla
+       completa: el rectángulo visible y dónde caen la foto y el velo.
+       ================================================================ */
+    interface Pose {
+      /* el rectángulo visible, en coordenadas de la ventana */
+      x: number;
+      y: number;
+      w: number;
+      h: number;
+      /* la foto: escala uniforme + traslado (origen arriba a la izquierda) */
+      fk: number;
+      fx: number;
+      fy: number;
+      /* el velo: escala por eje + traslado */
+      vsx: number;
+      vsy: number;
+      vx: number;
+      vy: number;
     }
 
-    /* ---- abrir ---- */
-    function abrir() {
-      if (abierto || cerrando) return;
-      abierto = true;
+    let W = 0;
+    let H = 0;
+    /* la caja del showroom dentro del lienzo: debajo de la barra */
+    let CY = 0;
+    let CH = 0;
+    let poseL: Pose;
+    /* abierto, el VELO cubre la ventana entera —barra incluida— y no sólo
+       la caja: así su borde viaja pegado al del rectángulo y mientras se
+       desvanece no deja una costura arriba */
+    const abierta = (): Pose => ({ x: 0, y: 0, w: W, h: H, fk: 1, fx: 0, fy: 0, vsx: 1, vsy: H / CH, vx: 0, vy: -CY });
 
-      /*
-       * Se destapa ANTES de medir —un elemento con `hidden` no tiene caja—
-       * y se mide y se escribe todo en el mismo turno, sin ceder el hilo:
-       * así no se llega a pintar un solo frame con la foto en el lugar
-       * equivocado.
-       */
-      /* ver la cabecera de `is-encuadrando` en la hoja: se destapa y se
-         mide con la transición APAGADA, si no el cambio de `display` se
-         queda con el punto de partida y el marco no crece */
-      marco!.classList.add('is-encuadrando');
-      marco!.hidden = false;
-      encuadrar();
+    /* `object-position` computado: "46% 26%", o en px si alguien lo cambia */
+    function posicion(img: HTMLElement) {
+      const [a = '50%', b = '50%'] = getComputedStyle(img).objectPosition.split(/\s+/);
+      const lee = (s: string) => ({ v: parseFloat(s) / (s.endsWith('%') ? 100 : 1) || 0, pct: s.endsWith('%') });
+      return [lee(a), lee(b)] as const;
+    }
 
-      /* la misma foto que ya está en pantalla: mismo archivo, ya
-         decodificado, cero pedidos nuevos */
-      const retrato = lamina!.querySelector('picture, img');
-      if (retrato && !hueco.firstChild) {
-        const copia = retrato.cloneNode(true) as HTMLElement;
-        copia.removeAttribute('data-sre-foto');
-        hueco.appendChild(copia);
+    /* dónde cae una imagen con `object-fit: cover` en una caja */
+    function cubre(
+      bx: number,
+      by: number,
+      bw: number,
+      bh: number,
+      iw: number,
+      ih: number,
+      p: ReturnType<typeof posicion>
+    ) {
+      const s = Math.max(bw / iw, bh / ih);
+      const lx = (bw - iw * s) * (p[0].pct ? p[0].v : 0) + (p[0].pct ? 0 : p[0].v);
+      const ly = (bh - ih * s) * (p[1].pct ? p[1].v : 0) + (p[1].pct ? 0 : p[1].v);
+      return { s, x: bx + lx, y: by + ly };
+    }
+
+    /*
+     * La pose de la lámina, medida en pantalla. Tres cosas:
+     *
+     * · La FOTO del marco se maqueta como quedaría en pantalla completa
+     *   con `object-fit: cover`, y lo que la lleva a coincidir píxel a píxel
+     *   con la de la lámina es un transform (escala uniforme + traslado):
+     *   dos `cover` de la misma imagen difieren justamente en eso. Se mide
+     *   el <img> y no `.sre-foto`, porque su rect ya trae el paralaje y el
+     *   zoom del hover — en el instante del click la lámina está en hover,
+     *   y medir la caja sin él hacía saltar el edificio un 4,5%.
+     * · El VELO se maqueta a pantalla completa y se escala por eje hasta
+     *   la caja de `.sre-vista`: está hecho de degradés en %, así que
+     *   escalado se ve igual que dibujado a ese tamaño.
+     * · La CARGA se pone sobre `.sre-cuerpo`, con su mismo relleno: así el
+     *   eyebrow y el título clonados caen exactamente sobre los originales.
+     */
+    function poseLamina(): Pose {
+      W = marco!.offsetWidth;
+      H = marco!.offsetHeight;
+      const cx = 0;
+      const cy = (CY = caja.offsetTop);
+      const cw = caja.offsetWidth;
+      const ch = (CH = caja.offsetHeight);
+      const l = lamina!.getBoundingClientRect();
+
+      let fk = 1;
+      let fx = 0;
+      let fy = 0;
+      const img = lamina!.querySelector<HTMLImageElement>('.sre-foto img');
+      if (img && img.naturalWidth) {
+        const p = posicion(img);
+        const r = img.getBoundingClientRect();
+        const enCaja = cubre(cx, cy, cw, ch, img.naturalWidth, img.naturalHeight, p);
+        const enLamina = cubre(r.left, r.top, r.width, r.height, img.naturalWidth, img.naturalHeight, p);
+        /* ⚠ La caja de la foto es la imagen ENTERA, no la ventana: un
+           `object-fit: cover` recorta contra la caja del <img>, y al
+           achicarla hasta la lámina el recorte se achicaba con ella —
+           quedaba una franja de tinta donde la lámina sí tenía foto. Con
+           la caja del tamaño de la imagen, lo que sobra lo recorta la
+           `.sx-caja` (en pantalla completa) o el marco (en la lámina). */
+        foto.style.left = enCaja.x - cx + 'px';
+        foto.style.top = enCaja.y - cy + 'px';
+        foto.style.width = img.naturalWidth * enCaja.s + 'px';
+        foto.style.height = img.naturalHeight * enCaja.s + 'px';
+        fk = enLamina.s / enCaja.s;
+        fx = enLamina.x - enCaja.x;
+        fy = enLamina.y - enCaja.y;
       }
+
+      const v = (lamina!.querySelector('.sre-vista') || lamina!).getBoundingClientRect();
+
+      const cu = lamina!.querySelector<HTMLElement>('.sre-cuerpo');
+      if (cu) {
+        const r = cu.getBoundingClientRect();
+        carga.style.left = r.left - cx + 'px';
+        carga.style.top = r.top - cy + 'px';
+        carga.style.width = r.width + 'px';
+        carga.style.padding = getComputedStyle(cu).padding;
+      }
+
+      return {
+        x: l.left,
+        y: l.top,
+        w: l.width,
+        h: l.height,
+        fk,
+        fx,
+        fy,
+        vsx: v.width / cw,
+        vsy: v.height / ch,
+        vx: v.left - cx,
+        vy: v.top - cy,
+      };
+    }
+
+    /* ---- la pose escrita como transforms ---- */
+    const n = (v: number) => +v.toFixed(4);
+    const tExterior = (p: Pose) => `translate(${n(p.x)}px,${n(p.y)}px) scale(${n(p.w / W)},${n(p.h / H)})`;
+    const tInterior = (p: Pose) => `scale(${n(W / p.w)},${n(H / p.h)}) translate(${n(-p.x)}px,${n(-p.y)}px)`;
+    const tFoto = (p: Pose) => `translate(${n(p.fx)}px,${n(p.fy)}px) scale(${n(p.fk)})`;
+    const tVelo = (p: Pose) => `translate(${n(p.vx)}px,${n(p.vy)}px) scale(${n(p.vsx)},${n(p.vsy)})`;
+
+    function aplicar(p: Pose, opVelo: number) {
+      const lleno = p.x === 0 && p.y === 0 && p.w === W && p.h === H;
+      marco!.style.transform = lleno ? '' : tExterior(p);
+      lienzo.style.transform = lleno ? '' : tInterior(p);
+      foto.style.transform = lleno ? '' : tFoto(p);
+      velo.style.transform = lleno ? '' : tVelo(p);
+      velo.style.opacity = String(opVelo);
+    }
+
+    const mezcla = (a: Pose, b: Pose, e: number): Pose => {
+      const m = {} as Pose;
+      for (const k in a) (m as any)[k] = (a as any)[k] + ((b as any)[k] - (a as any)[k]) * e;
+      return m;
+    };
+
+    /* curva de Bézier cúbica, la misma que escribiría `cubic-bezier()` */
+    function curva(x1: number, y1: number, x2: number, y2: number) {
+      const bx = (t: number) => ((1 - 3 * x2 + 3 * x1) * t + (3 * x2 - 6 * x1)) * t * t + 3 * x1 * t;
+      const by = (t: number) => ((1 - 3 * y2 + 3 * y1) * t + (3 * y2 - 6 * y1)) * t * t + 3 * y1 * t;
+      return (x: number) => {
+        let lo = 0;
+        let hi = 1;
+        for (let i = 0; i < 30; i++) {
+          const m = (lo + hi) / 2;
+          if (bx(m) < x) lo = m;
+          else hi = m;
+        }
+        return by((lo + hi) / 2);
+      };
+    }
+    /* arranca despacio —el rectángulo estaba quieto mientras cargaba— y
+       se asienta largo, que es lo que lo hace leer como "entrar" */
+    const alCrecer = curva(0.62, 0, 0.18, 1);
+    const alEncoger = curva(0.4, 0, 0.2, 1);
+
+    /*
+     * EL CRECIMIENTO. Todo lo que se mueve es `transform` y `opacity`,
+     * animados con la Web Animations API: el compositor los corre solo,
+     * en su propio hilo, aunque el hilo principal esté ocupado.
+     *
+     * ⚠ Y el hilo principal ESTÁ ocupado: el showroom es del mismo
+     * origen, así que su iframe comparte el hilo con la ficha. Con
+     * `clip-path` + `inset` —lo que había antes— cada frame del
+     * crecimiento esperaba a que el showroom soltara el hilo, y se
+     * trancaba justo cuando arrancaba su recorrido aéreo.
+     *
+     * El recorte del marco se hace con dos transforms que se anulan: el
+     * marco (`overflow: hidden`) se escala hasta el rectángulo visible y
+     * el lienzo de adentro lleva la escala inversa, así su contenido queda
+     * siempre a tamaño real. Como la inversa de una interpolación lineal
+     * no es lineal, la curva se MUESTREA acá —cuadro por cuadro— y entre
+     * muestra y muestra la animación va lineal: con 48 muestras el error
+     * queda por debajo del medio píxel.
+     */
+    function viajar(desde: Pose, hasta: Pose, ms: number, ease: (p: number) => number, opVelo: (p: number) => number) {
+      const N = 48;
+      const kMarco: Keyframe[] = [];
+      const kLienzo: Keyframe[] = [];
+      const kFoto: Keyframe[] = [];
+      const kVelo: Keyframe[] = [];
+      for (let i = 0; i <= N; i++) {
+        const p = i / N;
+        const m = mezcla(desde, hasta, ease(p));
+        kMarco.push({ transform: tExterior(m) });
+        kLienzo.push({ transform: tInterior(m) });
+        kFoto.push({ transform: tFoto(m) });
+        kVelo.push({ transform: tVelo(m), opacity: opVelo(p) });
+      }
+      parar();
+      const este = viaje;
+      const op: KeyframeAnimationOptions = { duration: ms, easing: 'linear', fill: 'both' };
+      animando = [
+        marco!.animate(kMarco, op),
+        lienzo.animate(kLienzo, op),
+        foto.animate(kFoto, op),
+        velo.animate(kVelo, op),
+      ];
+      /* el `finished` depende de que haya frames, y una pestaña puede
+         estar visible sin recibir ninguno: el reloj cierra igual */
+      return new Promise<void>((listo) => {
+        let hecho = false;
+        const fin = () => {
+          /* un viaje que se interrumpió (cerrar a mitad del crecimiento)
+             no puede pisar al que vino después */
+          if (hecho || este !== viaje) return;
+          hecho = true;
+          aplicar(hasta, opVelo(1));
+          parar();
+          listo();
+        };
+        Promise.all(animando.map((a) => a.finished)).then(fin, () => {});
+        reloj(fin, ms + 250);
+      });
+    }
+    function parar() {
+      viaje++;
+      for (const a of animando) a.cancel();
+      animando = [];
+    }
+
+    /*
+     * Antes de crecer se espera a que el hilo principal se calme: cuando
+     * el showroom avisa `listo` arranca su recorrido aéreo, y los primeros
+     * frames de eso son pesados. El crecimiento corre en el compositor y
+     * no los sufre, pero ARRANCARLO pide un frame del hilo principal.
+     * Tres frames seguidos de menos de 28 ms, o 600 ms como mucho.
+     */
+    function calma(max = 600) {
+      return new Promise<void>((listo) => {
+        let ok = 0;
+        let antes = 0;
+        let hecho = false;
+        const fin = () => {
+          if (!hecho) {
+            hecho = true;
+            listo();
+          }
+        };
+        const paso = (t: number) => {
+          if (hecho) return;
+          if (antes && t - antes < 28) ok++;
+          else if (antes) ok = 0;
+          antes = t;
+          if (ok >= 3) fin();
+          else requestAnimationFrame(paso);
+        };
+        requestAnimationFrame(paso);
+        reloj(fin, max);
+      });
+    }
+
+    /* ================================================================
+       ABRIR
+       ================================================================ */
+
+    /* Si la lámina está cortada contra un borde, primero se la trae a la
+       vista: la carga se ve ahí adentro y tiene que verse entera. */
+    function asomar() {
+      const l = lamina!.getBoundingClientRect();
+      const arriba = 66; // el navbar (58) y un respiro
+      const abajo = innerHeight - 10;
+      if (l.top >= arriba && l.bottom <= abajo) return Promise.resolve();
+      const centro = l.height > abajo - arriba ? l.top - arriba : l.top + l.height / 2 - (arriba + abajo) / 2;
+      const max = document.documentElement.scrollHeight - innerHeight;
+      const meta = Math.max(0, Math.min(max, scrollY + centro));
+      if (Math.abs(meta - scrollY) < 2) return Promise.resolve();
+      scrollTo({ top: meta, behavior: quieto.matches ? 'instant' : 'smooth' });
+      return new Promise<void>((listo) => {
+        let hecho = false;
+        const fin = () => {
+          if (!hecho) {
+            hecho = true;
+            listo();
+          }
+        };
+        addEventListener('scrollend', fin, { once: true });
+        reloj(fin, 750);
+      });
+    }
+
+    /* la misma foto y el mismo velo que ya están en pantalla: mismos
+       archivos, ya decodificados, cero pedidos nuevos */
+    function clonar() {
+      foto.replaceChildren();
+      velo.replaceChildren();
+      const retrato = lamina!.querySelector('.sre-foto picture, .sre-foto img');
+      if (retrato) {
+        const copia = retrato.cloneNode(true) as HTMLElement;
+        const img = copia.matches('img') ? copia : copia.querySelector('img');
+        const orig = lamina!.querySelector<HTMLElement>('.sre-foto img');
+        if (img && orig) {
+          img.removeAttribute('loading');
+          img.style.objectPosition = getComputedStyle(orig).objectPosition;
+        }
+        foto.appendChild(copia);
+      }
+      /* el velo y el apagón, con la opacidad que tienen EN ESTE INSTANTE
+         (el hover baja el velo; el apagón va atado al scroll) y sin sus
+         animaciones, que dentro del marco medirían otra cosa */
+      for (const sel of ['.sre-velo', '.sre-apagon']) {
+        const o = lamina!.querySelector<HTMLElement>(sel);
+        if (!o) continue;
+        const c = o.cloneNode(true) as HTMLElement;
+        c.style.opacity = getComputedStyle(o).opacity;
+        c.style.animation = 'none';
+        c.style.transition = 'none';
+        velo.appendChild(c);
+      }
+      /* el eyebrow y el título, una sola vez: no cambian */
+      if (!carga.querySelector('.sre-titulo')) {
+        for (const sel of ['.sre-cuerpo .eyebrow', '.sre-titulo']) {
+          const o = lamina!.querySelector(sel);
+          if (!o) continue;
+          const c = o.cloneNode(true) as HTMLElement;
+          c.removeAttribute('id');
+          c.setAttribute('aria-hidden', 'true');
+          carga.insertBefore(c, prog);
+        }
+      }
+    }
+
+    function abrir() {
+      if (estado !== 'asomando') return;
+      estado = 'cargando';
+
+      marco!.hidden = false;
+      clonar();
+      poseL = poseLamina();
+      aplicar(poseL, 1);
 
       /* el resto de la página deja de existir para el teclado y para los
          lectores de pantalla mientras el marco está abierto */
@@ -209,20 +538,28 @@ const { nombre, href } = Astro.props;
       document.documentElement.classList.add('sx-abierto');
       history.pushState({ sx: 1 }, '');
 
+      /* Aparece fundiéndose sobre la lámina. La foto y el velo son los
+         mismos píxeles, así que lo único que se ve cambiar es el texto:
+         la bajada, el índice y el botón se vuelven el progreso. */
+      if (!quieto.matches) {
+        marco!.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' });
+      }
+      marco!.focus({ preventScroll: true });
+
       iframe = document.createElement('iframe');
       iframe.title = marco!.getAttribute('aria-label') || 'Showroom 3D';
       iframe.setAttribute('allow', 'fullscreen; xr-spatial-tracking; accelerometer; gyroscope');
       iframe.src = destino + (destino.includes('?') ? '&' : '?') + 'embed=1';
-      caja.appendChild(iframe);
+      caja.insertBefore(iframe, caja.firstChild);
 
       /*
        * Salvavidas del salvavidas: el bloque embebido ya se devuelve la
        * portada a los 30 s y avisa `demora`. Si ni ese mensaje llega
        * (un error de JS allá, un archivo que no bajó), a los 45 se
-       * muestra el iframe igual — mejor su pantalla que una barra
-       * cargando para siempre.
+       * entra igual — mejor su pantalla que una barra cargando para
+       * siempre.
        */
-      salvavidas = window.setTimeout(() => marco!.classList.add('is-listo'), 45000);
+      salvavidas = window.setTimeout(crecer, 45000);
 
       /*
        * Y una red corta, para el caso que de verdad pasó: que lo que carga
@@ -232,88 +569,130 @@ const { nombre, href } = Astro.props;
        * consola limpia. Lo mismo valdría para un error de JS allá adentro o
        * un iframe bloqueado. El bloque embebido avisa `hola` apenas
        * arranca: si el documento terminó de cargar y a los 4 s nadie dijo
-       * nada, se muestra lo que haya — el problema a la vista es mejor que
+       * nada, se entra a lo que haya — el problema a la vista es mejor que
        * una barra que no avanza.
        */
       iframe.addEventListener('load', () => {
-        window.setTimeout(() => {
-          if (!hablo && abierto) marco!.classList.add('is-listo');
+        reloj(() => {
+          if (!hablo && estado === 'cargando') crecer();
         }, 4000);
       });
-
-      /*
-       * El crecimiento: se enciende el movimiento y se pide el estado
-       * final un frame después de haber dejado el encuadre puesto.
-       *
-       * ⚠ El punto de partida de una transición es el estilo del
-       * último frame, no el que haya quedado en el DOM: por eso primero
-       * tiene que pasar un frame con el marco destapado y quieto (de eso
-       * se encarga `is-encuadrando`) y recién en el siguiente se anima.
-       * Un reflow forzado (`offsetWidth`) en el mismo turno NO alcanza.
-       *
-       * ⚠ Y un reloj de respaldo, porque el rAF puede no llegar NUNCA:
-       * una pestaña puede estar `visibilityState: 'visible'` y no recibir
-       * un solo frame (un panel tapado, una ventana fuera de pantalla), y
-       * ahí el marco se quedaba destapado con el recorte clavado en la
-       * lámina y el iframe cargando detrás. Pasados 150 ms se abre igual,
-       * sin animación, que es lo correcto para una pantalla que nadie
-       * está mirando.
-       */
-      const abrirYa = () => {
-        if (!abierto) return;
-        marco!.classList.remove('is-encuadrando');
-        marco!.classList.add('is-abierto');
-      };
-      if (quieto.matches) abrirYa();
-      else {
-        const red = window.setTimeout(abrirYa, 150);
-        requestAnimationFrame(() =>
-          requestAnimationFrame(() => {
-            clearTimeout(red);
-            abrirYa();
-          })
-        );
-      }
-
-      setTimeout(() => abierto && bX.focus({ preventScroll: true }), quieto.matches ? 0 : 620);
     }
 
-    /* ---- cerrar ---- */
-    function cerrar(despues?: () => void) {
-      if (!abierto || cerrando) return;
-      cerrando = true;
-      abierto = false;
+    /* ---- listo: el rectángulo crece hasta la ventana ---- */
+    function crecer() {
+      if (estado !== 'cargando') return;
+      estado = 'creciendo';
       clearTimeout(salvavidas);
 
-      const irse = () => {
-        encuadrar(); // la página pudo cambiar de tamaño mientras tanto
-        marco!.classList.remove('is-abierto');
+      if (quieto.matches) {
+        aplicar(abierta(), 0);
+        marco!.classList.add('is-creciendo', 'is-listo');
+        estado = 'adentro';
+        bX.focus({ preventScroll: true });
+        return;
+      }
 
-        const limpiar = () => {
-          /* destruir el iframe —y no esconderlo— es lo que libera el
-             contexto WebGL y los 18 MB de modelo; escondido, el showroom
-             seguiría dibujando detrás mientras se lee la ficha */
+      /* el texto se va ANTES de que el rectángulo arranque: si se
+         desvaneciera mientras la foto ya se agranda, quedaría flotando un
+         instante sobre una foto que se mueve debajo */
+      marco!.classList.add('is-creciendo');
+      const espera = new Promise<void>((r) => reloj(r, 220));
+      Promise.all([calma(), espera]).then(() => {
+        if (estado !== 'creciendo') return;
+        /* ⚠ NO se vuelve a medir la lámina: con la página inerte el
+           puntero ya no está "sobre" ella, así que su foto pierde el zoom
+           del hover; medirla ahora haría saltar la del marco un 4,5%
+           justo antes de crecer. Vale la pose de cuando se abrió (o del
+           último resize). */
+        const desde = poseL;
+        const MS = 900;
+        /* la escena entra cuando el rectángulo ya casi llenó la ventana:
+           la foto se desvanece sobre el recorrido aéreo ya andando */
+        reloj(() => estado !== 'cerrando' && marco!.classList.add('is-listo'), MS * 0.7);
+        viajar(desde, abierta(), MS, alCrecer, (p) => Math.max(0, 1 - p / 0.5)).then(() => {
+          if (estado !== 'creciendo') return;
+          estado = 'adentro';
+          bX.focus({ preventScroll: true });
+        });
+      });
+    }
+
+    /* ================================================================
+       CERRAR
+       ================================================================ */
+    function cerrar(despues?: () => void) {
+      if (estado === 'cerrado' || estado === 'cerrando') return;
+      const antes = estado;
+      estado = 'cerrando';
+      clearTimeout(salvavidas);
+
+      const limpiar = () => {
+        parar();
+        for (const r of relojes) clearTimeout(r);
+        relojes = [];
+        for (const a of marco!.getAnimations()) a.cancel();
+        /* destruir el iframe —y no esconderlo— es lo que libera el
+           contexto WebGL y los 18 MB de modelo; escondido, el showroom
+           seguiría dibujando detrás mientras se lee la ficha */
+        if (iframe) {
+          iframe.remove();
+          iframe = null;
+        }
+        hablo = false;
+        marco!.className = 'sx';
+        marco!.hidden = true;
+        for (const el of [marco!, lienzo, foto, velo]) el.removeAttribute('style');
+        foto.replaceChildren();
+        velo.replaceChildren();
+        riel.style.width = '0%';
+        pct.textContent = '0%';
+        texto.textContent = TEXTO_INICIAL;
+        for (const hijo of dormidos) hijo.removeAttribute('inert');
+        dormidos.length = 0;
+        document.documentElement.classList.remove('sx-abierto');
+        estado = 'cerrado';
+        lamina!.focus({ preventScroll: true });
+        if (despues) despues();
+      };
+
+      /* se desvanece sobre la lámina: el camino inverso del que hizo al
+         aparecer */
+      const fundir = () => {
+        const a = marco!.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: 'ease-in', fill: 'forwards' });
+        let hecho = false;
+        const fin = () => {
+          if (!hecho) {
+            hecho = true;
+            limpiar();
+          }
+        };
+        a.finished.then(fin, fin);
+        reloj(fin, 300);
+      };
+
+      if (quieto.matches) return limpiar();
+      /* todavía cargando en la lámina: nada que encoger */
+      if (antes === 'cargando' || antes === 'asomando') return fundir();
+
+      const irse = () => {
+        /* si estaba a mitad del crecimiento, se lo da por terminado */
+        parar();
+        aplicar(abierta(), 0);
+        /* primero la foto vuelve a tapar la escena (y la barra se va)… */
+        marco!.classList.remove('is-listo');
+        reloj(() => {
+          /* …y con la escena tapada ya no hace falta: se destruye antes
+             de encoger, así el encogimiento no comparte el hilo con el
+             motor 3D */
           if (iframe) {
             iframe.remove();
             iframe = null;
           }
-          hablo = false;
-          marco!.classList.remove('is-listo');
-          marco!.classList.remove('is-encuadrando');
-          marco!.hidden = true;
-          hueco.replaceChildren();
-          riel.style.width = '0%';
-          pct.textContent = '0%';
-          for (const hijo of dormidos) hijo.removeAttribute('inert');
-          dormidos.length = 0;
-          document.documentElement.classList.remove('sx-abierto');
-          cerrando = false;
-          lamina!.focus({ preventScroll: true });
-          if (despues) despues();
-        };
-
-        if (quieto.matches) limpiar();
-        else setTimeout(limpiar, 600);
+          viajar(abierta(), poseLamina(), 640, alEncoger, (p) => Math.min(1, Math.max(0, (p - 0.35) / 0.55))).then(
+            fundir
+          );
+        }, 420);
       };
 
       /* en pantalla completa hay que salir primero, si no el marco se
@@ -369,7 +748,7 @@ const { nombre, href } = Astro.props;
     /* Cerrar a mano: primero se cierra —que destruye el iframe— y recién
        con el marco afuera se desanda el historial. */
     function pedirCierre() {
-      if (!abierto) return;
+      if (estado === 'cerrado' || estado === 'asomando' || estado === 'cerrando') return;
       cerrar(desandar);
     }
 
@@ -381,7 +760,9 @@ const { nombre, href } = Astro.props;
 
       if (cabe.matches) {
         e.preventDefault();
-        abrir();
+        if (estado !== 'cerrado') return;
+        estado = 'asomando';
+        asomar().then(abrir);
         return;
       }
 
@@ -397,6 +778,15 @@ const { nombre, href } = Astro.props;
       telon.addEventListener('transitionend', ir, { once: true });
       setTimeout(ir, 700); // salvavidas: si la transición no llega, se va igual
       document.documentElement.classList.add('sre-entrando');
+    });
+
+    /* mientras carga en la lámina, el rectángulo sigue a la lámina si la
+       ventana cambia de tamaño; ya adentro, el marco es la ventana */
+    addEventListener('resize', () => {
+      if (estado === 'cargando' || estado === 'creciendo') {
+        poseL = poseLamina();
+        if (estado === 'cargando') aplicar(poseL, 1);
+      }
     });
 
     /* ---- los controles del marco ---- */
@@ -436,7 +826,7 @@ const { nombre, href } = Astro.props;
     /* Escape con el foco en la página; con el foco dentro del iframe la
        tecla no llega hasta acá y la reenvía el showroom (ver abajo). */
     addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && abierto && !document.fullscreenElement) pedirCierre();
+      if (e.key === 'Escape' && estado !== 'cerrado' && !document.fullscreenElement) pedirCierre();
     });
 
     /* el "atrás" del navegador: mientras el showroom tiene sus propias
@@ -444,7 +834,7 @@ const { nombre, href } = Astro.props;
        navegación, y es lo correcto); cuando se acaban, le toca a la
        entrada que puso `abrir()` y ahí se cierra el marco */
     addEventListener('popstate', () => {
-      if (abierto) cerrar();
+      if (estado !== 'cerrado' && estado !== 'asomando') cerrar();
     });
 
     /* ---- lo que cuenta el showroom ---- */
@@ -461,18 +851,15 @@ const { nombre, href } = Astro.props;
         pct.textContent = Math.round(f * 100) + '%';
         if (d.texto) texto.textContent = d.texto;
       } else if (d.t === 'listo') {
-        clearTimeout(salvavidas);
         riel.style.width = '100%';
         pct.textContent = '100%';
         texto.textContent = 'Listo';
-        /* un respiro para que del otro lado arranque el recorrido aéreo:
-           el cruce cae sobre la escena ya andando, no sobre un cuadro
-           negro */
-        setTimeout(() => marco!.classList.add('is-listo'), 220);
+        /* un respiro para que se lea el 100% antes de que el rectángulo
+           arranque (y para que del otro lado arranque el recorrido) */
+        reloj(crecer, 240);
       } else if (d.t === 'demora') {
         /* el showroom se devolvió su propia portada: que se vea */
-        clearTimeout(salvavidas);
-        marco!.classList.add('is-listo');
+        crecer();
       } else if (d.t === 'cerrar') {
         pedirCierre();
       }

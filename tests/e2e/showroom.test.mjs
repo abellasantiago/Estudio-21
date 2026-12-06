@@ -41,11 +41,26 @@ async function pagina({ ancho = 1440, alto = 900, movil = false, quieto = false 
   return pag;
 }
 
-/* abre el marco y devuelve el resultado de `fn` (un cuerpo de función async) */
+/* abre el marco y devuelve el resultado de `fn` (un cuerpo de función async).
+   `listo()` hace que el showroom avise que terminó de cargar, desde ADENTRO
+   del iframe (así `e.source` es el iframe, como en la realidad): en Chrome
+   headless la escena 3D tarda o no arranca, y lo que se prueba acá es el
+   marco, no el showroom. */
 const abrirY = (cuerpo) => `(async () => {
   const w = (ms) => new Promise((r) => setTimeout(r, ms));
   const marco = document.querySelector('[data-sx]');
   const lamina = document.querySelector('[data-sre]');
+  const listo = () => marco.querySelector('iframe').contentWindow.eval(
+    "parent.postMessage({ e21: 'showroom', t: 'listo' }, location.origin)"
+  );
+  /* ⚠ forzado tan temprano, el aviso cae mientras el showroom todavía arma
+     la escena y tiene el hilo tomado (segundos enteros): los relojes del
+     marco se atrasan. Por eso se espera a un estado y no un tiempo fijo. */
+  const hasta = async (fn, ms = 20000) => {
+    const t = performance.now();
+    while (!fn() && performance.now() - t < ms) await w(30);
+  };
+  const adentro = () => document.activeElement === marco.querySelector('[data-sx-x]');
   lamina.scrollIntoView({ block: 'center', behavior: 'instant' });
   await w(400);
   const ev = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
@@ -54,33 +69,71 @@ const abrirY = (cuerpo) => `(async () => {
 })()`;
 
 // ---------------------------------------------------------------------------
-// El marco tiene que CRECER desde el rectángulo de la lámina. Al pasar de
-// `display:none` a visible, Chrome arranca igual una transición desde el
-// estilo viejo —donde las variables del encuadre todavía no existían, o sea
-// los cuatro lados en 0— y esa transición se queda con el punto de partida:
-// el marco aparecía de golpe a pantalla completa y sólo animaba el radio de
-// la esquina. Lo arregla `is-encuadrando` (destapar y medir sin transición).
+// Dos tiempos: el showroom CARGA en el rectángulo de la lámina —el marco
+// mide lo mismo que ella— y recién cuando avisa `listo` crece hasta la
+// ventana, con recorrido intermedio (no de golpe).
 // ---------------------------------------------------------------------------
-test('el marco crece desde la lámina, no aparece de golpe', { skip: saltear, timeout: 60000 }, async () => {
+test('carga en la lámina y recién al estar listo crece', { skip: saltear, timeout: 60000 }, async () => {
   const pag = await pagina();
   try {
     await pag.ir(BASE + FICHA, { esperaMs: 700 });
     const r = await pag.evaluar(
       abrirY(`
-      const lee = () => getComputedStyle(marco).clipPath;
-      const muestras = [];
-      for (let i = 0; i < 6; i++) { muestras.push(lee()); await w(70); }
-      const lado = (s) => { const m = /inset\\(([\\d.]+)px/.exec(s); return m ? parseFloat(m[1]) : 0; };
-      await w(900);
-      return { primera: lado(muestras[0]), terceras: muestras.slice(1, 4).map(lado), final: lado(lee()) };
+      await w(700);
+      const L = lamina.getBoundingClientRect();
+      const M = marco.getBoundingClientRect();
+      const cargando = {
+        dif: Math.max(Math.abs(L.left - M.left), Math.abs(L.top - M.top), Math.abs(L.width - M.width), Math.abs(L.height - M.height)),
+        creciendo: marco.classList.contains('is-creciendo'),
+      };
+      listo();
+      const altos = [];
+      await hasta(() => {
+        altos.push(marco.getBoundingClientRect().height);
+        return adentro();
+      });
+      await w(300);
+      return { cargando, L: L.height, altos, final: marco.getBoundingClientRect().height, alto: innerHeight };
     `)
     );
-    assert.ok(r.primera > 40, `el marco arranca pegado a la ventana (${r.primera}px): no crece desde la lámina`);
+    assert.ok(r.cargando.dif < 2, `mientras carga el marco no mide lo que la lámina (difiere ${r.cargando.dif}px)`);
+    assert.equal(r.cargando.creciendo, false, 'creció antes de que el showroom estuviera listo');
     assert.ok(
-      r.terceras.some((v) => v > 1 && v < r.primera),
-      `no hay recorrido intermedio: ${JSON.stringify(r.terceras)}`
+      r.altos.some((v) => v > r.L + 20 && v < r.alto - 20),
+      `no hay recorrido intermedio: ${JSON.stringify(r.altos.map(Math.round))}`
     );
-    assert.equal(r.final, 0, 'el marco no terminó de abrirse');
+    assert.ok(Math.abs(r.final - r.alto) < 1, `el marco no terminó de abrirse (${r.final} de ${r.alto})`);
+    assert.deepEqual(pag.errores, []);
+  } finally {
+    await pag.cerrarChrome();
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Mientras carga, la ficha sigue a la vista alrededor de la lámina, así que
+// bloquear el scroll no puede mover nada. Con `overflow:hidden` en <html> y
+// `hidden` en el <body>, el body se volvía contenedor de scroll: el navbar
+// (sticky) se iba arriba de todo y el paralaje de la lámina se corría 15px —
+// el edificio pegaba un salto al abrir. Lo arregla `overflow-x: clip`.
+// ---------------------------------------------------------------------------
+test('abrir no mueve la ficha: ni el navbar ni la foto de la lámina', { skip: saltear, timeout: 60000 }, async () => {
+  const pag = await pagina();
+  try {
+    await pag.ir(BASE + FICHA, { esperaMs: 700 });
+    const r = await pag.evaluar(`(async () => {
+      const w = (ms) => new Promise((r) => setTimeout(r, ms));
+      const lamina = document.querySelector('[data-sre]');
+      lamina.scrollIntoView({ block: 'center', behavior: 'instant' });
+      await w(500);
+      const foto = () => lamina.querySelector('.sre-foto img').getBoundingClientRect().top;
+      const nav = () => document.querySelector('#header').getBoundingClientRect().top;
+      const antes = { foto: foto(), nav: nav() };
+      lamina.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }));
+      await w(600);
+      return { antes, despues: { foto: foto(), nav: nav() } };
+    })()`);
+    assert.ok(Math.abs(r.antes.foto - r.despues.foto) < 1, `la foto de la lámina se corrió: ${JSON.stringify(r)}`);
+    assert.equal(r.despues.nav, r.antes.nav, 'el navbar se movió al bloquear el scroll');
     assert.deepEqual(pag.errores, []);
   } finally {
     await pag.cerrarChrome();
@@ -100,7 +153,10 @@ test('los controles del marco reciben el puntero y el foco', { skip: saltear, ti
     await pag.ir(BASE + FICHA, { esperaMs: 700 });
     const r = await pag.evaluar(
       abrirY(`
-      await w(1200);
+      await w(300);
+      listo();
+      await hasta(adentro);
+      await w(300);
       const toca = (sel) => {
         const b = marco.querySelector(sel).getBoundingClientRect();
         const e = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
@@ -139,7 +195,10 @@ test('cerrar devuelve la ficha como estaba', { skip: saltear, timeout: 90000 }, 
     await pag.ir(BASE + FICHA, { esperaMs: 700 });
     const r = await pag.evaluar(
       abrirY(`
-      await w(1200);
+      await w(300);
+      listo();
+      await hasta(adentro);
+      await w(300);
       const scrollAntes = scrollY;
       const estadoAbierto = JSON.stringify(history.state);
       /* navegar adentro del showroom deja entradas en el historial de afuera */
@@ -208,8 +267,8 @@ test('Escape desde adentro del iframe cierra el marco', { skip: saltear, timeout
 });
 
 // ---------------------------------------------------------------------------
-// Con menos movimiento no hay crecimiento ni telón: el marco abre y cierra
-// de una. Lo que no puede pasar es que no abra.
+// Con menos movimiento no hay crecimiento ni telón: carga en la lámina y, al
+// estar listo, pasa a la ventana de una. Lo que no puede pasar es que no abra.
 // ---------------------------------------------------------------------------
 test('con menos movimiento el marco abre igual, sin animación', { skip: saltear, timeout: 60000 }, async () => {
   const pag = await pagina({ quieto: true });
@@ -217,16 +276,19 @@ test('con menos movimiento el marco abre igual, sin animación', { skip: saltear
     await pag.ir(BASE + FICHA, { esperaMs: 700 });
     const r = await pag.evaluar(
       abrirY(`
-      await w(60);
-      const deInmediato = marco.classList.contains('is-abierto') && getComputedStyle(marco).clipPath === 'inset(0px)';
-      const trans = getComputedStyle(marco).transitionDuration;
-      await w(900);
+      await w(300);
+      listo();
+      await hasta(adentro);
+      const deInmediato = marco.classList.contains('is-listo') && Math.abs(marco.getBoundingClientRect().height - innerHeight) < 1;
+      const anims = marco.getAnimations({ subtree: true }).filter((a) => a.playState === 'running').length;
+      const trans = getComputedStyle(marco.querySelector('.sx-capa')).transitionDuration;
       marco.querySelector('[data-sx-x]').click();
-      await w(600);
-      return { deInmediato, trans, cerrado: marco.hidden };
+      await w(100);
+      return { deInmediato, anims, trans, cerrado: marco.hidden };
     `)
     );
     assert.equal(r.deInmediato, true, 'el marco no abrió de una con `prefers-reduced-motion`');
+    assert.equal(r.anims, 0, 'con menos movimiento quedó una animación corriendo');
     assert.equal(r.trans, '0s', `quedó una transición puesta: ${r.trans}`);
     assert.equal(r.cerrado, true, 'con menos movimiento el cierre también tiene que ser inmediato');
     assert.deepEqual(pag.errores, []);

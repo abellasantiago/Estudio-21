@@ -153,10 +153,12 @@
    en las etiquetas de su lámina— que sube con el fondo en vez de competir con
    él. Medido con el auditor de píxeles: ver CLAUDE.md → "Showroom 3D". */
 .sre-lamina .eyebrow,
+.sx-carga .eyebrow,
 .sre-indice {
   color: rgba(242, 241, 236, 0.68);
 }
-.sre-lamina .eyebrow::before {
+.sre-lamina .eyebrow::before,
+.sx-carga .eyebrow::before {
   background: var(--petrol-bright);
 }
 .sre-titulo {

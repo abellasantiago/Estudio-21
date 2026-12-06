@@ -1883,9 +1883,9 @@ manzana real, con recorrido aéreo, plantas, unidades, amenities y ciclo
 día/noche— vive **dentro del sitio**, en `/showroom/chana-i/`. No es un link
 que se va a otro lado: es una pieza más del dominio.
 
-Y en una pantalla que le dé lugar **no se navega**: la lámina del pie de la
-ficha crece hasta llenar la ventana y el showroom carga adentro, en un
-`<iframe>`, con una barra del sitio arriba que siempre tiene la salida
+Y en una pantalla que le dé lugar **no se navega**: el showroom carga en un
+`<iframe>` dentro del mismo rectángulo de la lámina del pie de la ficha, y
+cuando está listo la lámina crece hasta llenar la ventana, con una barra del sitio arriba que siempre tiene la salida
 (`ShowroomMarco.astro`, ver "El marco" más abajo). La decisión de fondo es
 esa barra: **vive FUERA del iframe**, así que pase lo que pase del otro lado
 —un error de JS, una sección que no vuelve— el visitante nunca queda
@@ -2040,24 +2040,71 @@ no entra— navegar con el telón.
   dos se comen la escena; y por debajo de 760px su navegación ya colapsa en
   hamburguesa. Abajo de eso el showroom se lleva la pantalla entera, que es lo
   que necesita.
-- **Crece por `clip-path`, no por alto/ancho.** El contenido está en su tamaño
-  final desde el primer frame y lo único que se mueve es el recorte: el iframe
-  no se re-maqueta a mitad de la animación (sería un reflow de la escena 3D en
-  cada cuadro). Los cuatro lados salen del rect de la lámina, medido al abrir.
-- ⚠ **Se destapa y se mide con la transición APAGADA** (`is-encuadrando`), y
-  eso no es de más: al pasar de `display:none` a visible el navegador arranca
-  igual una transición desde el estilo viejo —donde las variables del encuadre
-  todavía no existían, o sea los cuatro lados en 0— y **esa** transición se
-  queda con el punto de partida. El síntoma es que el marco aparece de golpe a
-  pantalla completa y lo único que anima es el radio de la esquina; se midió
-  así antes de arreglarlo. Un reflow forzado (`offsetWidth`) en el mismo turno
-  **no alcanza**: el punto de partida es el estilo del último frame, no el que
-  quedó en el DOM. Por eso primero pasa un frame quieto y recién el siguiente
-  anima (dos `requestAnimationFrame`), con un **reloj de respaldo de 150 ms**
-  porque el rAF puede no llegar nunca: una pestaña puede estar
-  `visibilityState: 'visible'` y no recibir un solo frame (un panel tapado, una
-  ventana fuera de pantalla), y ahí el marco se quedaba destapado con el
-  recorte clavado en la lámina. Lo cubre `tests/e2e/showroom.test.mjs`.
+- **Dos tiempos: primero CARGA EN LA LÁMINA, después crece** (2026-12-06,
+  pedido del estudio). Al tocar la lámina el marco aparece fundiéndose
+  exactamente sobre ella —misma foto, mismo velo, mismo eyebrow y mismo
+  título, en los mismos píxeles— y lo único que cambia es lo de abajo: la
+  bajada, el índice y el botón se vuelven la barra de progreso. Recién cuando
+  el showroom avisa `listo` el rectángulo crece hasta la ventana (0,9 s) y la
+  foto se desvanece sobre el recorrido aéreo ya andando. Antes crecía al
+  instante del click y cargaba ya a pantalla completa.
+  · Si la lámina está cortada contra un borde, primero se la **trae a la
+    vista** (`asomar`, scroll suave): la carga se ve ahí adentro y tiene que
+    verse entera.
+  · Mientras carga, el scroll de la página está bloqueado: el rectángulo no se
+    puede despegar de la lámina. Escape o "atrás" cancelan, y el marco se
+    funde de vuelta sobre la lámina.
+- ⚠ **Por qué crece DESPUÉS de cargar, y por qué con transforms.** El
+  showroom es del mismo origen, así que su iframe **comparte el hilo
+  principal con la ficha**: mientras arma la escena lo bloquea en tramos de
+  hasta **2,4 s** (medido con rAF desde la ficha). Cualquier animación que
+  dependa del hilo principal —`clip-path`, `inset`, alto/ancho, que es lo que
+  había— se trancaba ahí. Por eso:
+  · se crece al estar listo, y antes de arrancar se espera a que el hilo se
+    calme (`calma()`: tres frames seguidos de menos de 28 ms, o 600 ms);
+  · **todo lo que se mueve es `transform` y `opacity` con la Web Animations
+    API**, que corre en el compositor aunque el hilo esté tomado. El recorte
+    son dos transforms que se anulan: `.sx` (`overflow: hidden`) se escala
+    hasta el rectángulo visible y `.sx-lienzo` lleva la escala inversa, así
+    el contenido queda siempre a tamaño real y **el iframe se maqueta una
+    sola vez**, a pantalla completa. Como la inversa de una interpolación
+    lineal no es lineal, la curva se muestrea en el script (`viajar`, 48
+    cuadros) y entre muestra y muestra va lineal: el error queda bajo el
+    medio píxel. Medido en el sitio: frames de 7 ms durante el crecimiento
+    (pantalla de 144 Hz), el peor de 28.
+  · Sin radio de esquina: con escala no uniforme se deformaría y obligaría a
+    una máscara. Eran 2px.
+- **La foto se calza con un transform, no animando su caja.** Se maqueta UNA
+  vez como quedaría en pantalla completa con `cover` y una escala uniforme +
+  traslado la lleva a coincidir con la de la lámina — dos `cover` de la misma
+  imagen difieren justamente en eso. Tres cosas que costaron:
+  · ⚠ **la caja de la foto es la imagen ENTERA**, no la ventana: un `cover`
+    recorta contra la caja del `<img>`, y al achicarla hasta la lámina el
+    recorte se achicaba con ella — quedaba una franja de tinta donde la lámina
+    sí tenía foto;
+  · se mide el **`<img>`** de la lámina y no `.sre-foto`: su rect ya trae el
+    paralaje y el zoom del hover (en el instante del click la lámina está en
+    hover; sin contarlo el edificio saltaba un 4,5%). Por lo mismo **no se
+    vuelve a medir al crecer**: con la página inerte el puntero ya no está
+    sobre la lámina y su foto pierde el zoom;
+  · el `object-position` se copia del `<img>` computado, así sigue al de la
+    lámina en cualquier ancho.
+  El velo y el apagón también se clonan, con la opacidad que tienen en ese
+  instante y sin sus animaciones de scroll. Abierto, el velo cubre la ventana
+  entera (barra incluida) y no sólo la caja: así su borde viaja pegado al del
+  rectángulo y no deja costura mientras se desvanece.
+- ⚠ **Bloquear el scroll no puede mover la ficha**, que mientras carga queda a
+  la vista alrededor de la lámina. Con `overflow: hidden` en `<html>`, el
+  `overflow-x: hidden` del `<body>` deja de subir a la ventana y vuelve al
+  body un contenedor de scroll propio: el navbar (sticky) se iba arriba de
+  todo y el paralaje de la lámina (`view()`) se medía contra otro contenedor y
+  la foto se corría 15px. Por eso `html.sx-abierto body` pasa a
+  `overflow-x: clip`, que recorta igual sin crear el contenedor. Lo cubre una
+  prueba.
+- **La barra entra como banda de tinta.** El borde de arriba del rectángulo
+  llega al de la ventana antes que la foto a la caja (que empieza 48px más
+  abajo), así que la barra se ve ensancharse hasta su alto; su contenido
+  aparece al final. Mientras carga, la barra no existe (`visibility: hidden`).
 - ⚠ **El marco y el telón se mudan al `<body>` al arrancar**, y hacen falta las
   dos razones: son `position: fixed`, así que un `transform` o un `filter` en
   cualquier ancestro los volvería fijos respecto de ESE ancestro; y al abrir se
@@ -2066,22 +2113,13 @@ no entra— navegar con el telón.
   marco mismo. **No se podía clickear ni enfocar nada adentro** y los lectores
   de pantalla tampoco lo veían. Verificado con `elementFromPoint`, que sobre el
   botón de cerrar devolvía el `<body>`.
-- **La foto de la lámina viaja al marco**: se clona el `<picture>` que ya está
-  en pantalla —mismo archivo, ya decodificado, cero pedidos nuevos— y se anima
-  su `inset` desde la posición real de `.sre-foto` hasta llenar la caja. Se
-  mide `.sre-foto` y no la lámina porque esa caja es 112% de alto (el paralaje
-  la corre ±5%) y su rect ya trae el transform aplicado. ⚠ El
-  `object-position` de `.sx-foto img` tiene que ser **el mismo** que el de
-  `.sre-foto img` (hoy `46% 26%`): si no, el edificio pega un saltito al abrir.
-  Animar `inset` cuesta un layout por frame y se paga a propósito: un
-  `transform` rompería el recorte del `object-fit: cover`.
 - ⚠ **El iframe NO arranca en `opacity: 0`.** Un iframe transparente puede
   quedar afuera del rasterizado, y entonces el `decode()` de las texturas del
   showroom no resuelve nunca: se queda clavado en "Cargando el barrio" al 6% y
   no entra jamás (reproducido con la ventana tapada; el salvavidas de los 30 s
   saltaba y se veía su portada). Va **opaco desde el primer frame y TAPADO por
-  la foto**, que es la que se desvanece al estar listo: se ve exactamente igual
-  y el showroom carga como si estuviera solo.
+  la capa** (`.sx-capa`: tinta + foto + velo), que es la que se desvanece al
+  entrar: se ve exactamente igual y el showroom carga como si estuviera solo.
 - **La barra del sitio vive FUERA del iframe**, y es la razón de fondo para
   embeber: pase lo que pase adentro, la salida está. Lleva el nombre del
   estudio, el del proyecto y dos controles —pantalla completa y cerrar—, en la
@@ -2089,19 +2127,23 @@ no entra— navegar con el telón.
   **15,5:1**, el nombre de la obra y los botones **4,9:1**, los tres a 12px
   (`--mono-dato`, el piso). El anillo de foco va en `--petrol-tint`, la misma
   excepción que hacen Contacto y el pie (el petróleo sobre tinta da 1,9:1).
-- **El cargador muestra el progreso REAL del showroom**, que llega por
-  `postMessage`: no es una barra decorativa que corre sola — si la descarga se
-  traba, se traba la barra. Va sobre la foto, con el mismo pozo de tinta de la
-  lámina. ⚠ Ahí tampoco vale la tabla invertida de la tinta (ver la lámina);
-  medido con el auditor de píxeles sobre el render real (p95 de luminancia bajo
-  cada caja): título **10,7:1**, el mono del renglón de datos **6,8:1**, el
-  porcentaje **10,9:1**.
+- **El progreso es el REAL del showroom**, que llega por `postMessage`: no es
+  una barra decorativa que corre sola — si la descarga se traba, se traba la
+  barra. Va donde estaba el texto de la lámina, sobre el mismo velo (la
+  posición y el relleno se copian de `.sre-cuerpo`), con el mono en papel al
+  72% — el índice de la lámina, al 68% sobre ese mismo pozo, da 7,58:1. El
+  eyebrow y el título son clones de los de la lámina (`aria-hidden`), por eso
+  quedan quietos en su lugar. Desde que va en la lámina no se volvió a pasar
+  el auditor de píxeles.
 - **Cerrar destruye el iframe**, y no lo esconde: es lo que libera el contexto
   WebGL y los 18 MB de modelo — escondido, el showroom seguiría dibujando
-  detrás mientras se lee la ficha. Se cierra con el botón, con Escape (el de
-  adentro del iframe lo reenvía el bloque embebido) y con el "atrás" del
-  navegador. Verificado que la vuelta deja la ficha igual: scroll exacto, nada
-  inerte, scroll de la página liberado, foco de vuelta en la lámina.
+  detrás mientras se lee la ficha. Cerrar desde adentro es el camino inverso:
+  la foto vuelve a tapar la escena, **se destruye el iframe antes de encoger**
+  (así el encogimiento no comparte el hilo con el motor 3D), el rectángulo
+  vuelve a la lámina y se funde sobre ella. Se cierra con el botón, con Escape
+  (el de adentro del iframe lo reenvía el bloque embebido) y con el "atrás"
+  del navegador. Verificado que la vuelta deja la ficha igual: scroll exacto,
+  nada inerte, scroll de la página liberado, foco de vuelta en la lámina.
 - ⚠ **El historial hay que DESANDARLO, y son varios pasos.** El showroom
   enruta por hash y **la navegación de un iframe agrega entradas al historial
   de la página de afuera**: después de un rato adentro quedan tantas como
@@ -2133,14 +2175,15 @@ no entra— navegar con el telón.
   no avanza:
   · una **red corta**, para el caso que de verdad pasó: que lo que carga adentro
     NO sea el showroom. El bloque embebido avisa `hola` apenas arranca; si el
-    iframe terminó de cargar y a los **4 s** nadie dijo nada, se muestra lo que
-    haya — el problema a la vista es mejor que una barra clavada en 0%;
+    iframe terminó de cargar y a los **4 s** nadie dijo nada, se entra a lo
+    que haya — el problema a la vista es mejor que una barra clavada en 0%;
   · el bloque embebido se devuelve su propia portada a los **30 s** y avisa
     `demora`;
-  · y si ni ese mensaje llega, el marco se muestra igual a los **45 s**.
+  · y si ni ese mensaje llega, se entra igual a los **45 s**.
 - **Sin JS, o con el marco fuera de lugar, no se pierde nada**: la lámina es un
-  link y el showroom es una página. Con `prefers-reduced-motion` el marco abre y
-  cierra de una, sin crecimiento ni telón.
+  link y el showroom es una página. Con `prefers-reduced-motion` carga igual en
+  la lámina, pero al estar listo pasa a la ventana de una, y cierra de una:
+  sin fundidos, crecimiento ni telón.
 
 ### El bloque embebido — el contrato
 Al final del `<body>` del showroom (marcador `e21: MODO EMBEBIDO`). Dos modos,
@@ -2664,16 +2707,23 @@ para otro ejecutable). Nada de Playwright ni Puppeteer.
   y el ancho del documento con emulación TÁCTIL en 320, 768, 844×390 y 1024, que
   es donde un elemento oculto fuera de pantalla ensancha la página y el
   escritorio no lo muestra).
-  Y `tests/e2e/showroom.test.mjs`, el marco del showroom 3D: nueve pruebas,
+  Y `tests/e2e/showroom.test.mjs`, el marco del showroom 3D: diez pruebas,
   cada una reproduciendo un fallo que se confirmó en Chrome antes de
-  corregirlo — que el marco CREZCA desde la lámina en vez de aparecer de
-  golpe, que sus controles reciban el puntero y el foco (el `inert` que se
+  corregirlo — que el showroom cargue en el rectángulo de la lámina y recién
+  al avisar `listo` crezca (con recorrido intermedio, no de golpe), que abrir
+  no mueva la ficha (el navbar y el paralaje de la lámina), que sus controles reciban el puntero y el foco (el `inert` que se
   comía el marco entero), que cerrar devuelva la ficha igual (scroll, inert,
   foco, historial), el Escape reenviado desde adentro del iframe, el camino con
   menos movimiento, el camino que navega en un teléfono, y que el showroom
   suelto tenga vuelta al sitio sin taparse el menú, y que `/showroom/<slug>/`
   se sirva en `npm run dev` (esa última levanta su propio servidor de
-  desarrollo, así que corre aunque no haya preview). Son del tipo que no se ve
+  desarrollo, así que corre aunque no haya preview; ⚠ en Windows falla con
+  `spawn npx ENOENT`, porque `npx` es un `.cmd` y sólo arranca con shell —
+  y con shell, matar el proceso no mata al servidor, que queda huérfano —).
+  Las del marco fuerzan el `listo` desde adentro del iframe: en headless la
+  escena 3D tarda o no arranca, y forzado temprano cae mientras el showroom
+  tiene el hilo tomado, así que esperan a un estado y no un tiempo fijo.
+  Son del tipo que no se ve
   leyendo el código ni en una captura quieta: el marco "andaba" igual, nada
   más que mal.
 - Las transiciones entre páginas **no** tienen prueba automática: Chromium

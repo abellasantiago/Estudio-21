@@ -3,9 +3,11 @@
    (src/components/ShowroomMarco.astro)
 
    El showroom no es otro sitio: es una pieza de la ficha. Al tocar la
-   lámina, el rectángulo CRECE hasta llenar la ventana y el showroom
-   carga adentro. No se navega, así que no se sale del sitio ni se
-   pierde el lugar en la página.
+   lámina, el showroom CARGA EN EL MISMO RECTÁNGULO —la foto se queda
+   donde está y el texto se vuelve la barra de progreso— y recién cuando
+   avisa que está listo el rectángulo crece hasta llenar la ventana. No
+   se navega, así que no se sale del sitio ni se pierde el lugar en la
+   página.
 
    El showroom entra en un <iframe> y eso es a propósito: es código de
    terceros (ver CLAUDE.md → "Showroom 3D"), y el iframe lo mantiene
@@ -14,23 +16,34 @@
    agregó allá es el bloque `e21: MODO EMBEBIDO`, que define el contrato
    por postMessage.
 
-   Cuatro cosas que parecen detalle y no lo son:
+   EL CRECIMIENTO — por qué es así y no con `clip-path`:
 
-   · El crecimiento va por `clip-path`, no por alto/ancho. El contenido
-     ya está a su tamaño final desde el primer frame y lo único que se
-     mueve es el recorte: un iframe que se re-maqueta 35 veces mientras
-     adentro arranca una escena 3D es exactamente lo que no se quiere.
+   · El iframe es del MISMO origen, así que comparte el hilo principal
+     con la ficha. Cualquier animación que necesite al hilo principal
+     (`clip-path`, `inset`, alto/ancho) se traba cada vez que el showroom
+     trabaja — y cuando avisa `listo` arranca su recorrido aéreo, que es
+     exactamente cuando el rectángulo crece. Por eso TODO lo que se mueve
+     es `transform` y `opacity`, que corren en el compositor.
 
-   · La FOTO sí anima su caja (`inset`), y eso cuesta un layout por
-     frame. Se paga a conciencia: es un solo elemento, sobre una página
-     con el scroll bloqueado, y es la única forma de que en el primer
-     frame se vean los mismos píxeles que en la lámina. Con un
-     `transform` el recorte de `object-fit:cover` no coincide y el
-     edificio pega un salto de tamaño justo al arrancar.
+   · El recorte va con dos transforms que se anulan: `.sx` (con
+     `overflow: hidden`) se escala hasta el rectángulo de la lámina y
+     `.sx-lienzo` lleva la escala inversa. El contenido queda siempre a
+     tamaño real —el iframe se maqueta UNA vez, a pantalla completa, y
+     nunca se re-maqueta— y lo único que cambia es la ventana por la que
+     se lo ve. Los cuadros los calcula el script (ver `viajar`).
 
-   · El `object-position` es el MISMO que el de la lámina (46% 26%). Si
-     cambia allá, cambia acá: es lo que hace que la foto no se reencuadre
-     a mitad de camino.
+   · La FOTO también se maqueta UNA vez, como quedaría en pantalla
+     completa con `cover` —su caja es la imagen ENTERA, no la ventana; la
+     ventana la recorta `.sx-caja`— y un transform (escala uniforme +
+     traslado) la hace coincidir píxel a píxel con la de la lámina: dos
+     `cover` de la misma imagen difieren justamente en eso. Animarle
+     `inset`, como antes, costaba un layout por cuadro.
+
+   · Sin radio de esquina: con escala no uniforme el radio se deforma y
+     además obliga al compositor a una máscara. Son 2px que no se ven.
+
+   · El `object-position` de la foto lo copia el script del <img> de la
+     lámina (computado), así sigue al de allá en cualquier ancho.
 
    · La barra es del SITIO y vive fuera del iframe. Ésa es la razón de
      fondo para embeber: la salida no puede depender de código que no
@@ -38,11 +51,24 @@
    ============================================================ */
 
 /* Con el marco abierto la página de atrás no se mueve: el scroll es del
-   showroom y de nadie más. `scrollbar-gutter: stable` en <html> (global.css)
-   ya reserva el lugar de la barra, así que al abrir y cerrar no se corre
-   nada. */
+   showroom y de nadie más (y mientras carga en la lámina, el rectángulo
+   tiene que quedarse donde está). `scrollbar-gutter: stable` en <html>
+   (global.css) ya reserva el lugar de la barra, así que al abrir y cerrar
+   no se corre nada.
+
+   ⚠ Y el <body> pasa a `overflow-x: clip` (en global.css es `hidden`).
+   Mientras <html> no tiene overflow, el del body sube a la ventana; con
+   <html> en `hidden` deja de subir, y un `hidden` en el body lo vuelve
+   un contenedor de scroll propio. Entonces el navbar —sticky— se pegaba
+   al body y se iba arriba de todo, y el paralaje de la lámina —atado a
+   `view()`— se medía contra otro contenedor y la foto se corría 15px:
+   con la ficha a la vista mientras carga, las dos cosas se veían. `clip`
+   recorta igual sin crear el contenedor. */
 html.sx-abierto {
   overflow: hidden;
+}
+html.sx-abierto body {
+  overflow-x: clip;
 }
 
 .sx {
@@ -51,33 +77,26 @@ html.sx-abierto {
   /* por encima del visor de la galería (120) y del botón de WhatsApp (70),
      por debajo del telón (300), que es lo último antes de dejar la página */
   z-index: 200;
-  display: flex;
-  flex-direction: column;
-  background: var(--ink);
-  clip-path: inset(var(--sx-t, 0px) var(--sx-r, 0px) var(--sx-b, 0px) var(--sx-l, 0px) round 2px);
-  transition: clip-path 0.58s cubic-bezier(0.22, 0.72, 0.26, 1);
+  overflow: hidden;
+  transform-origin: 0 0;
+  will-change: transform;
 }
-/* `display:flex` le gana al [hidden] del navegador: hay que repetirlo */
 .sx[hidden] {
   display: none;
 }
-.sx.is-abierto {
-  clip-path: inset(0 0 0 0 round 0);
+/* el foco lo recibe el diálogo mientras carga (no hay controles a la
+   vista todavía); no hace falta pintarle un anillo a la ventana entera */
+.sx:focus {
+  outline: none;
 }
 
-/* ⚠ Mientras el marco se destapa y se mide va SIN transición, y no es
-   un detalle de más: al pasar de `display:none` a visible el navegador
-   arranca igual una transición desde el estilo viejo —donde las
-   variables del encuadre todavía no existían, o sea los cuatro lados en
-   0— y esa transición se queda con el punto de partida. El resultado es
-   que el marco aparece de golpe a pantalla completa en vez de crecer
-   desde la lámina (medido: sólo animaba el radio de la esquina). Con la
-   transición apagada no arranca ninguna, el primer frame queda en el
-   rect de la lámina, y el script la enciende recién en el siguiente. */
-.sx.is-encuadrando,
-.sx.is-encuadrando .sx-foto,
-.sx.is-encuadrando .sx-barra {
-  transition: none;
+.sx-lienzo {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  transform-origin: 0 0;
+  will-change: transform;
 }
 
 /* ---- el telón ----
@@ -110,15 +129,25 @@ html.sre-entrando .sre-telon {
   border-bottom: 1px solid rgba(242, 241, 236, 0.13);
   position: relative;
   z-index: 5;
-  /* entra cuando el marco terminó de crecer: durante el crecimiento, lo
-     que se tiene que leer es la foto abriéndose */
-  opacity: 0;
-  transition: opacity 0.3s ease 0.34s;
+  /* mientras carga en la lámina no existe (si la lámina tocara el borde de
+     arriba, asomaría dentro del rectángulo) */
+  visibility: hidden;
 }
-.sx.is-abierto .sx-barra {
+/* Al crecer, la barra entra como BANDA DE TINTA: el borde de arriba del
+   rectángulo llega al de la ventana antes que la foto llegue a la caja
+   (la foto termina 48px más abajo, debajo de la barra), así que la banda
+   se ve ensancharse hasta su alto. Si fuera transparente, por esa franja
+   se vería la ficha. Lo que espera al final es su contenido. */
+.sx.is-creciendo .sx-barra {
+  visibility: visible;
+}
+.sx-barra > * {
+  opacity: 0;
+  transition: opacity 0.32s ease;
+}
+.sx.is-listo .sx-barra > * {
   opacity: 1;
 }
-
 .sx-id {
   display: flex;
   align-items: center;
@@ -196,59 +225,13 @@ html.sre-entrando .sre-telon {
   outline-color: var(--petrol-tint);
 }
 
+
 /* ---- la caja donde vive el showroom ---- */
 .sx-caja {
   position: relative;
   flex: 1 1 auto;
   min-height: 0;
   overflow: hidden;
-  background: var(--ink);
-}
-
-.sx-foto {
-  position: absolute;
-  inset: var(--sx-ft, 0px) var(--sx-fr, 0px) var(--sx-fb, 0px) var(--sx-fl, 0px);
-  /* por ENCIMA del iframe: el cruce a la escena lo hace la foto al
-     desvanecerse, no el iframe al aparecer — ver la nota del iframe */
-  z-index: 2;
-  transition:
-    inset 0.58s cubic-bezier(0.22, 0.72, 0.26, 1),
-    opacity 0.55s ease;
-}
-.sx.is-abierto .sx-foto {
-  inset: 0;
-}
-/* el <picture> clonado de la lámina es inline: sin esto el height:100%
-   del <img> se mide contra una caja del alto del contenido (misma nota
-   que .proj-cover y .sre-foto) */
-.sx-foto picture {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-.sx-foto img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 46% 26%; /* ⚠ el mismo que .sre-foto: ver cabecera */
-}
-/* el mismo pozo de tinta de la lámina, para que el texto de carga se lea
-   sobre la foto y no contra el cielo del render */
-.sx-foto::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    to top,
-    rgba(26, 25, 22, 0.93) 0%,
-    rgba(26, 25, 22, 0.72) 26%,
-    rgba(26, 25, 22, 0.3) 62%,
-    rgba(26, 25, 22, 0.14) 100%
-  );
-}
-.sx.is-listo .sx-foto {
-  opacity: 0;
-  pointer-events: none;
 }
 
 /*
@@ -257,7 +240,7 @@ html.sre-entrando .sre-telon {
  * entonces el `decode()` de las texturas del showroom no resuelve nunca
  * — se queda clavado en "Cargando el barrio" al 6% y no entra jamás
  * (reproducido con la ventana tapada). Va opaco desde el primer frame y
- * TAPADO por la foto, que es la que se desvanece al estar listo: se ve
+ * TAPADO por la capa, que es la que se desvanece al entrar: se ve
  * exactamente igual y el showroom carga como si estuviera solo.
  */
 .sx iframe {
@@ -269,31 +252,68 @@ html.sre-entrando .sre-telon {
   border: 0;
 }
 
+/* La capa: tinta plana + la foto + el velo, por encima del iframe. Es la
+   que se desvanece al entrar (un solo `opacity`, en el compositor). La
+   tinta es para lo que la foto no cubre: debajo de la banda de foto, en
+   la lámina desarmada de ≤900px. */
+.sx-capa {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: var(--ink);
+  transition: opacity 0.6s ease;
+}
+.sx.is-listo .sx-capa {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sx-foto,
+.sx-velo {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+/* el <picture> clonado de la lámina es inline: sin esto el height:100%
+   del <img> se mide contra una caja del alto del contenido (misma nota
+   que .proj-cover y .sre-foto) */
+.sx-foto picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.sx-foto img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* el `object-position` lo escribe el script, copiado de la lámina */
+}
+
 /* ---- la carga ----
+   Va sobre el texto de la lámina (la posición y el relleno los copia el
+   script de `.sre-cuerpo`). El eyebrow y el título son clones de los de
+   allá y quedan quietos en su lugar; lo que cambia es lo de abajo: la
+   bajada, el índice y el botón se vuelven el progreso.
+
    El progreso es el REAL del showroom, que lo manda por postMessage (ver
    el bloque `e21: MODO EMBEBIDO` allá). No es una barra decorativa que
    corre sola: si la descarga se traba, se traba la barra. */
 .sx-carga {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
   z-index: 3;
-  padding: clamp(1.4rem, 3.2vw, 2.6rem);
-  transition: opacity 0.4s ease;
+  color: var(--paper-2);
+  transition: opacity 0.22s ease;
 }
-.sx.is-listo .sx-carga {
+/* se va apenas arranca el crecimiento: el texto no viaja, la foto sí */
+.sx.is-creciendo .sx-carga {
   opacity: 0;
   pointer-events: none;
 }
-.sx-carga-tit {
-  font-family: var(--font-display);
-  font-weight: 500;
-  font-size: clamp(1.5rem, 2.8vw, 2.2rem);
-  line-height: 1.04;
-  letter-spacing: -0.02em;
-  color: var(--paper-2);
-  margin-bottom: 1.1rem;
+.sx-prog {
+  margin-top: 1.4rem;
+  max-width: 30rem;
 }
 /* ⚠ Sobre la foto no vale la tabla invertida de la tinta: el render
    aporta luz y sube el fondo. Va papel translúcido, que sube con él —
@@ -361,9 +381,9 @@ html.sre-entrando .sre-telon {
 
 @media (prefers-reduced-motion: reduce) {
   .sre-telon,
-  .sx,
-  .sx-foto,
-  .sx-barra,
+  .sx-barra > *,
+  .sx.is-listo .sx-barra > *,
+  .sx-capa,
   .sx-carga,
   .sx-riel i {
     transition: none;
