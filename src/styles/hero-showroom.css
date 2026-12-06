@@ -426,14 +426,19 @@ html.js .hsw:not(.is-lista) .hsw-rotulo::before {
   white-space: nowrap;
 }
 
-/* ---------- teléfono y tablet vertical (≤900px) ----------
-   Sin lugar en la esquina: el cartel entra en el flujo del hero, centrado
-   debajo del "21", y en touch se expande con el primer toque (ver el
-   script). Acá crece HACIA ABAJO, debajo del rótulo: hacia arriba tapaba
-   el "21" entero, y debajo hay aire de sobra. Y como la ranura queda
-   ARRIBA, para que también acá aparezca primero la parte de arriba de la
-   foto, la foto queda quieta y lo que se corre es el recorte, de arriba
-   hacia abajo (si la foto bajara, saldría primero la vereda).
+/* ---------- teléfono y tablet vertical (≤900px): una PANTALLA ----------
+   Sin lugar en la esquina: el cartel entra en el flujo del hero, debajo del
+   "21" y contra la izquierda (alineado con el margen). En reposo es una
+   pantalla APAGADA: un recuadro fino con "● Showroom 3D" y el nombre. Al
+   tocarlo se ENCIENDE en el mismo lugar: la esquina de arriba a la
+   izquierda queda quieta y el recuadro crece hacia la derecha y hacia
+   abajo hasta el ancho del contenido, en 16/9. "Showroom 3D" se queda
+   arriba a la izquierda —ahora sobre la foto— y el nombre baja a la
+   esquina de abajo a la izquierda. La foto no se escala: está a su tamaño
+   final y el recorte la va descubriendo (`--cerrado` es el rectángulo del
+   rótulo, que el script mide: `--cw` / `--ch`; `--baja` es cuánto baja el
+   nombre). Sin borde rasgado: acá es una pantalla, no un papel.
+   Tocar el cartel la apaga; para entrar se toca la foto (ver el script).
    El corte es 900 y no 760: en una tablet vertical (768–834px) el "21"
    llega hasta el centro y la foto abierta en la esquina se le montaba
    encima del "1". Es además el corte de la capa inmersiva. */
@@ -442,43 +447,77 @@ html.js .hsw:not(.is-lista) .hsw-rotulo::before {
     position: relative;
     right: auto;
     bottom: auto;
-    align-self: center;
-    /* el cartel abraza su texto: dos renglones centrados bajo el "21" */
+    align-self: stretch;
     width: auto;
-    margin-top: 1.4rem;
-    /* el ancho de la foto (y del filete abierto) no sale del cartel, que
-       es angosto: tiene el suyo. A más de eso bajaba demasiado y se metía
-       debajo del pliegue de un teléfono común. */
-    --foto-w: min(78vw, 300px);
-    --cerrado: inset(calc(-1 * var(--aire)) calc(-1 * var(--aire)) 100% calc(-1 * var(--aire)));
-    --abierto: inset(calc(-1 * var(--aire)));
-    --asomado: inset(calc(-1 * var(--aire)) calc(-1 * var(--aire)) 66% calc(-1 * var(--aire)));
+    margin-top: 1.6rem;
+    --cerrado: inset(0 calc(100% - var(--cw, 160px)) calc(100% - var(--ch, 60px)) 0);
+    /* abierta, el recorte se pasa del borde para dejar ver la sombra */
+    --abierto: inset(0 -30px -30px 0);
+    --asomado: inset(0 38% 48% 0);
     --sube-cerrado: none;
     --sube-asomado: none;
   }
   .hsw-ventana {
-    top: calc(100% + 12px);
+    top: 0;
     bottom: auto;
-    left: calc(50% - var(--foto-w) / 2);
-    right: auto;
-    width: var(--foto-w);
+    left: 0;
+    right: 0;
   }
   .hsw-ventana::after {
-    top: auto;
-    bottom: 100%;
-    height: 14px;
+    display: none;
+  }
+  /* la pantalla se enciende: el recorte y la foto, con la misma curva */
+  .hsw-despliegue {
+    transition: clip-path 0.5s cubic-bezier(0.5, 0, 0.75, 0.2) 0.1s;
+  }
+  .hsw.is-abierta .hsw-despliegue,
+  html.sx-abierto .hsw .hsw-despliegue,
+  .hsw.is-lista:focus-visible .hsw-despliegue {
+    transition: clip-path 0.65s cubic-bezier(0.2, 0.8, 0.15, 1);
+  }
+  .hsw-vista,
+  .hsw.is-entrando .hsw-vista,
+  html.sx-abierto .hsw .hsw-vista,
+  .hsw-sombra > span {
+    clip-path: none;
+  }
+  .hsw-sombra {
+    transform: translate(0, 10px);
+    filter: blur(14px);
+    opacity: 0.35;
+  }
+  /* arriba también se oscurece un poco: ahí queda "Showroom 3D" */
+  .hsw-velo {
+    background:
+      linear-gradient(to bottom, rgba(14, 14, 16, 0.55), rgba(14, 14, 16, 0) 34%),
+      linear-gradient(to top, rgba(14, 14, 16, 0.6), rgba(14, 14, 16, 0) 42%);
+  }
+  /* "Entrar →" abajo a la derecha, sin recuadro: la foto entera es el botón */
+  .hsw-entrar {
+    inset: auto 0.85rem 0.85rem auto;
+  }
+  .hsw-entrar > span {
+    padding: 0;
+    border: 0;
+    background: none;
   }
 
-  /* ---- el rótulo, minimalista: "Showroom 3D" y el nombre, nada más ----
-     Sin el dato de barrio/unidades/año ni la flecha: en el teléfono el
-     cartel es una etiqueta chica bajo el "21", y cada renglón de más lo
-     volvía un bloque de texto que competía con el título. */
+  /* ---- el rótulo: el recuadro de la pantalla apagada ---- */
   .hsw-rotulo {
-    justify-items: center;
+    z-index: 3;
+    width: max-content;
     gap: 0.35rem;
-    padding: 0 0 0.85rem;
-    text-align: center;
+    padding: 0.7rem 0.85rem 0.75rem;
+    border: 1px solid rgba(26, 25, 22, 0.5);
+    /* tapa el wireframe que pasa por detrás */
+    background: rgba(234, 232, 226, 0.92);
+    transition:
+      opacity 0.7s ease,
+      transform 0.7s cubic-bezier(0.2, 0.7, 0.1, 1),
+      border-color 0.35s ease 0.2s,
+      background-color 0.35s ease 0.2s;
   }
+  .hsw-rotulo::before,
   .hsw-dato,
   .hsw-flecha {
     display: none;
@@ -486,42 +525,61 @@ html.js .hsw:not(.is-lista) .hsw-rotulo::before {
   .hsw-tag {
     gap: 0.5rem;
     letter-spacing: 0.2em;
+    transition: color 0.35s ease 0.1s;
   }
   .hsw-nombre {
-    justify-content: center;
     font-size: 1.3rem;
+    transition:
+      transform 0.5s cubic-bezier(0.5, 0, 0.75, 0.2) 0.1s,
+      color 0.35s ease 0.1s;
   }
-  /* El filete va DEBAJO del nombre —es el borde de donde sale la foto, que
-     acá baja— y en reposo es una rayita corta y centrada. Al abrirse se
-     estira hasta el ancho de la foto, y la foto se desenrolla desde él. */
-  .hsw-rotulo::before {
-    top: auto;
-    bottom: 0;
-    left: calc(50% - var(--foto-w) / 2);
-    right: auto;
-    width: var(--foto-w);
-    background: var(--ink);
-    transform-origin: center;
-    transform: scaleX(0.1);
-    transition: transform 0.5s cubic-bezier(0.5, 0, 0.75, 0.2) 0.2s;
+  .hsw.is-abierta .hsw-rotulo,
+  html.sx-abierto .hsw .hsw-rotulo {
+    border-color: transparent;
+    background-color: transparent;
+    transition:
+      opacity 0.7s ease,
+      transform 0.7s cubic-bezier(0.2, 0.7, 0.1, 1),
+      border-color 0.2s ease,
+      background-color 0.2s ease;
   }
-  html.js .hsw:not(.is-lista) .hsw-rotulo::before {
-    transform: scaleX(0);
+  .hsw.is-abierta .hsw-tag,
+  html.sx-abierto .hsw .hsw-tag {
+    color: var(--paper-2);
   }
-  .hsw.is-abierta .hsw-rotulo::before,
-  .hsw.is-asoma .hsw-rotulo::before,
-  html.sx-abierto .hsw .hsw-rotulo::before,
-  .hsw.is-lista:focus-visible .hsw-rotulo::before {
-    transform: scaleX(1);
-    transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.15, 1);
+  .hsw.is-abierta .hsw-punto,
+  html.sx-abierto .hsw .hsw-punto {
+    background: var(--petrol-tint);
+  }
+  .hsw.is-abierta .hsw-punto::after,
+  html.sx-abierto .hsw .hsw-punto::after {
+    border-color: var(--petrol-tint);
+  }
+  /* el nombre baja al pie de la pantalla. Ahí no recibe el toque: lo que
+     hay debajo es la foto, y tocar la foto es entrar */
+  .hsw.is-abierta .hsw-nombre,
+  html.sx-abierto .hsw .hsw-nombre {
+    color: var(--paper-2);
+    transform: translateY(var(--baja, 0px));
+    pointer-events: none;
+    transition:
+      transform 0.65s cubic-bezier(0.2, 0.8, 0.15, 1) 0.05s,
+      color 0.35s ease 0.1s;
   }
 }
-/* una ventana angosta en una compu: el hover abre la foto, y el filete la
-   acompaña */
+/* una ventana angosta en una compu: el hover enciende la pantalla igual */
 @media (max-width: 900px) and (hover: hover) {
-  .hsw.is-lista:hover .hsw-rotulo::before {
-    transform: scaleX(1);
-    transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.15, 1);
+  .hsw.is-lista:hover .hsw-rotulo {
+    border-color: transparent;
+    background-color: transparent;
+  }
+  .hsw.is-lista:hover .hsw-tag,
+  .hsw.is-lista:hover .hsw-nombre {
+    color: var(--paper-2);
+  }
+  .hsw.is-lista:hover .hsw-nombre {
+    transform: translateY(var(--baja, 0px));
+    pointer-events: none;
   }
 }
 
@@ -535,7 +593,10 @@ html.js .hsw:not(.is-lista) .hsw-rotulo::before {
   .hsw-foto,
   .hsw-foto img,
   .hsw-rotulo,
-  .hsw-rotulo::before {
+  .hsw-rotulo::before,
+  .hsw-tag,
+  .hsw-nombre,
+  .hsw.is-abierta .hsw-nombre {
     transition: none !important;
   }
   .hsw.is-lista .hsw-punto::after {

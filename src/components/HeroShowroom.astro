@@ -81,10 +81,10 @@ const estilo = `--rc:${rc.roto};--rc-liso:${rc.liso}`;
 /*
  * `sizes`: el <img> mide el 112% de la foto (sobra para el paralaje y la
  * subida al abrir), y la foto mide lo que el cartel: `clamp(220px, 21vw,
- * 300px)`; en ≤900px, `min(78vw, 300px)` (`--foto-w`). Ver hero-showroom.css.
+ * 300px)`; en ≤900px, el ancho del contenido (×1,12 ≈ el de la pantalla). Ver hero-showroom.css.
  * ⚠ Si cambian esos números, cambian éstos.
  */
-const sizes = ['(max-width: 900px) 360px', '(max-width: 1048px) 246px', '(max-width: 1430px) 23.5vw', '336px'].join(
+const sizes = ['(max-width: 900px) 100vw', '(max-width: 1048px) 246px', '(max-width: 1430px) 23.5vw', '336px'].join(
   ', '
 );
 
@@ -188,6 +188,26 @@ const dato = p
     const cabe = matchMedia('(min-width: 760px) and (min-height: 560px)');
     const foto = sw.querySelector<HTMLElement>('.hsw-foto')!;
     const vista = sw.querySelector<HTMLElement>('.hsw-vista')!;
+
+    /* ---- la pantalla del teléfono (≤900px): medidas ----
+       En reposo la pantalla mide lo que el rótulo (`--cw` / `--ch`: de ahí
+       arranca el recorte) y, encendida, el nombre baja hasta el pie de la
+       foto (`--baja`). Se mide en vez de calcularse porque el ancho del
+       rótulo sale del texto y el alto de la foto del ancho de la página. */
+    const angosto = matchMedia('(max-width: 900px)');
+    const rotulo = sw.querySelector<HTMLElement>('.hsw-rotulo')!;
+    const nombre = sw.querySelector<HTMLElement>('.hsw-nombre')!;
+    const medir = () => {
+      if (!angosto.matches) return;
+      const pie = 0.85 * parseFloat(getComputedStyle(document.documentElement).fontSize);
+      sw.style.setProperty('--cw', `${rotulo.offsetWidth}px`);
+      sw.style.setProperty('--ch', `${rotulo.offsetHeight}px`);
+      sw.style.setProperty('--baja', `${vista.offsetHeight - pie - nombre.offsetTop - nombre.offsetHeight}px`);
+    };
+    new ResizeObserver(medir).observe(sw);
+    new ResizeObserver(medir).observe(vista);
+    angosto.addEventListener('change', medir);
+    medir();
 
     /* ---- la entrada: después de que el hero queda a la vista ----
        El preloader avisa `e21:hero-ready` al levantar el telón (o en el

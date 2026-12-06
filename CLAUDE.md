@@ -834,9 +834,8 @@ leería como "ya visto" y nunca dibujaría en la primera carga).
   primero que aparece es la parte de ARRIBA de la imagen (cielo y azotea) y
   lo último la vereda. El recorte queda fijo y corta en el borde de abajo
   —la ranura— y lo que se mueve es la foto (`.hsw-sube`, un transform). En
-  el teléfono, donde crece hacia abajo, es al revés: la foto queda quieta y
-  se corre el recorte, para que también ahí salga primero la parte de
-  arriba. La foto pasa de apagada a color mientras sale.
+  el teléfono es otra cosa, una pantalla que se enciende (ver ≤900px
+  abajo). La foto pasa de apagada a color mientras sale.
   Al hacer click el showroom carga DENTRO de esa foto y crece a la ventana:
   es el mismo `ShowroomMarco` de la ficha. Lo que hay que saber:
   · **Llega como segundo acto**: aparece 1,8 s después de `e21:hero-ready`
@@ -862,16 +861,24 @@ leería como "ya visto" y nunca dibujaría en la primera carga).
     mismos vértices —la rota y la lisa— porque clip-path sólo interpola
     entre polígonos con la misma cantidad de puntos. El click se re-despacha
     al marco después.
-  · **≤900px el cartel entra en el flujo**, centrado bajo el "21", y la foto
-    se expande HACIA ABAJO: hacia arriba tapaba el "21" entero en el
-    teléfono, y en una tablet vertical se le montaba al "1".
-    **Ahí el rótulo es mínimo** (2026-12-06): "Showroom 3D" con el punto
-    y, debajo, el nombre, centrados — sin el renglón `barrio · unidades ·
-    año` ni la flecha, que lo volvían un bloque de texto compitiendo con
-    el título. El filete va DEBAJO del nombre: en reposo es una rayita
-    centrada y al abrirse se estira hasta el ancho de la foto
-    (`--foto-w`, `min(78vw, 300px)`), que se desenrolla desde ahí. En
-    escritorio el rótulo sigue completo.
+  · **≤900px el cartel es una PANTALLA que se enciende en su lugar**
+    (2026-12-06, elegida sobre un boceto).
+    Entra en el flujo bajo el "21", **contra la izquierda** (alineado con el
+    margen). En reposo es una pantalla apagada: un recuadro fino con
+    "● Showroom 3D" y el nombre, nada más —sin `barrio · unidades · año` ni
+    la flecha—. Al tocarlo crece EN EL MISMO LUGAR: la esquina de arriba a
+    la izquierda queda quieta y el recorte (`clip-path`) va del rectángulo
+    del rótulo al ancho del contenido en 16/9, sin borde rasgado. La foto no
+    se escala: está a su tamaño final y el recorte la descubre. "Showroom
+    3D" se queda arriba a la izquierda, ya sobre la foto, y el nombre baja
+    al pie (`--baja`); los dos pasan a papel y "Entrar →" aparece abajo a
+    la derecha. `--cw` / `--ch` (el rótulo) y `--baja` los mide el script,
+    porque salen del texto y del ancho de la página. ⚠ Abierta, el nombre
+    va con `pointer-events: none`: queda sobre la foto, y tocarlo tiene que
+    ser tocar la foto (entrar), no el cartel (apagarla).
+    No crece hacia arriba porque taparía el "21" entero en el teléfono, y
+    en una tablet vertical se le montaba al "1". En escritorio el rótulo
+    sigue completo.
   · En inmersivo el motor le escribe la opacidad con el resto del hero y lo
     pone en `visibility:hidden` al desvanecerse (si no, un hover invisible
     lo abría debajo de "Quiénes somos").
