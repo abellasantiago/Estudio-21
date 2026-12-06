@@ -351,6 +351,20 @@ html.sre-entrando .sre-telon {
   transition: width 0.35s cubic-bezier(0.3, 0.8, 0.4, 1);
 }
 
+/* ---- disparador chico (la ventana del hero de la home) ----
+   El progreso va pegado al pie de una foto de ~280px: sin el aire de arriba
+   que en la lámina lo separaba del título, y con el riel más cerca. */
+.sx--chico .sx-prog {
+  margin-top: 0;
+  max-width: none;
+}
+.sx--chico .sx-carga-k {
+  letter-spacing: 0.12em;
+}
+.sx--chico .sx-riel {
+  margin-top: 0.5rem;
+}
+
 /* ---- pantalla completa ----
    En pantalla completa el marco es todo lo que hay, así que la barra se
    queda igual: el botón de volver no puede desaparecer justo cuando el

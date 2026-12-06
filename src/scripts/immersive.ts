@@ -90,6 +90,9 @@ export function initImmersive(): void {
   const bgEl = document.querySelector<HTMLElement>('.living-bg');
   const stageLight = document.querySelector<HTMLElement>('.hero-light');
   const notes = Array.from(document.querySelectorAll<HTMLElement>('.lbg-note'));
+  // la ventana al showroom (HeroShowroom.astro): vive en el escenario, que es
+  // sticky, así que sin esto se quedaba a la vista mientras el "21" se va
+  const showroomSw = document.querySelector<HTMLElement>('[data-hero-sw]');
   // El eyebrow es la excepción: su opacidad es el PRODUCTO del fade por el
   // reveal-on-scroll, que maneja otro script con su propia transición, así que
   // acá sigue yendo --hero-fade... pero escrito sobre el eyebrow mismo, que es
@@ -391,6 +394,10 @@ export function initImmersive(): void {
       if (heroLive || heroWas) {
         wrote = put(stageLight, 'opacity', fade3) || wrote;
         wrote = put(eyebrow, '--hero-fade', fade3) || wrote;
+        // desvanecida del todo no puede seguir recibiendo el mouse: un hover
+        // invisible levantaría el papel debajo de "Quiénes somos"
+        wrote = put(showroomSw, 'opacity', fade3) || wrote;
+        wrote = put(showroomSw, 'visibility', heroFade > 0.02 ? 'visible' : 'hidden') || wrote;
       }
       if (bgLive || bgWas) {
         // 0.5 = la opacidad base de la nota (ver .lbg-note en immersive.css)
@@ -519,6 +526,11 @@ export function initImmersive(): void {
     for (const n of notes) {
       n.style.opacity = '';
       forget(n);
+    }
+    if (showroomSw) {
+      showroomSw.style.opacity = '';
+      showroomSw.style.removeProperty('visibility');
+      forget(showroomSw);
     }
     if (eyebrow) {
       eyebrow.style.removeProperty('--hero-fade');

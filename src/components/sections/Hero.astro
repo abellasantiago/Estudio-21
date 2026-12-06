@@ -1,6 +1,7 @@
 ---
 import '../../styles/hero.css';
 import HeroWireframe from '../HeroWireframe.astro';
+import HeroShowroom from '../HeroShowroom.astro';
 
 // "21" extruido: capas apiladas en Z (de lejos → al frente). El giro (rotateY)
 // las muestra como un bloque con grosor en vez de texto plano. Material grafito
@@ -93,6 +94,11 @@ const wordLayers = Array.from({ length: WORD_LAYERS }, (_, i) => {
           <h1 class="sr-only">Estudio 21</h1>
         </div>
       </div>
+
+      {/* La ventana al showroom 3D, abajo a la derecha (ver
+          HeroShowroom.astro). Va dentro del escenario —que en inmersivo es
+          sticky— y el motor la desvanece con el resto del hero. */}
+      <HeroShowroom />
     </div>
   </div>
 

@@ -1,5 +1,5 @@
 ---
-nombre: Chana I
+nombre: Chaná I
 slug: chana-i
 estado: proximamente
 ubicacion: Montevideo
@@ -14,7 +14,7 @@ portadaZoom: 1
 showroom: true # ver /showroom/chana-i/
 ---
 
-Chana I es un edificio de viviendas en Chaná 2033, en el barrio Cordón, a pasos
+Chaná I es un edificio de viviendas en Chaná 2033, en el barrio Cordón, a pasos
 de universidades, centros culturales y de la oferta comercial y gastronómica de
 la zona. Se desarrolla en subsuelo, planta baja y tres niveles.
 

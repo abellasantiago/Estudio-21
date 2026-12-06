@@ -74,12 +74,9 @@ html.is-immersive .living-bg > *:not(.lbg-grain) {
   top: 22%;
   left: 7%;
 }
-.lbg-note-2 {
-  bottom: 20%;
-  right: 8%;
-}
-/* Son anotaciones de fondo con `white-space: nowrap`: "EST·21 — ARQUITECTURA Y
-   DESARROLLO" mide ~305px en mono 0.72rem con el tracking de 0.18em, así que por
+/* Son anotaciones de fondo con `white-space: nowrap`: la que había abajo a la
+   derecha ("EST·21 — ARQUITECTURA Y DESARROLLO", hoy reemplazada por la ventana
+   al showroom, ver HeroShowroom.astro) medía ~305px en mono 0.72rem con el tracking de 0.18em, así que por
    debajo de ~760px se salía de pantalla (se cortaba la "E" contra el borde
    izquierdo) y encima cruzaba el indicador de scroll del hero. En esos anchos el
    hero necesita el aire más que la anotación. */

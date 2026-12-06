@@ -1,0 +1,354 @@
+---
+/*
+ * VENTANA AL SHOWROOM 3D, EN EL HERO
+ *
+ * Un cartel chico abajo a la derecha del hero —donde estaba la nota mono
+ * "EST·21 — Arquitectura y desarrollo"— que invita a entrar al showroom de
+ * un proyecto. En reposo es sólo el rótulo (punto petróleo, "Showroom 3D",
+ * el nombre y el dato); al pasar el mouse por encima, el cartel SE EXPANDE
+ * hacia arriba desde la línea del rótulo y deja ver el render, recortado con
+ * borde rasgado como un trozo de papel. Al hacer
+ * click, el showroom carga dentro de esa foto y después crece hasta llenar
+ * la ventana: es el mismo marco que abre la lámina de la ficha
+ * (`ShowroomMarco.astro`), que es el dueño del click.
+ *
+ * En touch no hay hover: el primer toque expande el cartel y el segundo
+ * entra. Sin JS el cartel es un link común al showroom.
+ *
+ * Toma el PRIMER proyecto con `showroom: true` y portada de showroom
+ * (`src/assets/showroom/<slug>.*`); si no hay ninguno, no se monta.
+ *
+ * El porqué de cada decisión visual está en src/styles/hero-showroom.css.
+ */
+import { getCollection } from 'astro:content';
+import { Picture } from 'astro:assets';
+import ShowroomMarco from './ShowroomMarco.astro';
+import { getPortadaShowroom } from '../lib/images';
+import '../styles/hero-showroom.css';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const proyectos = await getCollection('proyectos');
+const p = proyectos.find((x) => x.data.showroom && getPortadaShowroom(x.data.slug));
+const portada = p ? getPortadaShowroom(p.data.slug) : undefined;
+
+/*
+ * El borde rasgado de la foto, como `polygon()` de clip-path. Se arma en el
+ * build y con una semilla fija: el mismo recorte en cada carga, sin JS.
+ * Los vértices van a una distancia en PX del borde (no en %), así el
+ * rasgado mide lo mismo en cualquier ancho de cartel. `amp` es cuánto se
+ * mete hacia adentro como mucho, por lado.
+ *
+ * Devuelve DOS polígonos con los mismos vértices: el rasgado y el "liso"
+ * (todas las distancias en 0, o sea el rectángulo). Antes de entrar al
+ * showroom el borde se alisa —el marco crece desde un rectángulo— y
+ * clip-path sólo interpola entre polígonos con la misma cantidad de puntos.
+ */
+function rasgado(semilla: number, amp: { t: number; r: number; b: number; l: number }) {
+  let s = semilla;
+  const azar = () => {
+    s = (s * 16807) % 2147483647;
+    return (s - 1) / 2147483646;
+  };
+  const roto: string[] = [];
+  const liso: string[] = [];
+  const punto = (f: (d: number) => string, d: number) => {
+    roto.push(f(d));
+    liso.push(f(0));
+  };
+  /* un vértice cada 2,5–4,5% en los lados largos, cada 4–7% en los cortos */
+  const lado = (a: number, paso: [number, number], f: (pos: number, d: number) => string) => {
+    for (let pos = paso[0] * azar(); pos < 100; pos += paso[0] + (paso[1] - paso[0]) * azar()) {
+      const p = +pos.toFixed(1);
+      punto((d) => f(p, d), +(a * (0.25 + 0.75 * azar())).toFixed(1));
+    }
+  };
+  punto(() => '0 0', 0);
+  lado(amp.t, [2.5, 4.5], (x, d) => `${x}% ${d}px`);
+  punto(() => '100% 0', 0);
+  lado(amp.r, [4, 7], (y, d) => `calc(100% - ${d}px) ${y}%`);
+  punto(() => '100% 100%', 0);
+  lado(amp.b, [2.5, 4.5], (x, d) => `${100 - x}% calc(100% - ${d}px)`);
+  punto(() => '0 100%', 0);
+  lado(amp.l, [4, 7], (y, d) => `${d}px ${100 - y}%`);
+  return { roto: `polygon(${roto.join(',')})`, liso: `polygon(${liso.join(',')})` };
+}
+
+const rc = rasgado(21, { t: 3.5, r: 3, b: 4, l: 3 });
+const estilo = `--rc:${rc.roto};--rc-liso:${rc.liso}`;
+
+/*
+ * `sizes`: el <img> mide el 112% de la foto (sobra para el paralaje y la
+ * subida al abrir), y la foto mide lo que el cartel: `clamp(220px, 21vw,
+ * 300px)`; en ≤900px, el 84% de `min(100%, 340px)`. Ver hero-showroom.css.
+ * ⚠ Si cambian esos números, cambian éstos.
+ */
+const sizes = ['(max-width: 900px) 360px', '(max-width: 1048px) 246px', '(max-width: 1430px) 23.5vw', '336px'].join(
+  ', '
+);
+
+const href = p ? `${base}/showroom/${p.data.slug}/` : '';
+const dato = p
+  ? [p.data.barrio, p.data.unidades ? `${p.data.unidades} unidades` : p.data.tipoObra, p.data.anio]
+      .filter(Boolean)
+      .join(' · ')
+  : '';
+---
+
+{
+  p && portada && (
+    <>
+      <a
+        class="hsw"
+        href={href}
+        data-sre
+        data-sre-chico
+        data-hero-sw
+        data-depth="0.22"
+        style={estilo}
+        aria-label={`Entrar al showroom 3D de ${p.data.nombre}`}
+      >
+        {/* La ventana con la foto. Va FUERA del flujo, encima del rótulo:
+            el cartel en reposo mide lo que mide el rótulo, y la ventana
+            cerrada no recibe el mouse — pasar por donde va a estar no la
+            abre.
+            Son DOS cajas a propósito: la de afuera es la que recibe el
+            mouse, y no se recorta; la de adentro es la que se despliega con
+            el clip-path. El navegador no le da el puntero a la parte
+            recortada de un elemento, así que con una sola caja, poner el
+            mouse sobre la foto a mitad de despliegue era poner el mouse en
+            "nada" y el cartel se volvía a guardar. */}
+        <span class="hsw-ventana" aria-hidden="true">
+         <span class="hsw-despliegue">
+         <span class="hsw-sube">
+          <span class="hsw-sombra">
+            <span />
+          </span>
+          {/* `data-sre-rect` es el rectángulo desde el que crece el marco
+              del showroom: la foto, no el rótulo. */}
+          <span class="hsw-vista" data-sre-rect>
+              <span class="hsw-foto" data-sre-foto>
+                <Picture
+                  src={portada}
+                  formats={['avif', 'webp']}
+                  fallbackFormat="webp"
+                  alt=""
+                  widths={[300, 420, 560, 740, 900, 1110]}
+                  sizes={sizes}
+                  quality={70}
+                  loading="lazy"
+                  decoding="async"
+                />
+              </span>
+              <span class="hsw-velo" data-sre-velo />
+              <span class="hsw-entrar">
+                <span>
+                  Entrar <i>→</i>
+                </span>
+              </span>
+              {/* el lugar donde el marco pone el progreso de carga */}
+              <span class="hsw-carga" data-sre-cuerpo />
+          </span>
+         </span>
+         </span>
+        </span>
+
+        <span class="hsw-rotulo">
+          <span class="hsw-tag">
+            <i class="hsw-punto" />
+            Showroom 3D
+          </span>
+          <span class="hsw-nombre">
+            {p.data.nombre}
+            <i class="hsw-flecha" aria-hidden="true">
+              →
+            </i>
+          </span>
+          <span class="hsw-dato">{dato}</span>
+        </span>
+      </a>
+      <ShowroomMarco nombre={p.data.nombre} href={href} volverA="la página de inicio" />
+    </>
+  )
+}
+
+<script>
+  /*
+   * Lo que el CSS solo no puede: cuándo aparece el cartel, el primer toque
+   * en touch, alisar el borde antes de entrar y el paralaje de la foto.
+   * El click de ENTRAR lo atiende ShowroomMarco.astro (dueño único); acá se
+   * intercepta antes, en captura, sólo para lo que pasa ANTES de entrar.
+   */
+  const sw = document.querySelector<HTMLAnchorElement>('[data-hero-sw]');
+
+  if (sw) {
+    const quieto = matchMedia('(prefers-reduced-motion: reduce)');
+    const mouse = matchMedia('(hover: hover) and (pointer: fine)');
+    const cabe = matchMedia('(min-width: 760px) and (min-height: 560px)');
+    const foto = sw.querySelector<HTMLElement>('.hsw-foto')!;
+    const vista = sw.querySelector<HTMLElement>('.hsw-vista')!;
+
+    /* ---- la entrada: después de que el hero queda a la vista ----
+       El preloader avisa `e21:hero-ready` al levantar el telón (o en el
+       acto si no se muestra). El cartel llega como segundo acto, cuando el
+       wireframe ya se dibujó: el "21" tiene su momento solo. Hasta
+       entonces la foto ni se pide (`display:none` en la CSS). */
+    let lista = false;
+    const mostrar = () => {
+      if (lista) return;
+      lista = true;
+      setTimeout(
+        () => {
+          sw.classList.add('is-lista');
+          esperar(PRIMERA_MS);
+        },
+        quieto.matches ? 0 : 1800
+      );
+    };
+
+    /* ---- la invitación: si el visitante se queda quieto en el hero ----
+       El cartel se abre apenas —una franja de foto— y se vuelve a guardar,
+       para que se vea que ahí hay algo. La primera vez a los pocos segundos
+       de aparecer; después, mientras siga sin hacer nada, cada tanto. Con
+       cualquier gesto (mover el mouse, scrollear, tocar, una tecla) la
+       cuenta vuelve a empezar: a quien está usando la página no se le
+       mueve nada debajo del cursor. Tiene un tope por cada rato de quietud:
+       una pestaña olvidada abierta no tiene por qué seguir latiendo. */
+    const PRIMERA_MS = 2500;
+    const QUIETO_MS = 6000;
+    const CADA_MS = 9000;
+    const TOPE = 4;
+    const ASOMA_MS = 1300;
+    let reloj = 0;
+    let veces = 0;
+    const enElHero = () => scrollY < innerHeight * 0.25 && sw.getBoundingClientRect().bottom > 0;
+    const asomar = () => {
+      reloj = 0;
+      if (
+        !document.hidden &&
+        enElHero() &&
+        !sw.classList.contains('is-abierta') &&
+        !sw.matches(':hover') &&
+        !document.documentElement.classList.contains('sx-abierto')
+      ) {
+        sw.classList.add('is-asoma');
+        setTimeout(() => sw.classList.remove('is-asoma'), ASOMA_MS);
+        veces++;
+      }
+      if (veces < TOPE) esperar(CADA_MS);
+    };
+    function esperar(ms: number) {
+      if (quieto.matches || !lista || !sw!.classList.contains('is-lista')) return;
+      clearTimeout(reloj);
+      reloj = window.setTimeout(asomar, ms);
+    }
+    const despierto = () => {
+      sw.classList.remove('is-asoma');
+      veces = 0;
+      esperar(QUIETO_MS);
+    };
+    for (const ev of ['pointermove', 'pointerdown', 'wheel', 'scroll', 'keydown', 'touchstart']) {
+      addEventListener(ev, despierto, { passive: true });
+    }
+    if ((window as unknown as { __e21HeroReady?: boolean }).__e21HeroReady) mostrar();
+    else document.addEventListener('e21:hero-ready', mostrar, { once: true });
+    setTimeout(mostrar, 6000); // salvavidas si el aviso no llega
+
+    const abrir = () => {
+      sw.classList.add('is-lista', 'is-abierta');
+    };
+    const cerrar = () => {
+      if (document.documentElement.classList.contains('sx-abierto')) return;
+      sw.classList.remove('is-abierta');
+    };
+
+    /* ---- el click, en captura: antes que el del marco ---- */
+    let tipo = '';
+    sw.addEventListener('pointerdown', (e) => {
+      tipo = e.pointerType;
+    });
+    let pasa = false;
+    sw.addEventListener(
+      'click',
+      (e) => {
+        if (pasa) {
+          pasa = false;
+          return;
+        }
+        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+
+        /* touch: el primer toque expande el cartel, el segundo entra */
+        const dedo = e.detail !== 0 && (tipo === 'touch' || tipo === 'pen');
+        if (dedo && !sw.classList.contains('is-abierta')) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          abrir();
+          return;
+        }
+
+        /* Antes de abrir el marco, el borde rasgado se ALISA: el marco
+           crece desde un rectángulo, y sobre el recorte quedarían asomando
+           sus esquinas. Es un gesto de 220 ms y después el click sigue su
+           camino hasta el marco. Donde el marco no entra, se navega y no
+           hace falta. */
+        if (cabe.matches && !quieto.matches && !sw.classList.contains('is-entrando')) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          abrir();
+          sw.classList.add('is-entrando');
+          foto.style.transform = '';
+          setTimeout(() => {
+            pasa = true;
+            sw.click();
+          }, 260);
+        }
+      },
+      { capture: true }
+    );
+
+    /* tocar en otro lado, o Escape, lo vuelve a cerrar */
+    document.addEventListener(
+      'pointerdown',
+      (e) => {
+        if (!sw.contains(e.target as Node)) cerrar();
+      },
+      { capture: true }
+    );
+    addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') cerrar();
+    });
+
+    /* Al cerrar el marco (se va `sx-abierto` del <html>) el borde vuelve
+       a rasgarse y, si el mouse ya no está encima, el cartel se cierra. */
+    new MutationObserver(() => {
+      if (document.documentElement.classList.contains('sx-abierto')) return;
+      if (!sw.classList.contains('is-entrando')) return;
+      sw.classList.remove('is-entrando');
+      if (!sw.matches(':hover')) sw.classList.remove('is-abierta');
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    addEventListener('pageshow', () => sw.classList.remove('is-entrando', 'is-abierta'));
+
+    /* ---- paralaje: mirar por el hueco ----
+       La foto se corre al revés que el puntero, como si el edificio
+       estuviera DETRÁS del cartel. Sólo con mouse, y escrito en el elemento
+       que se mueve (un transform: no invalida estilo de nadie más). */
+    if (mouse.matches) {
+      let pend = 0;
+      let x = 0;
+      let y = 0;
+      sw.addEventListener('pointermove', (e) => {
+        if (sw.classList.contains('is-entrando') || quieto.matches) return;
+        const r = vista.getBoundingClientRect();
+        x = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / (r.width / 2)));
+        y = Math.max(-1, Math.min(1, (e.clientY - (r.top + r.height / 2)) / (r.height / 2)));
+        if (!pend)
+          pend = requestAnimationFrame(() => {
+            pend = 0;
+            foto.style.transform = `translate3d(${(-x * 9).toFixed(1)}px, ${(-y * 6).toFixed(1)}px, 0)`;
+          });
+      });
+      sw.addEventListener('pointerleave', () => {
+        if (!sw.classList.contains('is-entrando')) foto.style.transform = '';
+      });
+    }
+  }
+</script>

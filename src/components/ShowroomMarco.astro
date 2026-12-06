@@ -24,9 +24,12 @@ interface Props {
   nombre: string;
   /* la URL del showroom, con barra final */
   href: string;
+  /* adónde se vuelve al cerrar, para el nombre accesible del botón: en la
+     ficha es el proyecto mismo; en la home, el inicio */
+  volverA?: string;
 }
 
-const { nombre, href } = Astro.props;
+const { nombre, href, volverA = nombre } = Astro.props;
 ---
 
 {/* El telón es para el camino que SÍ navega (teléfono, o sin soporte):
@@ -61,7 +64,7 @@ const { nombre, href } = Astro.props;
         <button type="button" class="sx-b" data-sx-fs aria-pressed="false" aria-label="Pantalla completa">
           <i aria-hidden="true">⛶</i><span class="sx-b-txt">Pantalla completa</span>
         </button>
-        <button type="button" class="sx-b" data-sx-x aria-label={`Cerrar el showroom y volver a ${nombre}`}>
+        <button type="button" class="sx-b" data-sx-x aria-label={`Cerrar el showroom y volver a ${volverA}`}>
           <i aria-hidden="true">✕</i><span class="sx-b-txt">Cerrar</span>
         </button>
       </div>
@@ -118,6 +121,22 @@ const { nombre, href } = Astro.props;
     const bFs = marco.querySelector<HTMLButtonElement>('[data-sx-fs]')!;
     const bX = marco.querySelector<HTMLButtonElement>('[data-sx-x]')!;
     const TEXTO_INICIAL = texto.textContent || '';
+
+    /*
+     * Lo que el marco lee del disparador. Hay dos: la lámina del pie de la
+     * ficha (ShowroomEntrada.astro) y la ventana chica del hero de la home
+     * (HeroShowroom.astro). Los dos son `a[data-sre]`, y lo que difiere se
+     * marca con atributos en vez de clases de uno o del otro:
+     *   · `[data-sre-rect]`  el rectángulo desde el que crece (si no, el link);
+     *   · `[data-sre-foto]`  dónde está la foto que se clona;
+     *   · `[data-sre-velo]`  capas de encima de la foto que también se clonan;
+     *   · `[data-sre-cuerpo]` dónde va el progreso mientras carga;
+     *   · `data-sre-chico`   el disparador es chico: el progreso va compacto.
+     */
+    const rectDe = () => lamina!.querySelector<HTMLElement>('[data-sre-rect]') || lamina!;
+    const imgDe = () => lamina!.querySelector<HTMLImageElement>('[data-sre-foto] img, .sre-foto img');
+    const SEL_VELO = '.sre-velo, .sre-apagon, [data-sre-velo]';
+    const SEL_CUERPO = '.sre-cuerpo, [data-sre-cuerpo]';
 
     /*
      * Dónde entra el marco. El corte es geométrico, como los demás del
@@ -258,12 +277,12 @@ const { nombre, href } = Astro.props;
       const cy = (CY = caja.offsetTop);
       const cw = caja.offsetWidth;
       const ch = (CH = caja.offsetHeight);
-      const l = lamina!.getBoundingClientRect();
+      const l = rectDe().getBoundingClientRect();
 
       let fk = 1;
       let fx = 0;
       let fy = 0;
-      const img = lamina!.querySelector<HTMLImageElement>('.sre-foto img');
+      const img = imgDe();
       if (img && img.naturalWidth) {
         const p = posicion(img);
         const r = img.getBoundingClientRect();
@@ -284,9 +303,9 @@ const { nombre, href } = Astro.props;
         fy = enLamina.y - enCaja.y;
       }
 
-      const v = (lamina!.querySelector('.sre-vista') || lamina!).getBoundingClientRect();
+      const v = (lamina!.querySelector('.sre-vista') || rectDe()).getBoundingClientRect();
 
-      const cu = lamina!.querySelector<HTMLElement>('.sre-cuerpo');
+      const cu = lamina!.querySelector<HTMLElement>(SEL_CUERPO);
       if (cu) {
         const r = cu.getBoundingClientRect();
         carga.style.left = r.left - cx + 'px';
@@ -455,7 +474,7 @@ const { nombre, href } = Astro.props;
     /* Si la lámina está cortada contra un borde, primero se la trae a la
        vista: la carga se ve ahí adentro y tiene que verse entera. */
     function asomar() {
-      const l = lamina!.getBoundingClientRect();
+      const l = rectDe().getBoundingClientRect();
       const arriba = 66; // el navbar (58) y un respiro
       const abajo = innerHeight - 10;
       if (l.top >= arriba && l.bottom <= abajo) return Promise.resolve();
@@ -482,13 +501,16 @@ const { nombre, href } = Astro.props;
     function clonar() {
       foto.replaceChildren();
       velo.replaceChildren();
-      const retrato = lamina!.querySelector('.sre-foto picture, .sre-foto img');
+      const retrato = lamina!.querySelector('[data-sre-foto] picture, .sre-foto picture, [data-sre-foto] img, .sre-foto img');
       if (retrato) {
         const copia = retrato.cloneNode(true) as HTMLElement;
         const img = copia.matches('img') ? copia : copia.querySelector('img');
-        const orig = lamina!.querySelector<HTMLElement>('.sre-foto img');
+        const orig = imgDe();
         if (img && orig) {
           img.removeAttribute('loading');
+          /* sin el transform ni el filtro que pudiera traer en línea: la
+             pose ya mide dónde quedó la foto */
+          img.removeAttribute('style');
           img.style.objectPosition = getComputedStyle(orig).objectPosition;
         }
         foto.appendChild(copia);
@@ -496,9 +518,7 @@ const { nombre, href } = Astro.props;
       /* el velo y el apagón, con la opacidad que tienen EN ESTE INSTANTE
          (el hover baja el velo; el apagón va atado al scroll) y sin sus
          animaciones, que dentro del marco medirían otra cosa */
-      for (const sel of ['.sre-velo', '.sre-apagon']) {
-        const o = lamina!.querySelector<HTMLElement>(sel);
-        if (!o) continue;
+      for (const o of Array.from(lamina!.querySelectorAll<HTMLElement>(SEL_VELO))) {
         const c = o.cloneNode(true) as HTMLElement;
         c.style.opacity = getComputedStyle(o).opacity;
         c.style.animation = 'none';
@@ -523,6 +543,7 @@ const { nombre, href } = Astro.props;
       estado = 'cargando';
 
       marco!.hidden = false;
+      marco!.classList.toggle('sx--chico', lamina!.hasAttribute('data-sre-chico'));
       clonar();
       poseL = poseLamina();
       aplicar(poseL, 1);

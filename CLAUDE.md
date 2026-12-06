@@ -26,6 +26,10 @@ publicado sigue siendo el del "21" que se describe más abajo. Si alguna vez se
 quieren mirar, la primera tanda vive en el historial de git. **No hacer otra
 tanda de maquetas sin que el estudio dé referencias concretas de sitios que le
 gusten**: las 25 se rechazaron sin un criterio que permitiera iterar.
+Lo único que se le sumó después, a pedido del estudio (2026-12-06), es la
+**ventana al showroom 3D** abajo a la derecha, en el lugar de la nota mono
+"EST·21 — Arquitectura y desarrollo" — ver "Ventana al showroom" en "Home —
+secciones". El "21", el eyebrow y el resto siguen intactos.
 
 ## Stack
 
@@ -659,7 +663,7 @@ leería como "ya visto" y nunca dibujaría en la primera carga).
     … que siguen siendo 379 y 18 nodos, y 342 de los 379 son los paths del
     wireframe. **Hoy ya no se escribe ningún custom property heredado por
     frame**: el motor le escribe la OPACIDAD a cada consumidor
-    (`.hero-light`, `.hero-wireframe`, las dos `.lbg-note`), que no se hereda y
+    (`.hero-light`, `.hero-wireframe`, la `.lbg-note`, la ventana al showroom), que no se hereda y
     sólo invalida ese nodo. La única excepción es `--hero-fade` en
     `.hero-eyebrow`, escrito sobre el eyebrow mismo —una hoja— porque ahí la
     opacidad es el producto del fade por el reveal-on-scroll, que maneja otro
@@ -806,6 +810,65 @@ leería como "ya visto" y nunca dibujaría en la primera carga).
   la opacidad cada frame es volver a rasterizar sus dos degradés a pantalla
   completa (las tareas de rasterizado del tramo pasaron de 199 a 56). Los parches de
   puntos matriz que hubo acá se sacaron (no gustaron).
+- **Ventana al showroom 3D** (`HeroShowroom.astro` + `hero-showroom.css`,
+  2026-12-06): un rótulo chico abajo a la derecha —donde estaba la nota mono
+  "EST·21 — Arquitectura y desarrollo", que se sacó— con un punto petróleo que
+  respira, "SHOWROOM 3D", el nombre del proyecto y `barrio · N unidades · año`
+  (todo del frontmatter: toma el primer proyecto con `showroom: true` y
+  portada de showroom; sin ninguno, no se monta). En reposo el cartel
+  "duerme": es sólo ese rótulo, bajo un filete de tinta. **Al pasar el mouse
+  (o con foco de teclado) el cartel se expande hacia arriba desde el filete**
+  y deja ver el render de la obra, **recortado con borde rasgado** como un
+  trozo de papel, sin margen ni giro. **La foto sale de una ranura**: sube
+  desde el filete como una lámina que se cincha desde arriba, así que lo
+  primero que aparece es la parte de ARRIBA de la imagen (cielo y azotea) y
+  lo último la vereda. El recorte queda fijo y corta en el borde de abajo
+  —la ranura— y lo que se mueve es la foto (`.hsw-sube`, un transform). En
+  el teléfono, donde crece hacia abajo, es al revés: la foto queda quieta y
+  se corre el recorte, para que también ahí salga primero la parte de
+  arriba. La foto pasa de apagada a color mientras sale.
+  Al hacer click el showroom carga DENTRO de esa foto y crece a la ventana:
+  es el mismo `ShowroomMarco` de la ficha. Lo que hay que saber:
+  · **Llega como segundo acto**: aparece 1,8 s después de `e21:hero-ready`
+    (con el wireframe ya dibujado). La foto se pide recién ahí
+    (`display:none` hasta `.is-lista`): no entra en la carga ni en el LCP.
+  · **Si el visitante se queda quieto en el hero, el cartel se asoma solo**
+    (`.is-asoma`): asoma el tercio de ARRIBA de la foto, ya a color, y se vuelve a guardar a
+    los 1,3 s. La primera vez a los 2,5 s de aparecer; después cada 9 s
+    mientras siga quieto, con un tope de 4 por rato de quietud. Cualquier
+    gesto (mouse, scroll, toque, tecla) reinicia la cuenta a 6 s: a quien
+    está usando la página no se le mueve nada debajo del cursor. No corre
+    fuera del hero, con la pestaña oculta ni con reduced-motion.
+  · **En touch, el primer toque expande el cartel y el segundo entra**
+    (capturado en el script del componente, ANTES que el click del marco).
+    Tocar afuera o Escape lo vuelve a cerrar.
+  · **Antes de entrar el borde rasgado se alisa** (200 ms, `.is-entrando`):
+    el marco crece desde un rectángulo y sobre el recorte quedaban asomando
+    sus esquinas. El borde es un `polygon()` que arma el build con semilla
+    fija, con los vértices a PX del borde, y sale en DOS versiones con los
+    mismos vértices —la rota y la lisa— porque clip-path sólo interpola
+    entre polígonos con la misma cantidad de puntos. El click se re-despacha
+    al marco después.
+  · **≤900px el cartel entra en el flujo**, centrado bajo el "21", y la foto
+    se expande HACIA ABAJO: hacia arriba tapaba el "21" entero en el
+    teléfono, y en una tablet vertical se le montaba al "1".
+  · En inmersivo el motor le escribe la opacidad con el resto del hero y lo
+    pone en `visibility:hidden` al desvanecerse (si no, un hover invisible
+    lo abría debajo de "Quiénes somos").
+  · ⚠ **La zona del mouse y lo que se despliega son dos cajas**
+    (`.hsw-ventana` sin recortar, `.hsw-despliegue` con el clip-path). El
+    navegador no le da el puntero a la parte recortada de un elemento: con
+    una sola caja, poner el mouse sobre la foto a mitad de despliegue (o
+    durante la invitación) era ponerlo en "nada" y el cartel se volvía a
+    guardar. La zona la prende `visibility` y no `pointer-events`, así sigue
+    tomando el mouse mientras se cierra: volver a la foto antes de que
+    termine de guardarse la abre otra vez.
+  · La sombra de la foto es un elemento aparte, quieto y desenfocado, no un
+    `drop-shadow`: ése se recalcularía en cada cuadro del paralaje.
+  · Se probaron (2026-12-06) un papel que se despegaba y se levantaba sobre
+    el filete como una solapa, y cuatro formas de papel (con margen blanco,
+    tira, con cinta, hueco recto): el estudio eligió la foto sola, rasgada,
+    expandiéndose desde el cartel.
 - Easter egg de blueprint "linterna" (`HeroBlueprints.astro`): **eliminado**. Estuvo
   desactivado un tiempo (import y uso comentados en `Hero.astro`) y se sacó en la
   limpieza junto con `hero-blueprints.css`. Era un plano a la izquierda del "21" que se
@@ -1537,7 +1600,7 @@ y al pie, sólo en los proyectos que lo tienen, la **entrada al showroom 3D**
     frase; "Cocheras: 10" no, porque es una celda de dato, como las de la ficha
     técnica. Hoy la única sin punto es la de Terrazas de Cajal.
   - **Números: palabras hasta nueve, cifras de 10 para arriba, y una sola
-    familia por enumeración.** Por eso Chana I, Villa Platero y Terrazas de
+    familia por enumeración.** Por eso Chaná I, Villa Platero y Terrazas de
     Cajal llevan la línea de tipologías en cifras (tienen un 25, un 12, un 15) y
     Cavas de Haedo, Patios del Vitraux y Patios Maldonado en palabras (ninguna
     pasa de seis). Mezclar "cinco monoambientes" con "25 unidades" en el mismo
@@ -2251,23 +2314,22 @@ para siempre, sin un solo error en la consola**. Lo arregla la integración
 (`scripts/lib/subsitios-dev.mjs`, middleware de desarrollo, no toca el build) y
 lo cuida una prueba que levanta su propio `astro dev`.
 
-**Desde el sitio se entra sólo por la ficha de Chaná I**, y por ahora queda
-así. Dos cosas que el estudio ya dijo que quiere revisar más adelante
-(2026-12-05), y que conviene no "arreglar" por las nuestras mientras tanto:
-- **un acceso desde el hero**, porque el showroom da para hacerle más
-  propaganda. ⚠ No es un cambio menor: el hero está congelado (ver
-  "Descripción"), así que es una decisión del estudio y no se toca sin que la
-  pidan;
+**Desde el sitio se entra por la ficha de Chaná I y por la ventana del hero
+de la home** (`HeroShowroom.astro`, 2026-12-06, pedida por el estudio — ver
+"Hero"). El marco es el mismo: `ShowroomMarco` lee del disparador sólo
+atributos (`[data-sre-rect]` el rectángulo desde el que crece, `[data-sre-foto]`
+la foto que clona, `[data-sre-velo]`, `[data-sre-cuerpo]` dónde va el progreso,
+`data-sre-chico` progreso compacto), así que cualquier `a[data-sre]` nuevo
+entra sin tocarlo. Uno solo por página. Queda pendiente, del 2026-12-05:
 - **la lámina queda demasiado al final de la ficha.** Hoy va después de la
   galería a propósito —el visitante ve los renders y recién ahí se le ofrece
   entrar—, pero el estudio la quiere más arriba. Si se sube, hay que rever qué
   pasa con la galería: las dos piezas muestran lo mismo y la que quede segunda
   pierde fuerza.
 
-⚠ **El proyecto se llama "Chana I" en el frontmatter y "Chaná I" en el
-showroom** (y su dirección es `Chaná 2033`), así que la lámina dice hoy
-"Recorré Chana I en 3D". Es un dato del estudio, no un error de maquetado:
-decidir con ellos cuál de las dos grafías es la buena y unificar.
+El proyecto se escribe **"Chaná I"**, con tilde (confirmado 2026-12-06), igual
+que en el showroom y en su dirección (`Chaná 2033`). El slug sigue siendo
+`chana-i`.
 
 ## Transiciones entre páginas
 
@@ -2519,10 +2581,11 @@ de ancho (y en alturas de 390 a 1440), en la home y en la ficha de proyecto.
   quieto y de frente igual: el 3D a 60fps de fondo no paga lo que gasta de batería en
   un celular. Ojo: el peine ya no es motivo del corte de 900px —el péndulo no llega
   nunca a ese ángulo—, pero la batería sí.
-- **Las notas mono del fondo vivo (`.lbg-note`) se ocultan en ≤760px y en ≤500px de
-  ALTO.** Van con `white-space: nowrap` y "EST·21 — ARQUITECTURA Y DESARROLLO" mide
-  ~305px: en un teléfono se salía de pantalla por la izquierda, y en un celular
-  acostado caía encima de los dígitos del "21".
+- **La nota mono del fondo vivo (`.lbg-note`, hoy sólo la de las coordenadas) se
+  oculta en ≤760px y en ≤500px de ALTO.** Va con `white-space: nowrap`; la que había
+  abajo a la derecha ("EST·21 — ARQUITECTURA Y DESARROLLO", ~305px) se salía de
+  pantalla en un teléfono y en un celular acostado caía encima del "21". Su lugar lo
+  ocupa hoy la ventana al showroom.
 - **El "21" del hero se topa también por el alto** (`min(28.5vw, 55vh)` en
   `.ht-num-layer`, `min(5vw, 9vh)` en la palabra, y el piso del padding del stage en
   2rem). Sólo con el ancho, en un celular acostado (844×390) los dígitos terminaban
@@ -2925,7 +2988,7 @@ escritorio, que siempre recibió el archivo justo.
   marcando en rendimiento ("uses-long-cache-ttl").
 - **m² de Cavas de Haedo**: es **estimado** (~80 m²/unidad, promedio de los
   otros proyectos), no es dato oficial. Es el único que queda estimado: los
-  años y los m² de Villa Platero, Vila Rodona y Chana I los dio el estudio
+  años y los m² de Villa Platero, Vila Rodona y Chaná I los dio el estudio
   (los tres entregan en 2028).
 - **`formEndpoint`** en `src/data/site.ts` (hoy `null`): sin eso el formulario
   de Contacto abre el cliente de mail del visitante en vez de mandarse solo.
