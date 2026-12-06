@@ -12,8 +12,10 @@
  * la ventana: es el mismo marco que abre la lámina de la ficha
  * (`ShowroomMarco.astro`), que es el dueño del click.
  *
- * En touch no hay hover: el primer toque expande el cartel y el segundo
- * entra. Sin JS el cartel es un link común al showroom.
+ * En touch no hay hover: tocar el cartel despliega la foto y volver a
+ * tocarlo la guarda; para entrar se toca la foto. En el teléfono el
+ * rótulo es sólo "Showroom 3D" y el nombre. Sin JS el cartel es un link
+ * común al showroom.
  *
  * Toma el PRIMER proyecto con `showroom: true` y portada de showroom
  * (`src/assets/showroom/<slug>.*`); si no hay ninguno, no se monta.
@@ -79,7 +81,7 @@ const estilo = `--rc:${rc.roto};--rc-liso:${rc.liso}`;
 /*
  * `sizes`: el <img> mide el 112% de la foto (sobra para el paralaje y la
  * subida al abrir), y la foto mide lo que el cartel: `clamp(220px, 21vw,
- * 300px)`; en ≤900px, el 84% de `min(100%, 340px)`. Ver hero-showroom.css.
+ * 300px)`; en ≤900px, `min(78vw, 300px)` (`--foto-w`). Ver hero-showroom.css.
  * ⚠ Si cambian esos números, cambian éstos.
  */
 const sizes = ['(max-width: 900px) 360px', '(max-width: 1048px) 246px', '(max-width: 1430px) 23.5vw', '336px'].join(
@@ -276,13 +278,21 @@ const dato = p
         }
         if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
 
-        /* touch: el primer toque expande el cartel, el segundo entra */
+        /* Touch: el CARTEL abre y cierra la foto, y a la FOTO se la toca
+           para entrar. Con "el segundo toque entra, toque donde toque", el
+           que tocaba el cartel otra vez para guardar la foto terminaba
+           adentro del showroom sin quererlo. */
         const dedo = e.detail !== 0 && (tipo === 'touch' || tipo === 'pen');
-        if (dedo && !sw.classList.contains('is-abierta')) {
-          e.preventDefault();
-          e.stopImmediatePropagation();
-          abrir();
-          return;
+        if (dedo) {
+          const abierta = sw.classList.contains('is-abierta');
+          const enFoto = vista.contains(e.target as Node);
+          if (!abierta || !enFoto) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            if (abierta) cerrar();
+            else abrir();
+            return;
+          }
         }
 
         /* Antes de abrir el marco, el borde rasgado se ALISA: el marco

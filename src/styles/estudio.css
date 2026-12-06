@@ -118,16 +118,21 @@
   .team-grid .person:nth-child(n+4){border-bottom:1px solid var(--team-line)}
   .team-grid .person:nth-child(n+5){border-bottom:0}
 }
+/* Teléfono: sigue de a DOS, con el retrato a ancho de celda (unos 150px en
+   vez de los 264 del tope). En una columna eran seis retratos grandes uno
+   abajo del otro —unas cuatro pantallas de scroll para seis nombres—; de a dos
+   son tres filas, y la foto sigue siendo lo bastante grande para reconocer a
+   la persona. Las celdas pierden la sangría del lado de afuera (la columna
+   izquierda la de la izquierda, la derecha la de la derecha): así los
+   retratos arrancan y terminan en el mismo borde que el título y el texto de
+   la sección, como en `.phase` de nosotros.css. */
 @media(max-width:600px){
-  .team-grid{grid-template-columns:1fr}
-  /* Una sola columna: la celda ES el ancho de la página, así que su padding
-     lateral ya no separa nada de nada — sólo mete el retrato 24px adentro del
-     título y del texto de la sección, y la sangría se lee como un error de
-     alineación. Mismo criterio que `.phase` en nosotros.css. */
-  .team-grid .person{border-right:0!important;padding-inline:0}
-  /* 1 columna → 6 filas: sólo la última (la 6ª persona) pierde el borde */
-  .team-grid .person:nth-child(n+5){border-bottom:1px solid var(--team-line)}
-  .team-grid .person:last-child{border-bottom:0}
+  .team-grid .person{padding:1.1rem .8rem 1.3rem;gap:.25rem}
+  .team-grid .person:nth-child(2n+1){padding-left:0}
+  .team-grid .person:nth-child(2n){padding-right:0}
+  .person .portrait{margin-bottom:.7rem}
+  .person .pname{font-size:.98rem;line-height:1.25}
+  .person .prole{font-size:.82rem;line-height:1.35}
 }
 
 @media(prefers-reduced-motion:reduce){

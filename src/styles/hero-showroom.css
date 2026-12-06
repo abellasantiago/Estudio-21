@@ -443,25 +443,85 @@ html.js .hsw:not(.is-lista) .hsw-rotulo::before {
     right: auto;
     bottom: auto;
     align-self: center;
-    width: min(100%, 340px);
-    margin-top: 1rem;
+    /* el cartel abraza su texto: dos renglones centrados bajo el "21" */
+    width: auto;
+    margin-top: 1.4rem;
+    /* el ancho de la foto (y del filete abierto) no sale del cartel, que
+       es angosto: tiene el suyo. A más de eso bajaba demasiado y se metía
+       debajo del pliegue de un teléfono común. */
+    --foto-w: min(78vw, 300px);
     --cerrado: inset(calc(-1 * var(--aire)) calc(-1 * var(--aire)) 100% calc(-1 * var(--aire)));
     --abierto: inset(calc(-1 * var(--aire)));
     --asomado: inset(calc(-1 * var(--aire)) calc(-1 * var(--aire)) 66% calc(-1 * var(--aire)));
     --sube-cerrado: none;
     --sube-asomado: none;
   }
-  /* y más angosta que el rótulo: a ancho completo bajaba 210px y se metía
-     debajo del pliegue de un teléfono común */
   .hsw-ventana {
-    top: calc(100% + 14px);
+    top: calc(100% + 12px);
     bottom: auto;
-    right: 16%;
+    left: calc(50% - var(--foto-w) / 2);
+    right: auto;
+    width: var(--foto-w);
   }
   .hsw-ventana::after {
     top: auto;
     bottom: 100%;
-    height: 16px;
+    height: 14px;
+  }
+
+  /* ---- el rótulo, minimalista: "Showroom 3D" y el nombre, nada más ----
+     Sin el dato de barrio/unidades/año ni la flecha: en el teléfono el
+     cartel es una etiqueta chica bajo el "21", y cada renglón de más lo
+     volvía un bloque de texto que competía con el título. */
+  .hsw-rotulo {
+    justify-items: center;
+    gap: 0.35rem;
+    padding: 0 0 0.85rem;
+    text-align: center;
+  }
+  .hsw-dato,
+  .hsw-flecha {
+    display: none;
+  }
+  .hsw-tag {
+    gap: 0.5rem;
+    letter-spacing: 0.2em;
+  }
+  .hsw-nombre {
+    justify-content: center;
+    font-size: 1.3rem;
+  }
+  /* El filete va DEBAJO del nombre —es el borde de donde sale la foto, que
+     acá baja— y en reposo es una rayita corta y centrada. Al abrirse se
+     estira hasta el ancho de la foto, y la foto se desenrolla desde él. */
+  .hsw-rotulo::before {
+    top: auto;
+    bottom: 0;
+    left: calc(50% - var(--foto-w) / 2);
+    right: auto;
+    width: var(--foto-w);
+    background: var(--ink);
+    transform-origin: center;
+    transform: scaleX(0.1);
+    transition: transform 0.5s cubic-bezier(0.5, 0, 0.75, 0.2) 0.2s;
+  }
+  html.js .hsw:not(.is-lista) .hsw-rotulo::before {
+    transform: scaleX(0);
+  }
+  .hsw.is-abierta .hsw-rotulo::before,
+  .hsw.is-asoma .hsw-rotulo::before,
+  html.sx-abierto .hsw .hsw-rotulo::before,
+  .hsw.is-lista:focus-visible .hsw-rotulo::before {
+    transform: scaleX(1);
+    transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.15, 1);
+  }
+}
+/* una ventana angosta en una compu: el hover abre la foto, y el filete la
+   acompaña */
+@media (max-width: 900px) and (hover: hover) {
+  .hsw.is-lista:hover .hsw-rotulo::before {
+    transform: scaleX(1);
+    transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.15, 1);
   }
 }
 

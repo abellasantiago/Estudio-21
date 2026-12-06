@@ -79,5 +79,9 @@ html.is-immersive .hero-wireframe {
     height: clamp(200px, 40vh, 420px);
     width: auto;
     aspect-ratio: 1600 / 900;
+    /* lo sube (o baja) lo justo para que la base del "21" pise el suelo de
+       delante de la nave: lo mide el script de HeroWireframe.astro, porque
+       dónde cae el "21" depende del eyebrow y del cartel de abajo */
+    transform: translateY(var(--wf-y, 0px));
   }
 }

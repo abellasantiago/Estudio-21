@@ -12,10 +12,12 @@ interface Props {
 const { persona, d = 1 } = Astro.props;
 const foto = getFotoEquipo(persona.slug);
 
-// El retrato está topado en `--team-portrait` (16.5rem ≈ 264px) en TODOS los
-// breakpoints, así que el slot mide siempre lo mismo.
+// El retrato está topado en `--team-portrait` (16.5rem ≈ 264px). En el
+// teléfono (≤600px) el equipo va de a dos y el retrato mide la celda: la mitad
+// de la página menos el gutter (20px por lado) y la sangría interior de la
+// celda (.8rem). Ver estudio.css.
 const RETRATO_W = 264;
-const RETRATO_SIZES = `${RETRATO_W}px`;
+const RETRATO_SIZES = `(max-width: 600px) calc(50vw - 33px), ${RETRATO_W}px`;
 
 /*
  * ⚠ El `zoom` del encuadre (ver equipo.ts) es un `transform: scale()`, y un

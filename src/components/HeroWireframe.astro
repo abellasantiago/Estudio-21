@@ -29,7 +29,8 @@
  *
  * En modo inmersivo aparece suavemente con el movimiento del mouse
  * (--wf-reveal, lo escribe immersive.ts) y se va con --hero-fade. Sin JS /
- * reduced-motion queda visible estático y tenue; oculto en <900px.
+ * reduced-motion queda visible estático y tenue. En <900px es una franja
+ * centrada y el script del pie la alinea para que el "21" pise el suelo.
  * Decoración pura (aria-hidden).
  */
 import { compacta } from '../lib/svg/ruta.ts';
@@ -276,3 +277,62 @@ for (const l of lines) {
     </g>
   </svg>
 </div>
+
+<script>
+  /*
+   * MOBILE (≤900px): el "21" se APOYA en el piso del pabellón.
+   *
+   * En mobile el wireframe es una franja centrada en el escenario (ver
+   * hero-wireframe.css), pero el "21" no cae en el centro del escenario:
+   * arriba va el eyebrow y abajo el cartel del showroom, y los tres miden
+   * distinto según el teléfono. Centrado a secas, la base de los dígitos
+   * quedaba flotando entre el horizonte y la línea de piso de la nave —
+   * el "21" se leía suspendido DENTRO del pabellón, no parado delante.
+   *
+   * Por eso se mide dónde cae la base de los dígitos y se sube la franja
+   * hasta que esa línea coincida con el piso que va DELANTE de la nave
+   * (y = APOYO en el viewBox: entre la línea de piso de la esquina, 584, y
+   * el borde del baldosado, ~601). Es un solo transform sobre el <svg>; el
+   * "21" no se mueve. En escritorio no corre: ahí el wireframe cubre el
+   * escenario entero y su encuadre es otro.
+   */
+  const APOYO = 594;
+  const VB_ALTO = 900;
+  /* la baseline de los dígitos cae al 91,9% de la caja (ver .ht-shadow) */
+  const BASELINE = 0.919;
+
+  const svg = document.querySelector<SVGSVGElement>('.hero-wireframe svg');
+  const cara = document.querySelector<HTMLElement>('.ht-num-layer.ht-face');
+  const angosto = matchMedia('(max-width: 900px)');
+
+  if (svg && cara) {
+    let pend = 0;
+    const alinear = () => {
+      pend = 0;
+      if (!angosto.matches || document.documentElement.classList.contains('is-immersive')) {
+        svg.style.removeProperty('--wf-y');
+        return;
+      }
+      const actual = parseFloat(svg.style.getPropertyValue('--wf-y')) || 0;
+      const r = svg.getBoundingClientRect();
+      const c = cara.getBoundingClientRect();
+      if (!r.height || !c.height) return;
+      const base = c.top + c.height * BASELINE;
+      const piso = r.top - actual + (APOYO / VB_ALTO) * r.height;
+      svg.style.setProperty('--wf-y', `${(base - piso).toFixed(1)}px`);
+    };
+    const pedir = () => {
+      if (!pend) pend = requestAnimationFrame(alinear);
+    };
+    /* el escenario cambia de alto con la ventana, y el "21" con las fuentes */
+    const ro = new ResizeObserver(pedir);
+    ro.observe(cara);
+    ro.observe(svg);
+    const escenario = svg.closest('.hero-stage');
+    if (escenario) ro.observe(escenario);
+    angosto.addEventListener('change', pedir);
+    /* la primera vez, en el acto y no en el próximo frame: así no se llega a
+       pintar la franja en su lugar viejo y verla saltar */
+    alinear();
+  }
+</script>

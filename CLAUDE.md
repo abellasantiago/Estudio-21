@@ -791,6 +791,16 @@ leería como "ya visto" y nunca dibujaría en la primera carga).
   propósito (`overflow:hidden` en el contenedor para no sumar ancho al documento) y los
   extremos se disuelven contra el fade del propio SVG. **No costó un byte: el SVG ya
   viajaba en el HTML, apagado.**
+  **Y el "21" PISA el suelo del pabellón** (2026-12-06): centrada a secas, la
+  franja dejaba la base de los dígitos flotando entre el horizonte y el piso de la
+  nave. Un script al pie de `HeroWireframe.astro` mide dónde cae la base del "21"
+  (el 91,9% de la caja, la misma línea de `.ht-shadow`) y corre el `<svg>` con un
+  `translateY(var(--wf-y))` hasta que esa línea caiga en `y = 594` del viewBox —
+  el suelo de delante de la nave, entre la línea de piso de la esquina (584) y el
+  borde del baldosado (~601). Se mide y no se calcula porque dónde cae el "21"
+  depende del eyebrow y del cartel de abajo; un `ResizeObserver` lo rehace con la
+  ventana y con las fuentes. Sólo en ≤900px y sin motor: en escritorio el
+  wireframe cubre el escenario y su encuadre es otro.
 - **Textura técnica**: grano de papel (feTurbulence en data-URI, opacidad 0.07,
   `.lbg-grain`) en el fondo vivo. ⚠ **El grano NO lleva `mix-blend-mode`** y no
   es un olvido: es negro puro con alfa (el `feColorMatrix` deja R=G=B=0 y sólo
@@ -839,9 +849,12 @@ leería como "ya visto" y nunca dibujaría en la primera carga).
     gesto (mouse, scroll, toque, tecla) reinicia la cuenta a 6 s: a quien
     está usando la página no se le mueve nada debajo del cursor. No corre
     fuera del hero, con la pestaña oculta ni con reduced-motion.
-  · **En touch, el primer toque expande el cartel y el segundo entra**
-    (capturado en el script del componente, ANTES que el click del marco).
-    Tocar afuera o Escape lo vuelve a cerrar.
+  · **En touch, el cartel abre y cierra la foto, y para entrar se toca la
+    FOTO** (2026-12-06; capturado en el script del componente, ANTES que el
+    click del marco). Antes el segundo toque entraba toque donde toque, y
+    quien volvía a tocar el cartel para guardar la foto terminaba adentro
+    del showroom. Tocar la foto mientras sólo se asoma la abre, no entra.
+    Tocar afuera o Escape también la guarda.
   · **Antes de entrar el borde rasgado se alisa** (200 ms, `.is-entrando`):
     el marco crece desde un rectángulo y sobre el recorte quedaban asomando
     sus esquinas. El borde es un `polygon()` que arma el build con semilla
@@ -852,6 +865,13 @@ leería como "ya visto" y nunca dibujaría en la primera carga).
   · **≤900px el cartel entra en el flujo**, centrado bajo el "21", y la foto
     se expande HACIA ABAJO: hacia arriba tapaba el "21" entero en el
     teléfono, y en una tablet vertical se le montaba al "1".
+    **Ahí el rótulo es mínimo** (2026-12-06): "Showroom 3D" con el punto
+    y, debajo, el nombre, centrados — sin el renglón `barrio · unidades ·
+    año` ni la flecha, que lo volvían un bloque de texto compitiendo con
+    el título. El filete va DEBAJO del nombre: en reposo es una rayita
+    centrada y al abrirse se estira hasta el ancho de la foto
+    (`--foto-w`, `min(78vw, 300px)`), que se desenrolla desde ahí. En
+    escritorio el rótulo sigue completo.
   · En inmersivo el motor le escribe la opacidad con el resto del hero y lo
     pone en `visibility:hidden` al desvanecerse (si no, un hover invisible
     lo abría debajo de "Quiénes somos").
@@ -1375,10 +1395,14 @@ dibujo se edita el modelo, no un SVG.
   las fichas dominaban la página; topado, la celda sigue siendo la misma unidad de la
   retícula pero la ficha baja de alto (464 contra 559px) y la foto se lee como
   retrato de fichero, no como póster. El tope también ordena mobile, donde en una
-  columna el retrato se iba a ~500px. Como el slot mide lo mismo en todos los
-  breakpoints, el `sizes` del `<Picture>` es fijo (`264px`). En ≤600px la ficha va
-  **sin padding lateral**: en una columna esa sangría no separa de nada y
-  desalineaba el retrato respecto del título.
+  columna el retrato se iba a ~500px. **En ≤600px el equipo sigue de a DOS**
+  (2026-12-06), con el retrato a ancho de celda (~155px): en una columna eran
+  seis retratos grandes uno abajo del otro y unas cuatro pantallas de scroll;
+  de a dos la sección mide ~870px. Las celdas pierden la sangría del lado de
+  afuera, así los retratos arrancan y terminan en el borde del título. Por eso
+  el `sizes` tiene dos tramos: `(max-width: 600px) calc(50vw - 33px), 264px`
+  (la mitad de la página menos gutter y sangría — si cambia el padding de
+  `.person` en estudio.css, cambia ese número).
 
   ### Equipo · encuadre de los retratos
   Las seis fotos son **recortes sobre transparencia** (PNG con alfa, 800×1000),
@@ -2595,6 +2619,10 @@ de ancho (y en alturas de 390 a 1440), en la home y en la ficha de proyecto.
   `-8vh`.** El tamaño sale del ancho y el corrimiento salía del alto: en un teléfono
   vertical los −8vh lo subían tanto que sólo asomaba el pie de los dígitos bajo el
   navbar, como dos rectángulos grises sueltos. En pantallas apaisadas sigue en −8vh.
+  **Y en ≤760px los dos "21" fantasma no se muestran** (`.lbg-ghost`,
+  2026-12-06): aun con ese tope, en un teléfono los dos sangran tanto que se
+  leían cortados —el grande bajo el navbar, el chico en la esquina de abajo—.
+  Ahí el único "21" que se ve es el del hero.
 - **Ningún elemento oculto puede quedar posicionado fuera de pantalla.** Un
   navegador táctil ensancha el viewport de layout para incluirlo aunque el `body`
   lleve `overflow-x: hidden` (el escritorio no: por eso no se ve con el mouse). Fue

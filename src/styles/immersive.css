@@ -54,6 +54,15 @@ html.is-immersive .living-bg > *:not(.lbg-grain) {
   left: -3vw;
   color: var(--line);
 }
+/* En el teléfono los dos sangran tanto que no se leen como "21": el grande
+   asoma bajo el navbar como dos bloques grises cortados, y el chico como una
+   mancha en la esquina de abajo. Ahí el hero queda mejor sin ellos — el "21"
+   que importa es el del centro, y es el único que tiene que verse. */
+@media (max-width: 760px) {
+  .lbg-ghost {
+    display: none;
+  }
+}
 .lbg-note {
   font-family: var(--font-mono);
   font-size: 0.72rem;
