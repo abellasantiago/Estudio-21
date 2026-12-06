@@ -152,6 +152,22 @@ Pages queda como preview/staging gratis y no hace falta tocar nada de esto.
   salón principal, salón con hormigón visto, salón con parquet, detalle de escalera,
   barra, cocina y fachada nocturna. La galería conserva las proporciones de cada
   toma y carga las versiones grandes al abrir el visor.
+- **Terrazas de Italia** está terminado y desde el 2026-12-06 **se muestra
+  construido**: el estudio mandó tres fotos reales de la fachada y con eso se
+  rehízo la ficha entera. La **portada es la foto frontal** —antes era un render
+  del mismo encuadre, que ya no se usa en ninguna parte (queda en el historial
+  de git): al lado de la obra real el render no suma—. La galería abre con las
+  otras dos fotos (`galeria-01` el escorzo con el acceso y el número, `-02` el
+  encuadre cerrado), sigue con los dos renders de interior y azotea, y recién al
+  final tres de obra. Antes era al revés —seis de obra y dos renders—, o sea que
+  de un proyecto TERMINADO lo primero que se veía era un esqueleto de hormigón;
+  en la misma tanda se descartaron tres de obra que no le dicen nada a un
+  inversor (dos personas de espaldas, un interior en bruto lleno de encofrado y
+  un sótano con caños eléctricos y escombros).
+  ⚠ **Y por eso el proyecto ya NO lleva `portadaAspecto`**: ese `"1/1"` estaba
+  para el render, que era apaisado (1.33). La foto es vertical (0.667) y va en
+  el 6/7 de siempre: pierde un 31%, pero lo que pierde es cielo y pavimento —
+  el edificio entra entero y la reja queda completa (verificado recortando).
 - **Geometría del mapa** (`scripts/bajar-mapa.mjs` + `scripts/lib/shapefile.mjs`):
   baja la costa, los barrios de la Intendencia y las avenidas, y escribe
   `src/data/mapa/montevideo.json`. Se corre **a mano**, no en el build. Ver
@@ -217,7 +233,9 @@ Del lado de **la entrega**, siete cosas que son fáciles de romper:
     1400 para pantallas 2×. ⚠ **Los escalones se pasan ENTEROS, sin filtrarlos
     por el ancho de la foto**: Astro ya descarta los que el archivo no alcanza y
     agrega el ancho del archivo como último escalón. Filtrarlos en el componente
-    le sacaba ese último (Cavas de Haedo, de 946px, quedaba topada en 820);
+    le sacaba ese último (pasó con la portada vieja de Cavas de Haedo, de
+    946px, que quedaba topada en 820; hoy esa foto es de 1254px, pero la
+    regla vale igual para cualquier portada más chica que el tope);
     lo vigila `tests/build/imagenes.test.mjs`;
   · la portada de la ficha (ver "Página de proyecto": ≤480 / ≤1100 / ≤1263 / tope),
     que tenía un `sizes` fijo con el ancho del escritorio y en un teléfono bajaba
@@ -1561,18 +1579,17 @@ y al pie, sólo en los proyectos que lo tienen, la **entrada al showroom 3D**
   leve les da más presencia sin ser una decisión de encuadre por proyecto.
   Cuánto se recorta con el 6/7 (antes del 1.06× parejo): las verticales entre 7%
   y 13% (con el 4/5 anterior casi no perdían nada — el trade-off de ensanchar la
-  caja), las cuadradas ~14%, Cavas de Haedo (1.03) ~17%.
+  caja), las cuadradas ~14% (ahí entra Cavas de Haedo, que desde que el estudio
+  mandó la portada nueva es exactamente cuadrada).
   - **La proporción de la caja también se puede overridear por proyecto**, con
     `portadaAspecto` (ej. `"1/1"`) en el frontmatter — para cuando el 6/7 le
-    recorta demasiado a una foto muy apaisada. **Lo usan dos**: Patios del
-    Regimiento (1.41 — en 6/7 perdía ~39%, cuadrada ~29%) y Terrazas de Italia
-    (1.33), cuya portada es un render de fachada con la calle entera: en 6/7 se
-    veía el 57% de la foto, apretaba la fachada contra los bordes y cortaba al
-    ciclista por la mitad; cuadrada se ve el 67% y entra el edificio con sus
-    vecinos. Las dos quedan con la caja en 480×480: la foto se lee apaisada
-    igual, pero la ficha entera es 80px más baja que una de 6/7. Las dos llevan
-    tres viñetas, así que el texto entra cómodo en ese alto (330px medidos
-    contra los 480 de la foto). Villa Platero (1.50, ~43% en 6/7) se queda en el 6/7
+    recorta demasiado a una foto muy apaisada. **Hoy lo usa uno solo**: Patios
+    del Regimiento (1.41 — en 6/7 perdía ~39%, cuadrada ~29%), con la caja en
+    480×480: la foto se lee apaisada igual, pero la ficha entera es 80px más
+    baja que una de 6/7, y como lleva tres viñetas el texto entra cómodo en ese
+    alto (330px medidos contra los 480 de la foto). Lo usaba también Terrazas de
+    Italia mientras su portada fue el render apaisado; desde que es una foto
+    vertical volvió al 6/7. Villa Platero (1.50, ~43% en 6/7) se queda en el 6/7
     default: el edificio está centrado y el foco al centro lo toma bien.
   - ⚠ **El `widths`/`sizes` de la portada NO es el ancho de la caja.** Con
     `object-fit:cover`, el navegador escala la foto hasta que su lado más
@@ -2837,7 +2854,9 @@ archivo elegido (el descriptor `w` del candidato que bajó — `naturalWidth` NO
 sirve, viene corregido por densidad) con los píxeles físicos de su caja con
 `object-fit: cover`, en teléfono 1,75× y 3×, tablet 2×, laptop 1× y Mac 2×.
 Ninguna foto quedó por debajo de lo que tenía; las que siguen abajo de 1 lo
-están por el tamaño del archivo original (retratos a 3×, una portada de 946px).
+están por el tamaño del archivo original (retratos a 3×; la portada de 946px
+que figuraba acá era la vieja de Cavas de Haedo, hoy reemplazada por una de
+1254px).
 Donde ahora se baja un escalón más chico porque antes se pedía de más (portada
 de la ficha en el teléfono: 1280 en vez de 1680), el SSIM contra el original al
 tamaño físico baja de 0,9706 a 0,9647 con −31% de peso: la misma regla del
