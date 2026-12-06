@@ -78,10 +78,13 @@ gusten**: las 25 se rechazaron sin un criterio que permitiera iterar.
   **18% (63 → 51,7 KB)**, y para cobrarlo habría que escribir a mano un
   codificador woff2 y la clausura de GSUB (si se vacía el glifo de la ligadura
   "fi", "fiscales" sale con un agujero). No vale el riesgo por 11 KB.
-- `@astrojs/sitemap`, `sharp`, y una integración propia
-  (`scripts/lib/minificar-inline.mjs`) que minifica los `<script is:inline>` y los
-  JSON del HTML al publicar — ver "Peso de lo que se publica". Saltea
-  `public/showroom/`, que es código de terceros: ver "Showroom 3D".
+- `@astrojs/sitemap`, `sharp`, y **dos integraciones propias**:
+  `scripts/lib/minificar-inline.mjs`, que minifica los `<script is:inline>` y los
+  JSON del HTML al publicar — ver "Peso de lo que se publica"; y
+  `scripts/lib/subsitios-dev.mjs`, que en `npm run dev` resuelve a su
+  `index.html` una carpeta de `public/` (sin eso `/showroom/chana-i/` da 404 en
+  dev y el showroom no carga — ver "Showroom 3D"). La primera saltea
+  `public/showroom/`, que es código de terceros.
 - Imágenes con `<Picture>` de Astro (AVIF + WebP + srcset). **Las fuentes de
   `src/assets/` son AVIF**, generadas a mano con `scripts/optimizar-fotos.mjs` —
   ver "Fotos — formato, peso y entrega", que explica por qué AVIF y no WebP, y
@@ -1863,6 +1866,15 @@ manzana real, con recorrido aéreo, plantas, unidades, amenities y ciclo
 día/noche— vive **dentro del sitio**, en `/showroom/chana-i/`. No es un link
 que se va a otro lado: es una pieza más del dominio.
 
+Y en una pantalla que le dé lugar **no se navega**: la lámina del pie de la
+ficha crece hasta llenar la ventana y el showroom carga adentro, en un
+`<iframe>`, con una barra del sitio arriba que siempre tiene la salida
+(`ShowroomMarco.astro`, ver "El marco" más abajo). La decisión de fondo es
+esa barra: **vive FUERA del iframe**, así que pase lo que pase del otro lado
+—un error de JS, una sección que no vuelve— el visitante nunca queda
+encerrado. Donde el marco no entra (un teléfono) se navega como siempre, y
+ahí la vuelta la pone el propio showroom.
+
 - **Se publica desde `public/showroom/<slug>/`**, que Astro copia a `dist/` tal
   cual, sin tocar un byte. Son **117 archivos y 18 MB** (en `dist/`, 21 MB: las
   fotos de la entrada se suman aparte). Funciona ahí porque **todas sus rutas
@@ -1872,11 +1884,22 @@ que se va a otro lado: es una pieza más del dominio.
 - **Es código de terceros y se trata como tal.** No se refactoriza, no se le
   pasa el formateador y no se le corren las herramientas del sitio encima; los
   únicos cambios locales van marcados con un comentario `<!-- e21: … -->` para
-  que se puedan rehacer si llega una versión nueva. Hoy hay **dos**:
+  que se puedan rehacer si llega una versión nueva. Hoy hay **cuatro**:
   · el favicon y el apple-touch-icon apuntan a los del sitio
     (`../../favicon-48.png`, etc.), así la pestaña no cambia de icono al entrar;
-  · el pie decía "Sitio: estudio21arq.com" apuntando a un dominio que no existe
-    —era la ÚNICA puerta de vuelta del showroom—, y hoy apunta a `../../`.
+  · el pie de su sección Contacto decía "Sitio: estudio21arq.com" apuntando a
+    un dominio que no existe, y hoy apunta a `../../`;
+  · el bloque **`e21: MODO EMBEBIDO`**, al final del `<body>`: el único punto
+    de contacto con el sitio que lo embebe. Está todo junto a propósito — si
+    llega una versión nueva se vuelve a pegar ese bloque y no hay nada más que
+    buscar. Ver "El bloque embebido";
+  · y, en el `<head>`, **tres líneas** de ese mismo bloque que no podían
+    quedarse al final: la que pone la clase `e21-embed` y las dos reglas que
+    esconden la portada y el wordmark. ⚠ La portada trae su render de noche en
+    un `style="background-image:…"`, y un fondo sólo se baja si el elemento se
+    dibuja: con la clase puesta recién al final, la portada se dibujaba un
+    instante y el navegador se traía **288 KB que dentro del marco no se ven
+    nunca** (medido: la carga pasó de 4.770 a 4.482 KB).
 - ⚠ **Al traerlo del artifact hay que sacarle el envoltorio de la plataforma.**
   El `index.html` que entrega el artifact viene con un
   `<!doctype html><html><head>…<body>` de más al principio y un
@@ -1905,6 +1928,13 @@ el link (una puerta, no un botón con una foto al lado); el `.btn` de adentro es
 un `<span>` —afordancia, no control— así que hay un solo destino y una sola
 parada de tabulación.
 
+⚠ **El click no lo atiende este componente, sino `ShowroomMarco.astro`**, que
+es el dueño único de lo que pasa al tocarla —abrir el marco, o navegar con el
+telón—. La lámina es y sigue siendo un `<a href>` de verdad: sin JS navega
+como cualquier link y el showroom es una página entera. Si el click estuviera
+repartido en dos scripts, los dos tendrían que ponerse de acuerdo sobre cuál
+manda.
+
 - ⚠ **No es un CTA de venta**, y por eso no contradice la decisión de que la
   ficha no lleva ninguno (2026-11-04, reafirmada el 2026-11-10). Es
   **navegación**, como las flechas Anterior / Siguiente: lleva a otra pieza del
@@ -1922,7 +1952,8 @@ parada de tabulación.
   imagen de la lámina es literalmente lo que se ve del otro lado. Queda en WebP
   —`optimizar-fotos.mjs` la saltea— porque el AVIF salía más pesado (ver la
   regla `MIN_AHORRO` en "Fotos").
-- ⚠ **Hacia el showroom NO hay transición entre páginas, y eso está escrito.**
+- ⚠ **Cuando se NAVEGA al showroom no hay transición entre páginas, y eso
+  está escrito.**
   Una transición entre documentos necesita el opt-in de `@view-transition` en
   LAS DOS páginas, y el showroom no es una página de Astro: no lo tiene. Sin
   decirlo, Chrome la arranca igual, del otro lado descubre que nadie la
@@ -1932,7 +1963,8 @@ parada de tabulación.
   `skipTransition()`. Verificado A/B sobre el build: sin el salteo hay error,
   con él la consola queda limpia. Cualquier otro sitio que se sirva desde
   `public/` entra por la misma puerta.
-- **El telón**: al hacer click la página se funde a tinta antes de navegar, y
+- **El telón** (sólo en el camino que NAVEGA — un teléfono, o sin JS del lado
+  del marco): al hacer click la página se funde a tinta antes de navegar, y
   del otro lado la portada del showroom también es de noche, así que el salto no
   se percibe como un corte sino como entrar. Es progressive enhancement puro
   —sin JS, o con `prefers-reduced-motion`, el link navega como cualquier otro—
@@ -1979,6 +2011,185 @@ legibilidad" no sirve acá, porque el fondo no es un color declarado):
 
 El botón es el mismo primario invertido a papel de Contacto (15,5:1); la regla
 vive en `global.css`, al lado de la de `.contact`.
+
+### El marco — `ShowroomMarco.astro`
+`src/components/ShowroomMarco.astro` + `src/styles/showroom-marco.css`. Es el
+dueño de lo que pasa al tocar la lámina: abrir el showroom ahí mismo, o —donde
+no entra— navegar con el telón.
+
+- **Dónde entra: `(min-width: 760px) and (min-height: 560px)`.** El corte es
+  geométrico, como los demás del sitio: el showroom trae su propia barra de
+  56px y acá se le suma la del sitio, así que en una pantalla corta entre las
+  dos se comen la escena; y por debajo de 760px su navegación ya colapsa en
+  hamburguesa. Abajo de eso el showroom se lleva la pantalla entera, que es lo
+  que necesita.
+- **Crece por `clip-path`, no por alto/ancho.** El contenido está en su tamaño
+  final desde el primer frame y lo único que se mueve es el recorte: el iframe
+  no se re-maqueta a mitad de la animación (sería un reflow de la escena 3D en
+  cada cuadro). Los cuatro lados salen del rect de la lámina, medido al abrir.
+- ⚠ **Se destapa y se mide con la transición APAGADA** (`is-encuadrando`), y
+  eso no es de más: al pasar de `display:none` a visible el navegador arranca
+  igual una transición desde el estilo viejo —donde las variables del encuadre
+  todavía no existían, o sea los cuatro lados en 0— y **esa** transición se
+  queda con el punto de partida. El síntoma es que el marco aparece de golpe a
+  pantalla completa y lo único que anima es el radio de la esquina; se midió
+  así antes de arreglarlo. Un reflow forzado (`offsetWidth`) en el mismo turno
+  **no alcanza**: el punto de partida es el estilo del último frame, no el que
+  quedó en el DOM. Por eso primero pasa un frame quieto y recién el siguiente
+  anima (dos `requestAnimationFrame`), con un **reloj de respaldo de 150 ms**
+  porque el rAF puede no llegar nunca: una pestaña puede estar
+  `visibilityState: 'visible'` y no recibir un solo frame (un panel tapado, una
+  ventana fuera de pantalla), y ahí el marco se quedaba destapado con el
+  recorte clavado en la lámina. Lo cubre `tests/e2e/showroom.test.mjs`.
+- ⚠ **El marco y el telón se mudan al `<body>` al arrancar**, y hacen falta las
+  dos razones: son `position: fixed`, así que un `transform` o un `filter` en
+  cualquier ancestro los volvería fijos respecto de ESE ancestro; y al abrir se
+  duerme (`inert`) todo hijo del `<body>` que no sea el marco — naciendo dentro
+  del `<article>`, el que se dormía era el `<main>` que lo CONTIENE, o sea el
+  marco mismo. **No se podía clickear ni enfocar nada adentro** y los lectores
+  de pantalla tampoco lo veían. Verificado con `elementFromPoint`, que sobre el
+  botón de cerrar devolvía el `<body>`.
+- **La foto de la lámina viaja al marco**: se clona el `<picture>` que ya está
+  en pantalla —mismo archivo, ya decodificado, cero pedidos nuevos— y se anima
+  su `inset` desde la posición real de `.sre-foto` hasta llenar la caja. Se
+  mide `.sre-foto` y no la lámina porque esa caja es 112% de alto (el paralaje
+  la corre ±5%) y su rect ya trae el transform aplicado. ⚠ El
+  `object-position` de `.sx-foto img` tiene que ser **el mismo** que el de
+  `.sre-foto img` (hoy `46% 26%`): si no, el edificio pega un saltito al abrir.
+  Animar `inset` cuesta un layout por frame y se paga a propósito: un
+  `transform` rompería el recorte del `object-fit: cover`.
+- ⚠ **El iframe NO arranca en `opacity: 0`.** Un iframe transparente puede
+  quedar afuera del rasterizado, y entonces el `decode()` de las texturas del
+  showroom no resuelve nunca: se queda clavado en "Cargando el barrio" al 6% y
+  no entra jamás (reproducido con la ventana tapada; el salvavidas de los 30 s
+  saltaba y se veía su portada). Va **opaco desde el primer frame y TAPADO por
+  la foto**, que es la que se desvanece al estar listo: se ve exactamente igual
+  y el showroom carga como si estuviera solo.
+- **La barra del sitio vive FUERA del iframe**, y es la razón de fondo para
+  embeber: pase lo que pase adentro, la salida está. Lleva el nombre del
+  estudio, el del proyecto y dos controles —pantalla completa y cerrar—, en la
+  densidad de `.btn--sm` (36px). Medido sobre la tinta plana: "Estudio 21"
+  **15,5:1**, el nombre de la obra y los botones **4,9:1**, los tres a 12px
+  (`--mono-dato`, el piso). El anillo de foco va en `--petrol-tint`, la misma
+  excepción que hacen Contacto y el pie (el petróleo sobre tinta da 1,9:1).
+- **El cargador muestra el progreso REAL del showroom**, que llega por
+  `postMessage`: no es una barra decorativa que corre sola — si la descarga se
+  traba, se traba la barra. Va sobre la foto, con el mismo pozo de tinta de la
+  lámina. ⚠ Ahí tampoco vale la tabla invertida de la tinta (ver la lámina);
+  medido con el auditor de píxeles sobre el render real (p95 de luminancia bajo
+  cada caja): título **10,7:1**, el mono del renglón de datos **6,8:1**, el
+  porcentaje **10,9:1**.
+- **Cerrar destruye el iframe**, y no lo esconde: es lo que libera el contexto
+  WebGL y los 18 MB de modelo — escondido, el showroom seguiría dibujando
+  detrás mientras se lee la ficha. Se cierra con el botón, con Escape (el de
+  adentro del iframe lo reenvía el bloque embebido) y con el "atrás" del
+  navegador. Verificado que la vuelta deja la ficha igual: scroll exacto, nada
+  inerte, scroll de la página liberado, foco de vuelta en la lámina.
+- ⚠ **El historial hay que DESANDARLO, y son varios pasos.** El showroom
+  enruta por hash y **la navegación de un iframe agrega entradas al historial
+  de la página de afuera**: después de un rato adentro quedan tantas como
+  secciones se visitaron. Mientras el marco está abierto eso está bien —"atrás"
+  recorre sus secciones, que es su navegación—, y la última entrada, la que
+  puso `abrir()`, es la que cierra el marco. Pero al cerrar a mano hay que
+  deshacerlas, si no el visitante se come una tanda de pasos que no cambian
+  nada en pantalla antes de salir de la ficha. Tres cosas verificadas en Chrome
+  que hacen que esto sea así y no más simple:
+  · atravesar una entrada que creó un iframe **no dispara `popstate`** en la
+    página de afuera, así que los pasos los marca un reloj (90 ms) y no un
+    evento — esperándolo, el primer paso se cuelga;
+  · esas entradas **no se van al destruir el iframe**, aunque la spec diga que
+    sí;
+  · se frena por el **estado** (`{sx:1}`, que puso `abrir`) y no por una cuenta
+    de pasos: si el visitante ya volvió unas cuantas veces por su cuenta
+    mientras estaba adentro, una cuenta fija se pasaría de largo y lo sacaría
+    de la ficha. El tope de 15 es la red, no el mecanismo.
+  Y al arrancar se hace `history.replaceState(null, '')` si el estado viene
+  marcado: una recarga con el marco abierto devuelve la marca puesta y el marco
+  cerrado, y esa entrada no es nuestra.
+- **Pantalla completa**, con dos salidas de emergencia: si `requestFullscreen`
+  no existe (iOS no deja poner en pantalla completa nada que no sea un
+  `<video>`) o si el navegador la rechaza (un webview embebido contesta
+  `Permissions check failed`), el botón abre el showroom como página entera, que
+  es pantalla completa de verdad. El `fullscreenchange` actualiza
+  `aria-pressed`, el `aria-label` y el texto visible.
+- **Tres salvavidas encadenados** para que nadie se quede mirando una barra que
+  no avanza:
+  · una **red corta**, para el caso que de verdad pasó: que lo que carga adentro
+    NO sea el showroom. El bloque embebido avisa `hola` apenas arranca; si el
+    iframe terminó de cargar y a los **4 s** nadie dijo nada, se muestra lo que
+    haya — el problema a la vista es mejor que una barra clavada en 0%;
+  · el bloque embebido se devuelve su propia portada a los **30 s** y avisa
+    `demora`;
+  · y si ni ese mensaje llega, el marco se muestra igual a los **45 s**.
+- **Sin JS, o con el marco fuera de lugar, no se pierde nada**: la lámina es un
+  link y el showroom es una página. Con `prefers-reduced-motion` el marco abre y
+  cierra de una, sin crecimiento ni telón.
+
+### El bloque embebido — el contrato
+Al final del `<body>` del showroom (marcador `e21: MODO EMBEBIDO`). Dos modos,
+uno solo activo por vez:
+
+- **SUELTO** (sin `?embed`): el showroom se ve como página propia. Lo único que
+  agrega es la puerta de vuelta — el rótulo de la esquina de la barra pasa a
+  decir **"← ESTUDIO 21"** y lleva a `../../`, y en la portada, que no tiene
+  barra, el "Estudio 21 Arquitectos" del pie pasa a ser un link.
+  ⚠ **NO va un botón flotante arriba a la izquierda**, que fue el primer
+  intento: ahí tapa el menú hamburguesa del showroom en el teléfono (medido: el
+  botón ocupa de 10 a 140px y la hamburguesa vive de 18 a 58) y su propio
+  rótulo en el escritorio. Reusando el rótulo —que ya es un `<a>` y ya es un
+  recuadro de la barra— la esquina queda con una sola marca, y es la que lleva
+  a casa; lo que pierde, su "volver al inicio", lo cubre "Edificio", que es el
+  primer ítem del menú y va al mismo lado.
+- **EMBEBIDO** (`?embed=1`): se saltea su portada (el visitante YA hizo click
+  afuera, pedirle un segundo click es absurdo), se esconde su wordmark (el
+  marco ya dice "Chaná I — Showroom": si no, el nombre queda dos veces), se le
+  pasa al marco el progreso real de carga y se le avisa cuando Escape no lo usó
+  nadie de ese lado (su visor de renders y su ficha de unidad se lo quedan
+  primero, y eso está bien).
+
+⚠ **El marco no lee el DOM del showroom**: todo lo que necesita saber viaja por
+`postMessage`, y el contrato son **cinco mensajes** — `hola` (señal de vida, lo
+primero que sale), `progreso` (`f` de 0 a 1 y el texto), `listo`, `demora` y
+`cerrar`. Mientras se respeten, adentro puede cambiar cualquier cosa. Del lado
+del marco, cada mensaje se valida por `e.source` (que sea SU iframe) y por
+`e.origin`.
+
+### Cuánto tarda en abrir, y lo que ya se probó para acelerarlo
+Medido con Chrome por CDP contra un servidor que imita a GitHub Pages (gzip y
+`max-age=600`), 1440×900, abriendo el marco desde la ficha:
+
+| | tiempo hasta "Listo" | red |
+|---|---|---|
+| primera vez (caché fría) | **5,7 s** | 53 pedidos, **4,48 MB** |
+| segunda vez (todo en caché) | **4,3 s** | 0 KB |
+
+⚠ **Lo que tarda NO es la descarga: es el CPU del propio showroom.** Con la red
+en cero sigue tardando 4,3 s, armando la escena a partir de 1 MB de JSON y
+3,3 MB de texturas WebP. Son sus assets y su motor —código de terceros, no se
+toca— así que ahí no hay nada que apretar desde el sitio. Lo que sí era nuestro
+ya se sacó: los 288 KB de la portada que no se ve (ver los parches `e21:`).
+
+Dos cosas que parecen la optimización obvia y están **medidas y descartadas**:
+- **Adelantar el documento del showroom con `<link rel="prefetch">` al pasar el
+  mouse por la lámina** —el mismo trato que el sitio les da a las fichas— **no
+  sirve acá**: Chrome no reusa la caché de prefetch para la navegación de un
+  *iframe*. Verificado contra el servidor con `max-age=600`: el iframe vuelve a
+  bajar los 194 KB del documento igual (`transferSize` 194.728 las dos veces).
+  O sea que no acelera nada y duplica la descarga.
+- **Montar el iframe antes del click** (al acercarse la lámina al viewport)
+  sería más rápido de verdad, y por eso mismo no va: pondría a andar un motor
+  3D y 4,5 MB de descarga detrás de la ficha a todo el que baje hasta el pie,
+  haya querido entrar o no.
+
+⚠ **El showroom no carga en `npm run dev` si falta `e21:subsitios-dev`.** El
+servidor de desarrollo sirve `public/` por ruta EXACTA: `/showroom/chana-i/`
+daba **404** y sólo andaba escribiendo `…/index.html`. En el build no pasa
+—cualquier servidor estático resuelve la carpeta— así que es un fallo que sólo
+se ve donde más se mira. Y se veía feo: el marco cargaba la página de error
+adentro del iframe, nadie mandaba el progreso y **la barra se quedaba en 0%
+para siempre, sin un solo error en la consola**. Lo arregla la integración
+(`scripts/lib/subsitios-dev.mjs`, middleware de desarrollo, no toca el build) y
+lo cuida una prueba que levanta su propio `astro dev`.
 
 **Desde el sitio se entra sólo por la ficha de Chaná I**, y por ahora queda
 así. Dos cosas que el estudio ya dijo que quiere revisar más adelante
@@ -2225,6 +2436,11 @@ de ancho (y en alturas de 390 a 1440), en la home y en la ficha de proyecto.
   Es geométrico y está explicado en "Página de proyecto": por debajo de eso la
   lista de características pasa el alto de la foto y las dos columnas quedan
   disparejas.
+- **760px de ancho + 560px de ALTO** → piso del marco del showroom 3D
+  (`ShowroomMarco.astro`). También geométrico: el showroom trae su barra de
+  56px y el marco le suma la suya, y por debajo de 760px la navegación del
+  showroom colapsa en hamburguesa. Debajo de eso la lámina NAVEGA, con el
+  telón.
 - **1000px + `hover: hover` + `pointer: fine`** → las flechas Anterior /
   Siguiente pasan de banda al pie a pastilla flotante en los bordes
   (`proyecto-nav.css`). Es el único corte del sitio que **no** es geométrico:
@@ -2431,6 +2647,18 @@ para otro ejecutable). Nada de Playwright ni Puppeteer.
   y el ancho del documento con emulación TÁCTIL en 320, 768, 844×390 y 1024, que
   es donde un elemento oculto fuera de pantalla ensancha la página y el
   escritorio no lo muestra).
+  Y `tests/e2e/showroom.test.mjs`, el marco del showroom 3D: nueve pruebas,
+  cada una reproduciendo un fallo que se confirmó en Chrome antes de
+  corregirlo — que el marco CREZCA desde la lámina en vez de aparecer de
+  golpe, que sus controles reciban el puntero y el foco (el `inert` que se
+  comía el marco entero), que cerrar devuelva la ficha igual (scroll, inert,
+  foco, historial), el Escape reenviado desde adentro del iframe, el camino con
+  menos movimiento, el camino que navega en un teléfono, y que el showroom
+  suelto tenga vuelta al sitio sin taparse el menú, y que `/showroom/<slug>/`
+  se sirva en `npm run dev` (esa última levanta su propio servidor de
+  desarrollo, así que corre aunque no haya preview). Son del tipo que no se ve
+  leyendo el código ni en una captura quieta: el marco "andaba" igual, nada
+  más que mal.
 - Las transiciones entre páginas **no** tienen prueba automática: Chromium
   headless a veces descarta una (en la consola aparece `InvalidStateError:
   Transition was aborted… ViewTransition opt-in disabled`, que emite el navegador

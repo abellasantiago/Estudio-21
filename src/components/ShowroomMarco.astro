@@ -1,0 +1,485 @@
+---
+/*
+ * MARCO DEL SHOWROOM 3D
+ * El showroom (`public/showroom/<slug>/`, ver CLAUDE.md → "Showroom 3D")
+ * se abre DENTRO de la ficha: la lámina de `ShowroomEntrada.astro` crece
+ * hasta llenar la ventana y el showroom carga adentro, en un <iframe>.
+ * No se navega, así que no se sale del sitio.
+ *
+ * Este componente es dueño de TODO lo que pasa al tocar la lámina —
+ * también de navegar a la página suelta donde el marco no entra (un
+ * teléfono), con su telón. Si el click estuviera repartido en dos
+ * scripts, los dos tendrían que ponerse de acuerdo sobre cuál manda.
+ *
+ * El porqué de cada decisión visual está en src/styles/showroom-marco.css;
+ * acá sólo quedan las del marcado y las del comportamiento.
+ */
+import '../styles/showroom-marco.css';
+
+interface Props {
+  nombre: string;
+  /* la URL del showroom, con barra final */
+  href: string;
+}
+
+const { nombre, href } = Astro.props;
+---
+
+{/* El telón es para el camino que SÍ navega (teléfono, o sin soporte):
+    la página se funde a tinta y del otro lado la portada del showroom
+    también es de noche, así que no hay corte. Vive fuera de la lámina
+    porque es de la pantalla entera. */}
+<div class="sre-telon" aria-hidden="true"></div>
+
+<div
+  class="sx"
+  data-sx
+  data-sx-href={href}
+  hidden
+  role="dialog"
+  aria-modal="true"
+  aria-label={`Showroom 3D de ${nombre}`}
+>
+  {/* La barra es del SITIO y vive FUERA del iframe: es la razón de fondo
+      para embeber. Pase lo que pase adentro, la salida está. */}
+  <div class="sx-barra">
+    <p class="sx-id">
+      <b>Estudio 21</b><i aria-hidden="true">·</i><span>{nombre}<span class="sx-id-larga"> — Showroom</span></span>
+    </p>
+    {/* El `aria-label` no es redundante con el texto: en pantallas
+        angostas la etiqueta se oculta y queda sólo el icono, que es
+        decorativo. Con el label, el botón se llama igual siempre. */}
+    <div class="sx-ctrl">
+      <button type="button" class="sx-b" data-sx-fs aria-pressed="false" aria-label="Pantalla completa">
+        <i aria-hidden="true">⛶</i><span class="sx-b-txt">Pantalla completa</span>
+      </button>
+      <button type="button" class="sx-b" data-sx-x aria-label={`Cerrar el showroom y volver a ${nombre}`}>
+        <i aria-hidden="true">✕</i><span class="sx-b-txt">Cerrar</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="sx-caja">
+    {/* la foto la CLONA el script desde la lámina: es el mismo archivo ya
+        descargado y decodificado, así el crecimiento no espera nada */}
+    <div class="sx-foto" data-sx-foto></div>
+
+    <div class="sx-carga" data-sx-carga>
+      <p class="sx-carga-tit">{nombre}</p>
+      <p class="sx-carga-k">
+        <span data-sx-txt role="status">Cargando el barrio</span><b data-sx-pct>0%</b>
+      </p>
+      <div class="sx-riel"><i data-sx-riel></i></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  /*
+   * Abrir, cargar y cerrar el showroom sin dejar la ficha.
+   *
+   * Progressive enhancement puro: la lámina es un <a> de verdad a la URL
+   * del showroom, así que sin JS —o si algo de acá falla— el link navega
+   * como cualquier otro y el showroom sigue siendo una página entera.
+   */
+  const marco = document.querySelector<HTMLElement>('[data-sx]');
+  const lamina = document.querySelector<HTMLAnchorElement>('a[data-sre]');
+  const telon = document.querySelector<HTMLElement>('.sre-telon');
+
+  if (marco && lamina) {
+    const destino = marco.dataset.sxHref || lamina.href;
+    const caja = marco.querySelector<HTMLElement>('.sx-caja')!;
+    const hueco = marco.querySelector<HTMLElement>('[data-sx-foto]')!;
+    const riel = marco.querySelector<HTMLElement>('[data-sx-riel]')!;
+    const pct = marco.querySelector<HTMLElement>('[data-sx-pct]')!;
+    const texto = marco.querySelector<HTMLElement>('[data-sx-txt]')!;
+    const bFs = marco.querySelector<HTMLButtonElement>('[data-sx-fs]')!;
+    const bX = marco.querySelector<HTMLButtonElement>('[data-sx-x]')!;
+
+    /*
+     * Dónde entra el marco. El corte es geométrico, como los demás del
+     * sitio: el showroom trae su propia barra de 56px y acá se le suma la
+     * del sitio, así que en una pantalla corta entre las dos se comen la
+     * escena; y por debajo de 760px su navegación ya colapsa en
+     * hamburguesa. Abajo de eso el showroom se lleva la pantalla entera,
+     * que es lo que necesita, y la vuelta la da su propio botón
+     * "← Estudio 21" (bloque `e21: MODO EMBEBIDO`).
+     */
+    const cabe = matchMedia('(min-width: 760px) and (min-height: 560px)');
+    const quieto = matchMedia('(prefers-reduced-motion: reduce)');
+
+    /*
+     * El marco y el telón se mudan al <body>, y hacen falta las dos
+     * razones:
+     *
+     * · son `position: fixed`, y un `transform`, un `filter` o un
+     *   `will-change` en cualquier ancestro los convertiría en fijos
+     *   RESPECTO DE ESE ANCESTRO: quedarían recortados adentro de la
+     *   ficha en vez de tapar la ventana;
+     * · al abrir se duerme (`inert`) todo hijo del <body> que no sea el
+     *   marco. Naciendo dentro del <article>, el que se dormía era el
+     *   <main> que lo contiene — o sea el marco mismo: no se podía
+     *   clickear ni enfocar nada adentro, y el teclado y los lectores de
+     *   pantalla tampoco lo veían. Verificado con `elementFromPoint`,
+     *   que sobre el botón de cerrar devolvía el <body>.
+     *
+     * Nacen donde nacen porque el componente vive al pie de la lámina;
+     * mudarlos acá no cuesta nada (están ocultos) y deja el marcado del
+     * componente junto a lo que describe.
+     */
+    if (telon && telon.parentElement !== document.body) document.body.appendChild(telon);
+    if (marco.parentElement !== document.body) document.body.appendChild(marco);
+
+    /*
+     * Una recarga con el marco abierto devuelve la página con la marca de
+     * historial puesta y el marco cerrado (el estado sobrevive al reload,
+     * el DOM no). Si quedara, `desandar()` creería que esa entrada es
+     * suya y al cerrar se volvería de más, saliendo de la ficha. Se borra
+     * al arrancar, que es el único momento en que se sabe que es basura.
+     */
+    if (history.state && (history.state as any).sx) history.replaceState(null, '');
+
+    let iframe: HTMLIFrameElement | null = null;
+    let abierto = false;
+    /* si el showroom dio señal de vida (su mensaje `hola`) */
+    let hablo = false;
+    let cerrando = false;
+    let salvavidas = 0;
+    const dormidos: Element[] = [];
+
+    /* ---- el rectángulo del que sale y al que vuelve ---- */
+    const px = (n: number) => Math.round(n) + 'px';
+    function encuadrar() {
+      const l = lamina!.getBoundingClientRect();
+      marco!.style.setProperty('--sx-t', px(l.top));
+      marco!.style.setProperty('--sx-r', px(innerWidth - l.right));
+      marco!.style.setProperty('--sx-b', px(innerHeight - l.bottom));
+      marco!.style.setProperty('--sx-l', px(l.left));
+
+      /*
+       * La foto arranca EXACTAMENTE donde está la de la lámina. Se mide
+       * `.sre-foto` y no la lámina: esa caja es 112% de alto (el paralaje
+       * la corre ±5%) y su rect ya trae el transform aplicado, así que es
+       * la posición real en pantalla. Medirla mal es lo que hace que el
+       * edificio pegue un saltito al abrir.
+       */
+      const f = (lamina!.querySelector('.sre-foto') || lamina!).getBoundingClientRect();
+      const c = caja.getBoundingClientRect();
+      marco!.style.setProperty('--sx-ft', px(f.top - c.top));
+      marco!.style.setProperty('--sx-fr', px(c.right - f.right));
+      marco!.style.setProperty('--sx-fb', px(c.bottom - f.bottom));
+      marco!.style.setProperty('--sx-fl', px(f.left - c.left));
+    }
+
+    /* ---- abrir ---- */
+    function abrir() {
+      if (abierto || cerrando) return;
+      abierto = true;
+
+      /*
+       * Se destapa ANTES de medir —un elemento con `hidden` no tiene caja—
+       * y se mide y se escribe todo en el mismo turno, sin ceder el hilo:
+       * así no se llega a pintar un solo frame con la foto en el lugar
+       * equivocado.
+       */
+      /* ver la cabecera de `is-encuadrando` en la hoja: se destapa y se
+         mide con la transición APAGADA, si no el cambio de `display` se
+         queda con el punto de partida y el marco no crece */
+      marco!.classList.add('is-encuadrando');
+      marco!.hidden = false;
+      encuadrar();
+
+      /* la misma foto que ya está en pantalla: mismo archivo, ya
+         decodificado, cero pedidos nuevos */
+      const retrato = lamina!.querySelector('picture, img');
+      if (retrato && !hueco.firstChild) {
+        const copia = retrato.cloneNode(true) as HTMLElement;
+        copia.removeAttribute('data-sre-foto');
+        hueco.appendChild(copia);
+      }
+
+      /* el resto de la página deja de existir para el teclado y para los
+         lectores de pantalla mientras el marco está abierto */
+      for (const hijo of Array.from(document.body.children)) {
+        if (hijo !== marco && !hijo.hasAttribute('inert')) {
+          hijo.setAttribute('inert', '');
+          dormidos.push(hijo);
+        }
+      }
+      document.documentElement.classList.add('sx-abierto');
+      history.pushState({ sx: 1 }, '');
+
+      iframe = document.createElement('iframe');
+      iframe.title = marco!.getAttribute('aria-label') || 'Showroom 3D';
+      iframe.setAttribute('allow', 'fullscreen; xr-spatial-tracking; accelerometer; gyroscope');
+      iframe.src = destino + (destino.includes('?') ? '&' : '?') + 'embed=1';
+      caja.appendChild(iframe);
+
+      /*
+       * Salvavidas del salvavidas: el bloque embebido ya se devuelve la
+       * portada a los 30 s y avisa `demora`. Si ni ese mensaje llega
+       * (un error de JS allá, un archivo que no bajó), a los 45 se
+       * muestra el iframe igual — mejor su pantalla que una barra
+       * cargando para siempre.
+       */
+      salvavidas = window.setTimeout(() => marco!.classList.add('is-listo'), 45000);
+
+      /*
+       * Y una red corta, para el caso que de verdad pasó: que lo que carga
+       * adentro NO sea el showroom. En `npm run dev` la carpeta
+       * `/showroom/<slug>/` daba 404 (lo arregla `subsitios-dev`), y el
+       * marco se comía la página de error con la barra clavada en 0% y la
+       * consola limpia. Lo mismo valdría para un error de JS allá adentro o
+       * un iframe bloqueado. El bloque embebido avisa `hola` apenas
+       * arranca: si el documento terminó de cargar y a los 4 s nadie dijo
+       * nada, se muestra lo que haya — el problema a la vista es mejor que
+       * una barra que no avanza.
+       */
+      iframe.addEventListener('load', () => {
+        window.setTimeout(() => {
+          if (!hablo && abierto) marco!.classList.add('is-listo');
+        }, 4000);
+      });
+
+      /*
+       * El crecimiento: se enciende el movimiento y se pide el estado
+       * final un frame después de haber dejado el encuadre puesto.
+       *
+       * ⚠ El punto de partida de una transición es el estilo del
+       * último frame, no el que haya quedado en el DOM: por eso primero
+       * tiene que pasar un frame con el marco destapado y quieto (de eso
+       * se encarga `is-encuadrando`) y recién en el siguiente se anima.
+       * Un reflow forzado (`offsetWidth`) en el mismo turno NO alcanza.
+       *
+       * ⚠ Y un reloj de respaldo, porque el rAF puede no llegar NUNCA:
+       * una pestaña puede estar `visibilityState: 'visible'` y no recibir
+       * un solo frame (un panel tapado, una ventana fuera de pantalla), y
+       * ahí el marco se quedaba destapado con el recorte clavado en la
+       * lámina y el iframe cargando detrás. Pasados 150 ms se abre igual,
+       * sin animación, que es lo correcto para una pantalla que nadie
+       * está mirando.
+       */
+      const abrirYa = () => {
+        if (!abierto) return;
+        marco!.classList.remove('is-encuadrando');
+        marco!.classList.add('is-abierto');
+      };
+      if (quieto.matches) abrirYa();
+      else {
+        const red = window.setTimeout(abrirYa, 150);
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            clearTimeout(red);
+            abrirYa();
+          })
+        );
+      }
+
+      setTimeout(() => abierto && bX.focus({ preventScroll: true }), quieto.matches ? 0 : 620);
+    }
+
+    /* ---- cerrar ---- */
+    function cerrar(despues?: () => void) {
+      if (!abierto || cerrando) return;
+      cerrando = true;
+      abierto = false;
+      clearTimeout(salvavidas);
+
+      const irse = () => {
+        encuadrar(); // la página pudo cambiar de tamaño mientras tanto
+        marco!.classList.remove('is-abierto');
+
+        const limpiar = () => {
+          /* destruir el iframe —y no esconderlo— es lo que libera el
+             contexto WebGL y los 18 MB de modelo; escondido, el showroom
+             seguiría dibujando detrás mientras se lee la ficha */
+          if (iframe) {
+            iframe.remove();
+            iframe = null;
+          }
+          hablo = false;
+          marco!.classList.remove('is-listo');
+          marco!.classList.remove('is-encuadrando');
+          marco!.hidden = true;
+          hueco.replaceChildren();
+          riel.style.width = '0%';
+          pct.textContent = '0%';
+          for (const hijo of dormidos) hijo.removeAttribute('inert');
+          dormidos.length = 0;
+          document.documentElement.classList.remove('sx-abierto');
+          cerrando = false;
+          lamina!.focus({ preventScroll: true });
+          if (despues) despues();
+        };
+
+        if (quieto.matches) limpiar();
+        else setTimeout(limpiar, 600);
+      };
+
+      /* en pantalla completa hay que salir primero, si no el marco se
+         encoge dentro de una pantalla que después desaparece */
+      if (document.fullscreenElement) document.exitFullscreen().then(irse, irse);
+      else irse();
+    }
+
+    /*
+     * Al cerrar a mano hay que DESANDAR el historial, y son varios pasos,
+     * no uno.
+     *
+     * El showroom enruta por hash (#edificio, #plantas, #u-108…) y la
+     * navegación de un iframe agrega entradas al historial de la página
+     * de afuera: después de un rato adentro quedan tantas entradas como
+     * secciones se visitaron. Si no se deshacen, el visitante que cierra
+     * y aprieta "atrás" se come una tanda de pasos que no cambian nada en
+     * pantalla antes de salir de la ficha.
+     *
+     * Lo que las distingue es el estado: todas esas entradas son del
+     * MISMO documento, así que todas llevan el `{sx:1}` que puso `abrir`;
+     * la de antes de abrir, no. Entonces se vuelve de a un paso mientras
+     * el estado siga marcado, y se frena solo al llegar a la de antes.
+     *
+     * ⚠ Los pasos los marca un reloj y no `popstate`, y eso NO es pereza:
+     * atravesar una entrada que creó un iframe no dispara `popstate` en
+     * la página de afuera (verificado en Chrome; y las entradas tampoco
+     * se van al destruir el iframe, aunque la spec diga que sí). Sin el
+     * reloj, el primer paso se queda esperando un evento que no llega.
+     *
+     * Parar por el ESTADO y no por una cuenta de pasos es lo que lo hace
+     * seguro: si el visitante ya volvió unas cuantas veces por su cuenta
+     * mientras estaba adentro, una cuenta fija se pasaría de largo y lo
+     * sacaría de la ficha. El tope de 15 es la red por si un navegador no
+     * conserva el estado — mejor quedarse corto que colgarse.
+     */
+    let desandando = false;
+    function desandar() {
+      if (desandando) return;
+      desandando = true;
+      let pasos = 0;
+      const paso = () => {
+        if (pasos++ > 15 || !history.state || !(history.state as any).sx) {
+          desandando = false;
+          return;
+        }
+        history.back();
+        setTimeout(paso, 90);
+      };
+      paso();
+    }
+
+    /* Cerrar a mano: primero se cierra —que destruye el iframe— y recién
+       con el marco afuera se desanda el historial. */
+    function pedirCierre() {
+      if (!abierto) return;
+      cerrar(desandar);
+    }
+
+    /* ---- el click de la lámina ---- */
+    lamina.addEventListener('click', (e) => {
+      /* click con modificador (otra pestaña, otra ventana) o botón que no
+         es el principal: no es nuestro asunto */
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+
+      if (cabe.matches) {
+        e.preventDefault();
+        abrir();
+        return;
+      }
+
+      /* ---- no entra: se navega, con el telón ---- */
+      if (quieto.matches || !telon) return; // el link hace lo suyo
+      e.preventDefault();
+      let yendo = false;
+      const ir = () => {
+        if (yendo) return;
+        yendo = true;
+        location.href = destino;
+      };
+      telon.addEventListener('transitionend', ir, { once: true });
+      setTimeout(ir, 700); // salvavidas: si la transición no llega, se va igual
+      document.documentElement.classList.add('sre-entrando');
+    });
+
+    /* ---- los controles del marco ---- */
+    bX.addEventListener('click', pedirCierre);
+
+    /* la salida de emergencia de "pantalla completa": el showroom como
+       página entera, que es pantalla completa de verdad */
+    const aPagina = () => {
+      location.href = destino;
+    };
+
+    bFs.addEventListener('click', () => {
+      if (document.fullscreenElement) {
+        document.exitFullscreen();
+        /* `typeof` y no una verdad a secas: TypeScript da el método por
+           existente siempre, y el punto es justamente que en iOS no está */
+      } else if (typeof marco!.requestFullscreen === 'function') {
+        /* y si el navegador la rechaza igual (un webview embebido
+           contesta `Permissions check failed`), el botón cae al mismo
+           camino que iOS en vez de quedarse sin hacer nada */
+        marco!.requestFullscreen().catch(aPagina);
+      } else {
+        /* iOS no deja poner en pantalla completa nada que no sea un
+           <video>: ahí el botón abre el showroom como página */
+        aPagina();
+      }
+    });
+    document.addEventListener('fullscreenchange', () => {
+      const lleno = document.fullscreenElement === marco;
+      bFs.setAttribute('aria-pressed', String(lleno));
+      const rotulo = lleno ? 'Salir de pantalla completa' : 'Pantalla completa';
+      bFs.setAttribute('aria-label', rotulo);
+      const t = bFs.querySelector('.sx-b-txt');
+      if (t) t.textContent = rotulo;
+    });
+
+    /* Escape con el foco en la página; con el foco dentro del iframe la
+       tecla no llega hasta acá y la reenvía el showroom (ver abajo). */
+    addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && abierto && !document.fullscreenElement) pedirCierre();
+    });
+
+    /* el "atrás" del navegador: mientras el showroom tiene sus propias
+       secciones en el historial, atrás las recorre a ellas (es su
+       navegación, y es lo correcto); cuando se acaban, le toca a la
+       entrada que puso `abrir()` y ahí se cierra el marco */
+    addEventListener('popstate', () => {
+      if (abierto) cerrar();
+    });
+
+    /* ---- lo que cuenta el showroom ---- */
+    addEventListener('message', (e) => {
+      if (!iframe || e.source !== iframe.contentWindow) return;
+      if (e.origin !== location.origin) return;
+      const d = e.data;
+      if (!d || d.e21 !== 'showroom') return;
+      hablo = true;
+
+      if (d.t === 'progreso') {
+        const f = Math.max(0, Math.min(1, Number(d.f) || 0));
+        riel.style.width = (f * 100).toFixed(1) + '%';
+        pct.textContent = Math.round(f * 100) + '%';
+        if (d.texto) texto.textContent = d.texto;
+      } else if (d.t === 'listo') {
+        clearTimeout(salvavidas);
+        riel.style.width = '100%';
+        pct.textContent = '100%';
+        texto.textContent = 'Listo';
+        /* un respiro para que del otro lado arranque el recorrido aéreo:
+           el cruce cae sobre la escena ya andando, no sobre un cuadro
+           negro */
+        setTimeout(() => marco!.classList.add('is-listo'), 220);
+      } else if (d.t === 'demora') {
+        /* el showroom se devolvió su propia portada: que se vea */
+        clearTimeout(salvavidas);
+        marco!.classList.add('is-listo');
+      } else if (d.t === 'cerrar') {
+        pedirCierre();
+      }
+    });
+
+    /* Al volver con "atrás" el bfcache devuelve la página tal cual quedó:
+       con el telón puesto. Hay que sacarlo. */
+    addEventListener('pageshow', () => document.documentElement.classList.remove('sre-entrando'));
+  }
+</script>

@@ -2,6 +2,7 @@
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 import minificarInline from './scripts/lib/minificar-inline.mjs';
+import subsitiosDev from './scripts/lib/subsitios-dev.mjs';
 
 // IMPORTANTE: cambiá `site` por el dominio real de producción.
 // Se usa para canonical, sitemap.xml y las URLs absolutas de Open Graph.
@@ -17,6 +18,8 @@ export default defineConfig({
   base: isGhPages ? '/Estudio-21' : '/',
   // minificarInline: los <script is:inline> y los JSON-LD van comentados y
   // sangrados en el fuente, y minificados en lo que se publica (ver el script).
-  integrations: [sitemap(), minificarInline()],
+  // subsitiosDev: que /showroom/<slug>/ ande en `npm run dev`, donde public/
+  // se sirve por ruta exacta y una carpeta da 404 (ver el script).
+  integrations: [sitemap(), minificarInline(), subsitiosDev()],
   // Las imágenes se optimizan con sharp (AVIF + WebP) vía <Image>/<Picture>.
 });

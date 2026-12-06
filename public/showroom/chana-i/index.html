@@ -9,6 +9,16 @@
 <link rel="icon" href="../../favicon-48.png" sizes="48x48" type="image/png">
 <link rel="icon" href="../../favicon.png" sizes="512x512" type="image/png">
 <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<!-- e21: la marca de MODO EMBEBIDO va acá arriba, y no con el resto del
+     parche al final del <body>, por un motivo medido: la portada (#landing)
+     trae su render de noche en un `style="background-image:…"`, y un fondo
+     sólo se baja si el elemento se dibuja. Poniendo la clase (y su regla)
+     recién al final, la portada se dibuja un instante y el navegador se trae
+     288 KB que en el marco no se ven NUNCA. Acá arriba ya está oculta cuando
+     se parsea. El resto del parche —y el porqué de todo— está en el bloque
+     "e21: MODO EMBEBIDO" al final del documento. -->
+<script>if(/(^|[?&])embed=1(&|$)/.test(location.search))document.documentElement.className+=' e21-embed';</script>
+<style>html.e21-embed #landing{display:none}html.e21-embed #topbar .wm{display:none}</style>
 <link rel="artifact-thumbnail" href="img/thumb.jpg"><!-- portada al compartir el link (WhatsApp, etc.): render de noche, 1200×630 -->
 <!-- El mapa de módulos va SIEMPRE antes de los modulepreload: si el navegador empieza a bajar un módulo antes de leer el
      mapa, lo ignora y el showroom no carga ("Failed to resolve module specifier three"), sobre todo con conexión lenta -->
@@ -5285,6 +5295,154 @@ if (DEMO_Q.has('demo')) {
     $('demoTxt').textContent = 'Espacio o clic para empezar · F pantalla completa · Esc para salir';
   }
 }
+</script>
+
+<!-- ════════════════════════════════════════════════════════════════════════
+     e21: MODO EMBEBIDO — parche local de Estudio 21 (ver CLAUDE.md →
+     "Showroom 3D"). NO es código del showroom: es el único punto de contacto
+     con el sitio que lo embebe (src/components/ShowroomMarco.astro). Está
+     todo junto a propósito — si algún día llega una versión nueva del
+     showroom, se vuelve a pegar este bloque y no hay nada más que buscar.
+
+     Dos modos, uno solo activo por vez:
+
+     · SUELTO (sin ?embed) — el showroom se ve como página propia, en su URL.
+       Lo único que agrega es una puerta de vuelta al sitio: el rótulo de la
+       esquina de la barra pasa a decir "← ESTUDIO 21" y lleva a la raíz, y
+       en la portada —que no tiene barra— el "Estudio 21 Arquitectos" del
+       pie pasa a ser un link. Hasta ahora la única salida era el link del
+       pie de la sección Contacto, que hay que ir a buscar abajo del todo.
+       ⚠ NO va un botón flotante arriba a la izquierda: ahí tapa el menú
+       hamburguesa del showroom en el teléfono (medido: el botón ocupa de 10
+       a 140 px y la hamburguesa vive de 18 a 58) y su propio rótulo en el
+       escritorio.
+
+     · EMBEBIDO (?embed=1) — el showroom vive adentro del marco del sitio.
+       Entonces: se saltea su portada (el visitante YA hizo click afuera, y
+       pedirle un segundo click es absurdo), se le pasa al marco el progreso
+       real de carga para que lo pinte con la tipografía del sitio, se
+       esconde su wordmark (el marco ya dice "Chaná I — Showroom": si no, el
+       nombre queda dos veces) y se avisa cuando Escape no lo usó nadie de
+       este lado, porque una tecla apretada adentro de un iframe no llega
+       nunca a la página de afuera.
+
+     ⚠ El marco NO lee el DOM del showroom: todo lo que necesita saber viaja
+     por postMessage. El contrato son estos cinco mensajes — `hola` (señal de
+     vida, lo primero que sale), `progreso` (f de 0 a 1 y el texto), `listo`,
+     `demora` y `cerrar`. Mientras se respeten, adentro puede cambiar
+     cualquier cosa.
+     ════════════════════════════════════════════════════════════════════════ -->
+<style>
+  /* ⚠ Las dos reglas de `e21-embed` —esconder la portada y el wordmark— NO
+     están acá sino en el <head>, junto con la línea que pone la clase: ver el
+     comentario de allá (son 288 KB de fondo que si no se bajan al pedo). */
+
+  /* El pie de la portada nombra al estudio: ahí va la puerta de vuelta
+     mientras la barra todavía no está (la portada la tapa entera). */
+  .e21-sitio{color:inherit;text-decoration:none;border-bottom:1px solid rgba(255,255,255,.4);padding-bottom:1px;transition:border-color .2s}
+  .e21-sitio:hover{border-bottom-color:#fff}
+  .e21-sitio:focus-visible{outline:2px solid #DEE8E5;outline-offset:3px}
+</style>
+<script>
+(function () {
+  var EMB = /(^|[?&])embed=1(&|$)/.test(location.search);
+
+  /* ---------- suelto: la puerta de vuelta ---------- */
+  if (!EMB) {
+    /* El rótulo de la esquina ya es un <a> y ya es un recuadro de la
+       barra: reusándolo, la esquina queda con UNA sola marca y es la que
+       lleva a casa. Lo que pierde —su "volver al inicio"— lo cubre
+       "Edificio", que es el primer ítem del menú y va al mismo lado. */
+    var wm = document.querySelector('#topbar .wm');
+    if (wm) {
+      wm.textContent = '\u2190 ESTUDIO 21';
+      wm.href = '../../';
+      wm.title = 'Volver al sitio de Estudio 21';
+      wm.setAttribute('aria-label', 'Volver al sitio de Estudio 21');
+    }
+    var pie = document.querySelector('#landing .foot span');
+    if (pie) {
+      var la = document.createElement('a');
+      la.href = '../../';
+      la.className = 'e21-sitio';
+      la.textContent = pie.textContent;
+      pie.textContent = '';
+      pie.appendChild(la);
+    }
+    return;
+  }
+
+  /* ---------- embebido ---------- */
+  /* la clase ya la puso el <head>; acá sólo se guarda para sacársela si el
+     showroom tarda demasiado y hay que devolverle su propia portada */
+  var H = document.documentElement;
+
+  function avisar(t, d) {
+    var m = { e21: 'showroom', t: t };
+    if (d) for (var k in d) m[k] = d[k];
+    try { parent.postMessage(m, location.origin); } catch (e) { }
+  }
+
+  /* "acá estoy": lo primero que hace el showroom embebido es avisar que
+     existe. El marco lo usa de señal de vida — si el iframe termina de
+     cargar y nadie dijo esto, lo que hay adentro no es el showroom. */
+  avisar('hola');
+
+  var enter = document.getElementById('enter');
+  var riel  = document.querySelector('#lprog i');
+  var texto = document.getElementById('ltext');
+  var dentro = false;
+
+  /* El progreso ya lo calcula el showroom para su propia barra. Se lee del
+     DOM y no de su función `progress` porque esa es una const de su módulo:
+     observando el resultado, este bloque no toca una línea de su código. */
+  function pasarProgreso() {
+    if (dentro) return;
+    var f = riel ? parseFloat(riel.style.width) / 100 : 0;
+    avisar('progreso', {
+      f: isFinite(f) ? f : 0,
+      texto: texto ? (texto.textContent || '').trim() : ''
+    });
+  }
+  if (riel)  new MutationObserver(pasarProgreso).observe(riel,  { attributes: true, attributeFilter: ['style'] });
+  if (texto) new MutationObserver(pasarProgreso).observe(texto, { childList: true, characterData: true, subtree: true });
+
+  /* Entrada automática: el click ya lo hizo el visitante en la ficha. */
+  function entrar() {
+    if (dentro || !enter || enter.disabled) return;
+    dentro = true;
+    avisar('listo');
+    enter.click();
+  }
+  if (enter) {
+    new MutationObserver(entrar).observe(enter, { attributes: true, attributeFilter: ['disabled'] });
+    entrar();
+  }
+
+  /* Salvavidas: si a los 30 s no entró (una placa que no puede con el 3D,
+     una descarga cortada), se devuelve la portada del showroom —que se basta
+     sola— y se le pide al marco que la muestre. Nunca queda una barra
+     cargando para siempre. */
+  setTimeout(function () {
+    if (dentro) return;
+    H.classList.remove('e21-embed');
+    avisar('demora');
+  }, 30000);
+
+  /* Una tecla apretada adentro de un iframe no llega a la página de afuera:
+     sin esto, Escape no cierra el marco. Se avisa sólo cuando no lo usó
+     nadie de este lado (su visor de renders, o volver de una unidad a su
+     planta) y cuando el marco no está en pantalla completa, donde Escape ya
+     significa "salir de pantalla completa". */
+  addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    try { if (parent.document.fullscreenElement) return; } catch (err) { }
+    var lb = document.getElementById('lb');
+    if (lb && lb.classList.contains('open')) return;
+    if (window.__show && window.__show.route === 'unidad') return;
+    avisar('cerrar');
+  }, true);
+})();
 </script>
 </body>
 </html>

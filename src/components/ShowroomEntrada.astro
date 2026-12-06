@@ -5,11 +5,19 @@
  * interactivo (`public/showroom/<slug>/`, ver CLAUDE.md → "Showroom 3D").
  * Sólo aparece en los proyectos cuyo frontmatter declara `showroom: true`.
  *
+ * La lámina es una PUERTA, no un botón: es un <a> de verdad a la URL del
+ * showroom, así que sin JS navega como cualquier link. Con JS, el que
+ * atiende el click es `ShowroomMarco.astro`, que en vez de navegar abre
+ * el showroom ahí mismo: la lámina crece hasta llenar la ventana y el
+ * showroom carga adentro, sin dejar la ficha. Todo ese comportamiento
+ * vive allá y no acá, para que haya un solo dueño del click.
+ *
  * El porqué de cada decisión está en src/styles/showroom-entrada.css; acá
  * sólo quedan las que son del marcado.
  */
 import { Picture } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
+import ShowroomMarco from './ShowroomMarco.astro';
 import '../styles/showroom-entrada.css';
 
 interface Props {
@@ -92,44 +100,4 @@ const sizes = ['(max-width: 500px) calc(100vw - 40px)', '(max-width: 1352px) 92v
   </a>
 </section>
 
-{/* El telón vive FUERA de la lámina: es de la pantalla entera. */}
-<div class="sre-telon" aria-hidden="true"></div>
-
-<script>
-  /*
-   * El telón: antes de irse, la página se funde a tinta. Del otro lado la
-   * portada del showroom también es de noche, así que el salto de una
-   * página a la otra no se percibe como un corte sino como entrar.
-   *
-   * Es progressive enhancement puro: sin JS, o con `prefers-reduced-motion`,
-   * el link navega como cualquier otro. Y nunca puede dejar a nadie
-   * encerrado — si la transición no avisa, el salvavidas navega igual.
-   */
-  const link = document.querySelector<HTMLAnchorElement>('a[data-sre]');
-  const telon = document.querySelector<HTMLElement>('.sre-telon');
-  const quieto = matchMedia('(prefers-reduced-motion: reduce)');
-
-  if (link && telon) {
-    link.addEventListener('click', (e) => {
-      // click con modificador (otra pestaña, otra ventana) o botón que no
-      // es el principal: no es nuestro asunto
-      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      if (quieto.matches) return;
-      e.preventDefault();
-      const destino = link.href;
-      let yendo = false;
-      const ir = () => {
-        if (yendo) return;
-        yendo = true;
-        location.href = destino;
-      };
-      telon.addEventListener('transitionend', ir, { once: true });
-      setTimeout(ir, 700); // salvavidas: si la transición no llega, se va igual
-      document.documentElement.classList.add('sre-entrando');
-    });
-  }
-
-  /* Al volver con "atrás", el bfcache devuelve la página tal cual quedó:
-     con el telón puesto. Hay que sacarlo. */
-  addEventListener('pageshow', () => document.documentElement.classList.remove('sre-entrando'));
-</script>
+<ShowroomMarco nombre={nombre} href={href} />

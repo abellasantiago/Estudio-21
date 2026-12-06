@@ -203,23 +203,6 @@
   margin-top: clamp(1.4rem, 2.6vw, 1.9rem);
 }
 
-/* ---- el telón ----
-   Al entrar, la página se va a tinta antes de navegar: del otro lado la
-   portada del showroom también es de noche, así que no hay corte. Lo
-   pone y lo saca el script del componente. */
-.sre-telon {
-  position: fixed;
-  inset: 0;
-  z-index: 300;
-  background: var(--ink);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.42s ease;
-}
-html.sre-entrando .sre-telon {
-  opacity: 1;
-}
-
 /* ---- movimiento ---- */
 @media (hover: hover) {
   .sre-foto img,
@@ -295,9 +278,6 @@ html.sre-entrando .sre-telon {
   }
   .sre-lamina:hover .sre-foto img {
     transform: none;
-  }
-  .sre-telon {
-    transition: none;
   }
 }
 
