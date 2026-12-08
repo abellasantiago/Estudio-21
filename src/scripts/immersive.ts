@@ -16,7 +16,7 @@
  *   · el rail de progreso (éste va por scroll, no por frame — ver `paintRail`).
  *
  * Sólo se tocan `transform`/`opacity`. Al desactivar (resize a mobile, etc.) se
- * limpian todos los estilos inline — mismo patrón que `disable3D` del helicoidal.
+ * limpian todos los estilos inline.
  *
  * ---- Presupuesto de trabajo por frame (lo que mantiene esto barato) ----
  * El efecto se ve igual que siempre; lo que cambia es CUÁNTO se trabaja para
@@ -69,7 +69,7 @@ export function initImmersive(): void {
   // descendientes (las 25 capas del extruido + la sombra) en cada frame.
   const shadow = document.querySelector<HTMLElement>('.ht-shadow');
   const corridor = document.querySelector<HTMLElement>('[data-corridor]');
-  // fin del "descenso": el arranque del helicoidal de proyectos (las cards).
+  // fin del "descenso": el arranque de la sección de proyectos (las cards).
   const descentEnd = document.getElementById('proyectos');
   // Primera sección OPACA de la página (#estudio, `section.alt`): de ahí para
   // abajo el fondo vivo —que es position:fixed— queda tapado y no hay nada suyo
@@ -317,7 +317,7 @@ export function initImmersive(): void {
       // quiso evitar en el reposo. Adelantándolo, la espalda cae al ~35% y ya casi
       // no se distingue. Si se cambia EXIT_EASE hay que revisar este tramo.
       const heroFadeOut = clamp(1 - (introProgress - 0.5) / 0.4, 0, 1);
-      // progreso del "descenso" completo hero → cards (helicoidal)
+      // progreso del "descenso" completo hero → cards
       const descent = clamp(scrollY / descentTop, 0, 1);
 
       // "Estudio 21" = PÉNDULO (reloj) + GIRO DE SALIDA (scroll).
@@ -572,7 +572,8 @@ export function initImmersive(): void {
   );
 
   // El alto del documento cambia sin que haya resize: fuentes que terminan de
-  // cargar, imágenes, o el helicoidal al filtrar (la sección se acorta). Ahí hay
+  // cargar, imágenes, o la lista de proyectos al filtrar (la sección se
+  // acorta, en celular). Ahí hay
   // que volver a medir, o el rail y las zonas quedarían calculados con la
   // geometría vieja.
   if ('ResizeObserver' in window) {

@@ -156,7 +156,7 @@ const jsonLd = [pagina, obra];
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 /*
- * Los dos vecinos de esta ficha en el recorrido del cilindro de la home
+ * Los dos vecinos de esta ficha en el orden editorial de la home
  * (lib/proyectos.ts), en ciclo: así cada ficha tiene sus dos flechas y el
  * recorrido no se corta en las puntas. El orden sale de ahí justamente para
  * que "Siguiente" lleve al mismo proyecto que vendría después en la home.
@@ -400,10 +400,11 @@ const ficha = [
 <script>
   /*
    * "Volver a proyectos" = "atrás", cuando se llegó desde la home.
-   * El link apunta a /#proyectos, que carga la home de nuevo con el helicoidal
-   * en su primera card. Si la entrada anterior del historial ES la home, volver
-   * con el historial la devuelve tal cual estaba (la card de este proyecto al
-   * frente, el filtro puesto) y la portada vuelve volando a su card. Si se
+   * El link apunta a /#proyectos, que carga la home de nuevo con la sección
+   * en su estado inicial. Si la entrada anterior del historial ES la home,
+   * volver con el historial la devuelve tal cual estaba (la card de este
+   * proyecto a la vista, el filtro puesto) y la portada vuelve volando a su
+   * card. Si se
    * llegó de otro lado (un link compartido, otra ficha), el link hace lo de
    * siempre. Ctrl/cmd-click para abrir en otra pestaña tampoco se toca.
    */

@@ -34,7 +34,7 @@ h1.proj-title{font-family:var(--font-display);font-weight:500;font-size:clamp(2.
    proyectos. Las fotos van de 0.75 a 1.50, así que el encuadre de cada una se
    ajusta a mano desde el frontmatter: --pf (portadaFoco) mueve qué parte se
    conserva y --pz (portadaZoom) acerca desde ese mismo punto. Mismos campos
-   que usa la card del helicoidal → un solo ajuste sirve para las dos vistas.
+   que usa la card de la home → un solo ajuste sirve para las dos.
    La proporción de la CAJA (--cover-ar, inline desde `portadaAspecto`) se
    puede overridear por proyecto — ⚠ tiene que coincidir con COVER_AR_DEFAULT
    en ProjectLayout.astro (decide qué ancho pedirle a la imagen), o con el

@@ -8,9 +8,9 @@ import type { CollectionEntry } from 'astro:content';
  * descendente. Es independiente del orden de los archivos en la colección.
  *
  * Vive acá y no en el componente porque hay dos recorridos que TIENEN que ser
- * el mismo: el cilindro de la home y las flechas Anterior / Siguiente de la
+ * el mismo: la lista de la home y las flechas Anterior / Siguiente de la
  * ficha. Si se desincronizaran, la flecha llevaría a un proyecto distinto del
- * que sigue en el cilindro. (El desplegable del navbar arma la misma lista
+ * que sigue en la home. (El desplegable del navbar arma la misma lista
  * pero agrupada por estado, así que repite el criterio de año a mano.)
  */
 const ordenEstado = { 'en-proceso': 0, proximamente: 1, terminado: 2 } as const;
@@ -28,8 +28,8 @@ export function ordenEditorial(
 
 /**
  * Los dos vecinos de un proyecto en ese recorrido, **en ciclo**: después del
- * último viene el primero. El cilindro de la home es justamente eso, un anillo
- * sin principio ni fin, así que las flechas de la ficha no se quedan sin
+ * último viene el primero. El recorrido es un anillo sin principio ni fin,
+ * así que las flechas de la ficha no se quedan sin
  * destino en las puntas (y ninguna ficha muestra una sola flecha, que es lo
  * que rompía la simetría de los dos costados).
  */

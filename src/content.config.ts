@@ -45,7 +45,7 @@ const proyectos = defineCollection({
     // llama "Unidades" y la respuesta correcta sigue siendo "No aplica".
     tipoObra: z.string().optional(),
     metros: z.number().optional(), // m² — PENDIENTE
-    // Encuadre manual de la portada en las cards de "Proyectos" (helicoidal +
+    // Encuadre manual de la portada en las cards de "Proyectos" (grilla +
     // grilla "Ver todos"): mismo `object-position` en ambas vistas, así se
     // ajusta una vez por proyecto en vez de por vista. Opcionales: por defecto
     // centrado sin zoom.
@@ -54,7 +54,7 @@ const proyectos = defineCollection({
     // Override de la proporción de la portada GRANDE en la ficha del proyecto
     // (formato CSS aspect-ratio, ej. "1/1"). Por defecto 6/7 (vertical suave);
     // sólo hace falta tocarlo cuando esa proporción le queda mal a una foto
-    // muy apaisada (recorta demasiado). No afecta la card del helicoidal.
+    // muy apaisada (recorta demasiado). No afecta la card de la home.
     portadaAspecto: z.string().optional(),
     // ¿Este proyecto tiene showroom 3D? Con `true`, la ficha monta la lámina
     // de entrada al pie (ShowroomEntrada.astro) apuntando a

@@ -193,7 +193,7 @@ section.alt{background:var(--paper-2)}
 
 /* ---- botón ----------------------------------------------------------------
    Antes había cuatro botones escritos por separado (la 404, los filtros del
-   helicoidal, el toggle "Ver todos") con tres tamaños distintos por accidente
+   de proyectos) con tres tamaños distintos por accidente
    (.72 / .74 / .78rem). Son todos éste: mismo mono en versales, mismo filete
    de 1px, mismo radio de 2px. Las variantes cambian el PESO, nunca la forma.
 
@@ -209,9 +209,9 @@ section.alt{background:var(--paper-2)}
    mismo tratamiento diría dos cosas distintas en la misma página.
 
    ⚠ El estado seleccionado va en `.btn--select`, NO en `.btn[aria-pressed]`:
-   el toggle del helicoidal también usa aria-pressed (para "estoy en grilla")
-   y se rellenaría de tinta al alternar. aria-pressed no significa lo mismo
-   en los dos lados. */
+   hay botones que usan aria-pressed para otra cosa (el de pantalla completa
+   del marco del showroom) y se rellenarían de tinta al alternar. aria-pressed
+   no significa lo mismo en los dos lados. */
 .btn{
   display:inline-flex;align-items:center;justify-content:center;gap:.6em;
   font-family:var(--font-mono);font-size:.78rem;letter-spacing:.09em;

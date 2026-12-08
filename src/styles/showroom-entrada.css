@@ -20,7 +20,7 @@
      un contenedor de scroll, y entonces el `view()` del paralaje se
      resolvería contra la lámina en vez de contra la página: el efecto no
      corre. `clip` recorta igual (respeta el radio) sin crear ese
-     contenedor. Mismo motivo por el que `.ph-sticky` usa `clip`.
+     contenedor. Mismo motivo por el que `.pr-marco` usa `clip`.
 
    · El paralaje va en `.sre-foto` y el zoom del hover en el `<img>` de
      adentro. Son DOS transform sobre dos elementos a propósito: una

@@ -1,0 +1,271 @@
+---
+/*
+ * Proyectos — la sección de obras de la home: una grilla de cards que en
+ * celular se desliza de costado como un carrusel.
+ *
+ * Es la ÚNICA vista. Hasta el 2026-12-08 había además un carrusel helicoidal
+ * 3D atado al scroll, con un toggle "Recorrer en 3D" y un hueco reservado para
+ * una tercera vista; se eliminó entero por decisión del estudio. Si alguna vez
+ * se quiere mirar, vive en el historial de git.
+ *
+ * Capas:
+ *   1. Markup semántico: lista real de proyectos como links (accesible, SSR).
+ *   2. El script sólo agrega los filtros y el indicador del carrusel.
+ */
+import '../../styles/proyectos.css';
+import { getCollection } from 'astro:content';
+import { Picture } from 'astro:assets';
+import { getPortada } from '../../lib/images';
+import { ordenEditorial } from '../../lib/proyectos';
+
+// El orden de la sección es el orden editorial del sitio (ver lib/proyectos.ts):
+// primero lo activo hoy, después lo que viene y al final el track record. Sale
+// de ahí y no de acá porque las flechas Anterior / Siguiente de la ficha
+// recorren el MISMO anillo: si se calcularan por separado podrían desfasarse.
+const proyectos = ordenEditorial(await getCollection('proyectos'));
+
+const estadoLabels = {
+  proximamente: 'Próximamente',
+  'en-proceso': 'En proceso',
+  terminado: 'Terminado',
+} as const;
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+
+// La grilla va a 1 / 2 / 3 columnas del wrap. En ≤600px es el CARRUSEL y la
+// card mide `min(82%, 340px)` de una tira que sangra hasta el borde
+// (proyectos.css), o sea ~0,82 × (100vw − gutter) con techo de 340. Se declaraba
+// `92vw` y un teléfono de 412px a DPR 1,75 pedía el escalón de 820 para un
+// hueco de 321px (Lighthouse: 140 KB de más en la primera card sola). `80vw`
+// cubre ese 0,82 × (100vw − 20px) en todo el tramo, y desde ~430px la card ya
+// está en su techo.
+// ⚠ Si cambia el 82% o el 340px del carrusel, cambian estos números.
+//
+// Esos anchos son los de la CAJA, pero la foto va con `object-fit: cover` en una
+// caja 6/7: una foto más ancha que eso se agranda hasta llenar el ALTO, y el
+// ancho que hay que rasterizar es caja × (proporción de la foto / 6/7) × zoom.
+// Sin ese factor, Villa Platero (1,50) se mostraba a 0,71 px de archivo por px
+// de pantalla en una laptop común (medido): estirada, blanda, justo en la card.
+// Por eso el `sizes` es POR CARD (`portadaSizes`), con su factor.
+const CARD_AR = 6 / 7; // aspect-ratio de .pr-thumb (proyectos.css)
+const portadaSizes = (factor: number) => {
+  const f = factor.toFixed(3);
+  return `(max-width: 430px) calc(80vw * ${f}), (max-width: 600px) ${Math.round(340 * factor)}px, (max-width: 900px) calc(48vw * ${f}), ${Math.round(440 * factor)}px`;
+};
+
+// Escalones de las cards (1400 = pantallas 2× con fotos anchas). Se pasan
+// ENTEROS aunque la foto sea más chica: el servicio de imágenes de Astro ya
+// descarta los que el archivo no alcanza y agrega el ancho del archivo como
+// último escalón. Filtrarlos acá le sacaba ese último (Cavas de Haedo, de
+// 946px, quedaba topada en 820). Lo vigila tests/build/imagenes.test.mjs.
+const PORTADA_ANCHOS = [400, 600, 820, 1080, 1400];
+
+const items = proyectos.map((p) => {
+  const portada = getPortada(p.data.slug);
+  const factor = portada
+    ? Math.max(1, portada.width / portada.height / CARD_AR) * (p.data.portadaZoom ?? 1)
+    : 1;
+  return { ...p.data, portada, sizes: portadaSizes(factor) };
+});
+const total = items.length;
+const pad = (n: number) => String(n).padStart(2, '0');
+---
+
+<section class="pr block mesa" id="proyectos" aria-labelledby="pr-title">
+  <div class="wrap">
+    <div class="sec-head pr-sechead">
+      <span class="eyebrow reveal">Proyectos</span>
+      <h2 id="pr-title" class="section-title reveal" data-d="1">
+        Distintos proyectos, una misma manera de hacer.
+      </h2>
+    </div>
+
+    <div class="pr-bar reveal" data-d="2">
+      <div class="filters" id="prFilters" role="group" aria-label="Filtrar proyectos por estado">
+        <button class="btn btn--sm btn--select" type="button" data-filter="todos" aria-pressed="true">Todos</button>
+        <button class="btn btn--sm btn--select" type="button" data-filter="en-proceso" aria-pressed="false">En proceso</button>
+        <button class="btn btn--sm btn--select" type="button" data-filter="proximamente" aria-pressed="false">Próximamente</button>
+        <button class="btn btn--sm btn--select" type="button" data-filter="terminado" aria-pressed="false">Terminados</button>
+      </div>
+    </div>
+  </div>
+
+  {/* Sin "21" fantasma ni marcas de registro propias: Proyectos va sobre el
+      papel abierto, igual que Quiénes somos y Cómo operamos, y esas capas las
+      pone el fondo vivo de la home (LivingBackground), en todas las pantallas.
+      Las propias quedaban duplicadas en celular y, con la grilla convertida en
+      carrusel, se dibujaban encima de la card que asoma por el borde. */}
+  <div class="pr-marco">
+    <div class="wrap">
+      <ul class="pr-lista" id="prLista">
+        {items.map((it, i) => (
+          <li class="pr-card" data-status={it.estado} data-index={i} data-slug={it.slug}>
+            <a class="pr-link" href={`${base}/proyectos/${it.slug}/`} aria-label={`${it.nombre} — ver proyecto`}>
+              <span class="pr-thumb">
+                {/* Va con <Picture> y no con <Image>: `<Image>` emite UN solo
+                    formato y el default de Astro es webp, así que las diez
+                    cards —lo más visible de la home— eran las únicas fotos
+                    del sitio que no recibían avif. Medido en la portada de
+                    Chaná I a 1080px: webp q88 daba 160 KB y el avif q70 da
+                    123, un 22% menos y con SSIM apenas mejor (0,9919 contra
+                    0,9896). La calidad va en 70 y no en el default (avif
+                    q50): a q50 son 67 KB pero el SSIM cae un 1,5%. El mismo
+                    70 le toca al webp, que acá es sólo el fallback de quien
+                    no tiene avif.
+                    Las diez van `lazy`. Las tres primeras iban `eager` desde
+                    que Proyectos venía pegado al hero; desde que va después
+                    de Quiénes somos quedan a 2+ pantallas del pliegue y
+                    bajaban 537 KB (en un teléfono) que competían con las
+                    fuentes y el CSS de la primera pintura: Lighthouse móvil
+                    las metía en la cadena del LCP (4,7 s). El lazy nativo
+                    igual las pide con más de una pantalla de anticipación. */}
+                {it.portada ? (
+                  <Picture
+                    src={it.portada}
+                    formats={['avif', 'webp']}
+                    fallbackFormat="webp"
+                    alt={`Portada del proyecto ${it.nombre}`}
+                    widths={PORTADA_ANCHOS}
+                    sizes={it.sizes}
+                    quality={70}
+                    style={`--pf:${it.portadaFoco ?? '50% 50%'};--pz:${it.portadaZoom ?? 1}`}
+                    loading="lazy"
+                  />
+                ) : (
+                  <span class="pr-ph">imagen pendiente</span>
+                )}
+              </span>
+              <span class="pr-meta">
+                <span class="pr-name">{it.nombre}</span>
+                <span class="pr-sub">
+                  <span class="pr-loc">{it.barrio ?? it.ubicacion} · {it.anio}{it.unidades != null ? <>{' · '}<span class="pr-nw">{it.unidades} unidades</span></> : it.tipoObra ? ` · ${it.tipoObra}` : ''}</span>
+                  <span class={`status ${it.estado}`}><span class="pip"></span>{estadoLabels[it.estado]}</span>
+                </span>
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+
+      {/* Indicador del carrusel de celular (≤600px, ver la CSS): una barra que
+          avanza con el deslizamiento y la card actual sobre el total. Sólo se
+          muestra donde la grilla es un carrusel; decorativo para el lector de
+          pantalla, que recorre los links de la lista igual que siempre. */}
+      <div class="pr-desliza" aria-hidden="true">
+        <span class="pr-desliza-pista"><span class="pr-desliza-barra"></span></span>
+        <span class="pr-desliza-n"><b data-desliza-n>01</b><span class="pr-sep">/</span><span data-desliza-t>{pad(total)}</span></span>
+      </div>
+    </div>
+  </div>
+  {/* Sin JS los filtros no hacen nada (los maneja el script): se ocultan y
+      queda la lista completa, que es lo que sirve. El indicador del carrusel
+      tampoco se pinta sin JS, pero la tira se desliza igual. */}
+  <noscript><style is:inline>#proyectos .pr-bar,#proyectos .pr-desliza{display:none}</style></noscript>
+</section>
+
+<script>
+  // Toda la lógica corre client-side. El markup base (lista de proyectos) ya
+  // funciona sin JS; acá sólo se agregan los filtros y el indicador del
+  // carrusel de celular.
+  const section = document.getElementById('proyectos');
+  if (section && section.classList.contains('pr')) {
+    const lista = section.querySelector<HTMLElement>('#prLista');
+    const cards = Array.from(section.querySelectorAll<HTMLElement>('.pr-card'));
+    const filterBtns = Array.from(section.querySelectorAll<HTMLButtonElement>('#prFilters button'));
+
+    // El filtro queda en data-filtro de la sección: Transiciones.astro lo anota
+    // al salir por una card, para rearmar la lista igual si uno vuelve con
+    // "atrás" y la página se recarga.
+    section.dataset.filtro = 'todos';
+
+    const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+    const pad = (n: number) => String(n).padStart(2, '0');
+
+    let active: HTMLElement[] = cards;
+
+    // ---- celular: la grilla es un carrusel ----------------------------------
+    // En ≤600px la CSS convierte la lista en una tira que se desliza de costado
+    // (ver proyectos.css). Acá sólo se pinta el indicador: cuánto de la tira se
+    // ve, por dónde va, y qué card está alineada al borde. Todo derivado del
+    // scroll de la tira, sin estado propio: con la grilla de escritorio el
+    // indicador está oculto y esto no hace nada visible.
+    const desliza = section.querySelector<HTMLElement>('.pr-desliza');
+    const deslizaN = desliza?.querySelector<HTMLElement>('[data-desliza-n]') ?? null;
+    const deslizaT = desliza?.querySelector<HTMLElement>('[data-desliza-t]') ?? null;
+    let deslizaRaf = 0;
+    function pintarDesliza() {
+      deslizaRaf = 0;
+      if (!lista || !desliza) return;
+      const max = lista.scrollWidth - lista.clientWidth;
+      const frac = lista.scrollWidth > 0 ? lista.clientWidth / lista.scrollWidth : 1;
+      const pos = max > 0 ? lista.scrollLeft / max : 0;
+      desliza.style.setProperty('--frac', String(clamp(frac, 0.05, 1)));
+      desliza.style.setProperty('--pos', String(clamp(pos, 0, 1)));
+      // card actual = la alineada al borde izquierdo; al tope, la última (con
+      // el snap la última nunca llega a alinearse a la izquierda)
+      const n = active.length;
+      let i = 0;
+      if (max > 0 && lista.scrollLeft >= max - 2) i = n - 1;
+      else if (n > 1) {
+        const paso = active[1].offsetLeft - active[0].offsetLeft;
+        if (paso > 0) i = Math.round(lista.scrollLeft / paso);
+      }
+      if (deslizaN) deslizaN.textContent = pad(clamp(i + 1, 1, Math.max(n, 1)));
+      if (deslizaT) deslizaT.textContent = pad(Math.max(n, 1));
+    }
+    function pedirDesliza() {
+      if (!deslizaRaf) deslizaRaf = requestAnimationFrame(pintarDesliza);
+    }
+    lista?.addEventListener('scroll', pedirDesliza, { passive: true });
+    window.addEventListener('resize', pedirDesliza);
+    pedirDesliza();
+
+    // ---- filtros ------------------------------------------------------------
+    function applyFilter(filter: string) {
+      section!.dataset.filtro = filter;
+      filterBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filter === filter)));
+      active = cards.filter((c) => filter === 'todos' || (c.dataset.status ?? '') === filter);
+      cards.forEach((c) => {
+        c.style.display = active.includes(c) ? '' : 'none';
+      });
+      // carrusel de celular: otro subconjunto arranca desde su primera card
+      if (lista) lista.scrollLeft = 0;
+      pedirDesliza();
+    }
+
+    filterBtns.forEach((b) =>
+      b.addEventListener('click', () => applyFilter(b.dataset.filter ?? 'todos')),
+    );
+
+    // ---- volver con "atrás" desde la ficha de una card ----------------------
+    // Si la home quedó en el bfcache, el navegador la devuelve intacta y esto no
+    // corre. Si se recarga, Transiciones.astro dejó anotado en qué card se hizo
+    // click y con qué filtro: se rearma igual y esa card queda a la vista — ahí
+    // aterriza la foto que vuelve de la ficha. Todo sincrónico, antes del primer
+    // cuadro (que es el que captura la transición).
+    type Restaurar = { slug?: string; filtro?: string; y?: number };
+    const w = window as unknown as { __e21Restaurar?: Restaurar; __e21Restaurado?: boolean };
+    const rest = w.__e21Restaurar;
+    if (rest?.slug) {
+      if (rest.filtro && filterBtns.some((b) => b.dataset.filter === rest.filtro)) applyFilter(rest.filtro);
+      const idx = active.findIndex((c) => c.dataset.slug === rest.slug);
+      if (idx >= 0) {
+        // carrusel de celular: primero se trae la card a la vista DENTRO de la
+        // tira (si no, quedaba fuera de pantalla a la derecha y la foto que
+        // vuelve de la ficha no tenía dónde aterrizar)
+        if (lista && lista.scrollWidth > lista.clientWidth + 1) {
+          const pad0 = parseFloat(getComputedStyle(lista).scrollPaddingLeft) || 0;
+          const dx = active[idx].getBoundingClientRect().left - lista.getBoundingClientRect().left;
+          lista.scrollLeft += dx - pad0;
+          pintarDesliza();
+        }
+        // y la card centrada en la pantalla. OJO: 'instant', NO 'auto'. `html`
+        // tiene scroll-behavior:smooth y 'auto' RESPETA ese valor (animaría).
+        const r = active[idx].getBoundingClientRect();
+        const top = r.top + window.scrollY - (window.innerHeight - r.height) / 2;
+        window.scrollTo({ top: Math.max(0, top), behavior: 'instant' });
+        w.__e21Restaurado = true;
+      }
+    }
+  }
+</script>

@@ -69,7 +69,7 @@ secciones". El "21", el eyebrow y el resto siguen intactos.
   porque un `preload` baja sí o sí, se use o no. Si se agrega un peso nuevo en algún CSS
   hay que **sumarlo a la tabla `fontFaces` de `BaseLayout`**: si no está declarado, el
   navegador lo sintetiza (falso bold) o cae al más cercano — que es lo que pasaba con el
-  `font-weight:600` de `.ph-name`, que en realidad se veía 700 (hoy declarado 700).
+  `font-weight:600` de `.pr-name`, que en realidad se veía 700 (hoy declarado 700).
   ⚠ **Recortar las fuentes por glifo ya se evaluó y no paga.** Los cuatro
   archivos son 63 KB bloqueantes en cada página, o sea el costo fijo más grande
   del sitio, y el texto publicado usa nada más que **91 caracteres distintos**:
@@ -128,7 +128,7 @@ Pages queda como preview/staging gratis y no hace falta tocar nada de esto.
   y de los `.md`.
   El **orden editorial** (primero en proceso, después próximamente, al final
   terminados; por año descendente dentro de cada grupo) vive en
-  `src/lib/proyectos.ts` y lo comparten el cilindro de la home y las flechas
+  `src/lib/proyectos.ts` y lo comparten la lista de la home y las flechas
   Anterior / Siguiente de la ficha — tienen que recorrer el mismo anillo.
   **`showroom: true`** enciende la lámina de entrada al showroom 3D al pie de la
   ficha (hoy sólo Chaná I) — pide además la carpeta y la portada, ver
@@ -252,11 +252,10 @@ Del lado de **la entrega**, siete cosas que son fáciles de romper:
   UN solo formato y el default de Astro es webp (`DEFAULT_OUTPUT_FORMAT`), así que
   las diez cards —lo más visible de la home— eran las únicas fotos del sitio que
   no recibían AVIF. Van en `quality={70}` y no en el default de Astro: a avif q50
-  pesan la mitad pero el SSIM cae un 1,5%, y esa card se agranda a 1,70× al pasar
-  por el frente del cilindro. ⚠ Al envolver una foto en `<Picture>` hay que
+  pesan la mitad pero el SSIM cae un 1,5%. ⚠ Al envolver una foto en `<Picture>` hay que
   agregarle la regla `picture{display:block;width:100%;height:100%}` a su CSS: el
   `<picture>` es inline y sin eso el `height:100%` del `<img>` se mide contra un
-  contenedor del alto del contenido. Lo llevan `.ph-thumb`, `.proj-cover`,
+  contenedor del alto del contenido. Lo llevan `.pr-thumb`, `.proj-cover`,
   `.gal-item` y `.person .portrait`.
 - **El `sizes` de las miniaturas de la galería lleva un `calc(... * 22vh)`**, no
   un número de píxeles, porque `--gal-h` es `clamp(150px, 22vh, 240px)` y el
@@ -439,7 +438,7 @@ solas, como láminas apoyadas en la mesa de trabajo.
 - ⚠ **Sobre la mesa se redefine `--concrete`** (a `#605E57`, en el mismo
   `section.mesa`): el de siempre da ahí 4,37:1 y no pasa AA; el nuevo da 4,86,
   casi lo mismo que el `--concrete` tiene sobre el papel (4,77). Al ser el token,
-  el eyebrow, los filtros, el contador del 3D y el indicador del carrusel lo
+  el eyebrow, los filtros y el indicador del carrusel lo
   toman solos. Medido en el sitio.
 
 **Las tres primeras secciones no pintan fondo opaco** —Quiénes somos, Proyectos y
@@ -673,7 +672,8 @@ leería como "ya visto" y nunca dibujaría en la primera carga).
     custom property en un contenedor.
   - **Geometría cacheada** (`measure`): las posiciones son invariantes al scroll, así
     que se miden al cargar, en `resize` y cuando cambia el alto del documento (un
-    `ResizeObserver` sobre el `body`: fuentes, imágenes, el helicoidal al filtrar).
+    `ResizeObserver` sobre el `body`: fuentes, imágenes, la lista de proyectos
+    al filtrar en celular).
     Medirlas dentro del frame, además de costar, fuerza layout sincrónico.
   Con eso el loop **se apaga solo** (`idle`) cuando no queda nada continuo que animar;
   `kick()` lo despierta con cualquier scroll, movimiento de mouse o resize — el
@@ -1195,77 +1195,28 @@ dibujo se edita el modelo, no un SVG.
   headless alcanza para iterar sin levantar el sitio (`axonometria()` acepta otra
   `Vista` para comparar encuadres).
 
-### Proyectos — carrusel helicoidal 3D
-`src/components/ProyectosHelicoidal.astro` + `src/styles/proyectos-helicoidal.css`.
-- Las cards se distribuyen en un **cilindro 3D** que rota y desciende atado al **scroll**
-  (sección alta + panel `.ph-sticky` de 100vh; sin secuestrar el scroll). Escala/opacidad
-  por curva de coseno (frente grande/nítido → dorso chico/desvanecido/blur). **Zoom al
-  centro** con pico ~**1.70×** (ventana angosta = pop aislado), `RADIUS` 540 (300 mobile),
-  **supersampling 2×** (card maquetada al doble y reducida ÷2 → nítida), sin snap.
-- **Rendimiento — dos recortes sin tocar el resultado visual** (medidos con Chrome
-  headless; el filtro "Todos", con 10 proyectos, era el que se sentía pesado):
-  - **El blur sólo se aplica hasta cierta opacidad** (`BLUR_OPACITY_FLOOR = 0.35` en
-    `render()`). Una card ya tan tenue que casi no se ve no necesita además el
-    desenfoque encima — la opacidad sola cumple el mismo trabajo visual — y
-    `filter:blur` es el efecto más caro de componer que hay. Con "Todos" llegaban a
-    girar **7 cards borrosas a la vez, en cada fotograma**; con el piso quedan en 1-2.
-    Los filtros con pocos proyectos (En proceso, Próximamente) no tenían ninguna
-    borrosa ni antes ni después — por eso ahí ya fluía bien.
-  - **El loop de render (`tick()`/`loop()`) se PARA SOLO en cuanto `scroll` alcanza a
-    `targetScroll`** (asentado, nada más que animar) en vez de seguir pidiendo
-    `requestAnimationFrame` 60 veces por segundo para redibujar exactamente lo mismo
-    mientras la sección sigue a la vista. `updateTarget()` (el listener de `scroll`)
-    llama a `start()` para reactivarlo apenas hay un scroll nuevo. Medido: 0 escrituras
-    de estilo en 2s de reposo (antes, continuas); el recorrido y los filtros no
-    cambian en nada.
-- **Header (título) fuera del sticky:** scrollea con la página. En modo 3D la **barra de
-  filtros + contador** se relocaliza al panel sticky (pineada mientras se recorre).
-- **Dónde queda la barra de filtros en 3D — depende del ancho, y el corte es
-  geométrico, no estético:**
-  - **≥1700px** → **riel vertical** a la izquierda, tipo leyenda de plano.
-  - **<1700px** → **barra horizontal arriba** del cilindro.
+### Proyectos — grilla (carrusel en celular)
+`src/components/sections/Proyectos.astro` + `src/styles/proyectos.css`.
 
-  El motivo: el cilindro tiene radio 540 y las cards laterales, proyectadas, llegan
-  hasta ~550px a la izquierda del centro (medido a −45°/−60°, con opacidad 0,3–0,5 →
-  bien visibles), mientras que el riel termina a ~246px del borde. Recién con ~1700px
-  de ancho el centro queda lo bastante lejos como para que no lo crucen; por debajo de
-  eso les pasaban por encima a los botones.
+**Hay UNA sola vista y es la grilla** (2026-12-08). Hasta esa fecha la sección
+tenía además un **carrusel helicoidal 3D** —las cards en un cilindro que rotaba
+y descendía atado al scroll— con un toggle "Recorrer en 3D ⇄ Ver todos" y, al
+lado, un botón deshabilitado ("Vista nueva") que marcaba dónde iría una tercera
+vista. **Se eliminó todo**: el componente, su CSS, el toggle, los dos botones y
+su prueba de regresión. El motivo es doble: el recorrido se llevaba **6.084 px
+de scroll — 6,8 pantallas, el 49% del alto del sitio** (medido a 1440×900), y el
+estudio decidió no usarlo. Vive entero en el historial de git; **no rehacerlo
+sin una decisión nueva del estudio**.
 
-  La barra horizontal **no va pineada con un velo encima del escenario**: eso no
-  alcanzaba, porque en ventanas bajas la card frontal (la más grande y opaca) se metía
-  ~64px en los botones. Va como **primer ítem de la columna del panel**
-  (`.ph-sticky{flex-direction:column}` + `.ph-bar{order:-1;position:static}`, porque el
-  script la `appendChild`ea al final), así el escenario recibe **sólo el alto sobrante**
-  y el cilindro no puede alcanzarla por más baja que sea la ventana. El toggle
-  "Ver todos" queda pineado en esa misma línea a la derecha; `--ph-toolbar-top` los
-  mantiene alineados y el `padding-right` de la barra le reserva el lugar. Ese token
-  está calculado sobre la **altura real del navbar (58px)** más un respiro: reservaba
-  74px y eso, sumado al cierre del header, dejaba ~108px entre el título y los botones.
-  Ajustado el token + recortados el `padding-bottom` del header y el margen del
-  `sec-head` (los dos **sólo en <1700px**, donde la barra ya no vive en el header), el
-  título y los controles quedan a ~65px, o sea leyéndose como una sola unidad.
-
-  Como la barra se come ~120px de la franja de arriba, el umbral de card chica subió
-  de `max-height:680px` a **820px** (con un escalón extra a 660px): con la card grande
-  la frontal quedaba recortada arriba y abajo en ventanas no maximizadas.
-- **El giro arranca sólo cuando el panel se fija.** `headOffset` (alto del header,
-  medido sobre **`.ph-head`** —ver la nota de `offsetTop` + sticky en "Notas técnicas";
-  recalculado en `layout()`) marca cuánto scrollea la sección antes de
-  pinearse. `updateTarget` deja el progreso en **0** en ese tramo (1ª card centrada) y lo
-  mapea 0→1 sólo en el tramo pineado `[headOffset .. offsetHeight-innerHeight]`.
-  `scrollToIndex` (foco por teclado) usa el mismo modelo.
-- **Filtros** (Todos / En proceso / Próximamente / Terminados): filtrar reconstruye el
-  cilindro con el subconjunto y **mantiene tu posición** remapeando el recorrido al nuevo
-  N. Si pasás a un estado con **menos** proyectos y tu posición queda más allá del final,
-  se **rebobina al arranque del helicoidal** (`offsetTop + headOffset`) con salto
-  instantáneo (ver nota `behavior:'instant'` abajo).
-- **La vista de ENTRADA es la grilla, no el cilindro** (2026-11-10). El recorrido
-  helicoidal se lleva **6.084 px de scroll — 6,8 pantallas, el 49% del alto del
-  sitio** (medido a 1440×900); para quien entra por segunda vez eso es peaje. Con
-  la grilla de entrada la sección mide **2.802 px (3,1 pantallas)** y la home baja
-  de 12.418 a 9.136 px. En el teléfono el cilindro nunca se monta (por debajo de
-  760px), y lo que había eran diez cards apiladas en una columna: 5.925 px, 7
-  pantallas. Eso se resolvió con el carrusel de abajo.
+- **Grilla de 3 / 2 / 1 columnas** (`.pr-lista`), con todos los proyectos a la
+  vista, en el orden editorial de `src/lib/proyectos.ts` — el mismo anillo que
+  recorren las flechas Anterior / Siguiente de la ficha.
+- **Filtros** (Todos / En proceso / Próximamente / Terminados): esconden las
+  cards que no entran y devuelven la tira del celular a su primera card. El
+  filtro queda en `data-filtro` de la sección, que es lo que anota
+  `Transiciones.astro` al salir por una card. **Sin JS se ocultan** (un
+  `<noscript>` al pie del componente): los maneja el script y sin él eran
+  botones que no hacían nada.
 - **En ≤600px la grilla es un CARRUSEL** (2026-11-12, junto con el cambio de
   orden: con Proyectos entre Quiénes somos y Cómo operamos, siete pantallas de
   cards enterraban el modelo de negocio). La lista se desliza de costado con
@@ -1275,13 +1226,15 @@ dibujo se edita el modelo, no un SVG.
     card arranca alineada con el título y la siguiente **asoma ~50px** por la
     derecha, que es la señal de que hay más. Por eso la card mide 82% y no 100%,
     con techo de 340px (en un teléfono grande o acostado llegaba a 470 y se veía
-    una sola, enorme).
+    una sola, enorme). ⚠ Lo que sangra lo recorta `.pr-marco`
+    (`overflow-x: clip`, no `hidden`: `hidden` crearía un contenedor de scroll),
+    así no le suma ancho al documento.
   - **El dato de la card no parte en los teléfonos comunes**: la línea más larga
     ("BRAZO ORIENTAL · 2028 · 10 UNIDADES") entra entera desde 375px, con el
     tracking apenas cerrado y el relleno lateral en 1rem. En 320–360 parte, pero
-    **nunca separa el número de "unidades"** (`.ph-nw`, `nowrap`): partía en
+    **nunca separa el número de "unidades"** (`.pr-nw`, `nowrap`): partía en
     "… · 20" / "UNIDADES".
-  - **El indicador** (`.ph-desliza`) reemplaza la barra de scroll del sistema,
+  - **El indicador** (`.pr-desliza`) reemplaza la barra de scroll del sistema,
     que va oculta: un filete de 1px con una barra de 2px que mide lo que se ve de
     la tira y avanza con el deslizamiento, y la card actual sobre el total. Lo
     escribe `pintarDesliza()` con `--frac`/`--pos`, derivado del scroll de la
@@ -1294,48 +1247,17 @@ dibujo se edita el modelo, no un SVG.
     en 09/10.
   - El aire del final de la tira va en un `::after` y no en `padding-inline-end`:
     en Safari viejo el relleno final de un flex con scroll no se cuenta.
-- **Los dos botones de vista viven en una caja** (`.ph-vistas`, `#phVistas`): el
-  toggle del cilindro y un segundo botón **deshabilitado a propósito** ("Vista
-  nueva") que marca dónde iría una tercera vista todavía sin construir. La caja es
-  lo que se muestra, se esconde y **viaja al panel sticky** en 3D: si se movieran
-  de a uno, el segundo se quedaría en el header.
-- **Toggle "Recorrer en 3D" ⇄ "Ver todos"** (`#phViewToggle`; la sección lleva
-  `.is-toggleable` cuando el 3D está activo): alterna la grilla por el cilindro.
-  El texto nombra **a dónde lleva**, no de dónde se vuelve: con la grilla de
-  entrada, "volver al giro" no se entiende porque nadie estuvo ahí todavía.
-  La grilla es **una grilla estática con todos los proyectos a la vista**. No es un fade — las cards **viajan** entre estados: desenrollar (cilindro→grilla)
-  usa **FLIP** (se mide el rect de cada card en el cilindro y se la suelta en su celda con
-  traslación+escala+fade, cascada leve por índice); reensamblar (grilla→cilindro) hace un
-  **bloom** (nacen chicas/translúcidas en su lugar del anillo) y reposiciona el scroll al
-  arranque del helicoidal. El botón vive en el header en grilla y se **relocaliza pineado**
-  (arriba-derecha del panel; abajo-derecha en mobile) en 3D; respeta el subconjunto filtrado
-  y se protege de clicks a mitad de transición (clase `.is-flipping`, que además libera el
-  `overflow` para que las cards no se corten al volar). Con `prefers-reduced-motion` o sin JS
-  el toggle no aparece (queda la grilla accesible de siempre).
-- **Card en grilla (formato retrato):** la portada va en **`aspect-ratio: 6/7`** —el
-  mismo que la caja de la ficha— (en el cilindro el thumb es `flex:1` y queda ~0.94,
-  casi cuadrado). Motivo: las portadas reales van de 0,75 a 1,50 y el 4/3 apaisado que
-  había antes les recortaba entre un 25% y un 44% de la foto. El 6/7 es un vertical
-  suave: las verticales entran casi enteras y las cuadradas pierden poco a los lados.
+- **Card en formato retrato:** la portada va en **`aspect-ratio: 6/7`** —el
+  mismo que la caja de la ficha—. Motivo: las portadas reales van de 0,75 a 1,50
+  y el 4/3 apaisado que había antes les recortaba entre un 25% y un 44% de la
+  foto. El 6/7 es un vertical suave: las verticales entran casi enteras y las
+  cuadradas pierden poco a los lados.
   ⚠ El `portadaAspecto` del frontmatter **no cambia la card**, sólo la caja de la
-  ficha: la card es una celda de la retícula y tiene que medir lo mismo en las diez. La ficha (`.ph-meta`)
-  crece con la card y empuja ubicación + chip de estado al pie (`margin-top:auto`) → los
-  estados quedan **alineados entre cards** aunque el nombre ocupe dos líneas (clamp 2), y
-  el chip abraza su texto (en 3D sigue a ancho de card, sin cambios). Más aire entre filas
-  que entre columnas. El `sizes` del `<Picture>` declara **el mayor de las dos vistas** por
-  breakpoint (grilla 1/2/3 columnas vs. card fija de 376px del cilindro, maquetada a 2×):
-  ninguna de las dos queda blanda.
-- **En el cilindro la card tiene su propia escala de letra chica** (`.ph.is-3d
-  .ph-loc` y `.ph.is-3d .status`), más grande que en la grilla porque la card se
-  proyecta reducida casi todo el recorrido. Pero tiene un techo: estuvo en
-  0,95rem y 16px y **en la card del frente eso llegaba a 14,7 y 15,5 px de
-  pantalla** —más que la letra del cuerpo del sitio—, y como el renglón de datos
-  va con `white-space: nowrap`, el más largo ("Brazo Oriental · 2028 · 10
-  unidades", 35 caracteres) **no entraba en los 326 px de la card y se cortaba**.
-  Hoy están en **0,8rem y 12px** (12,3 y 11,5 px de pantalla al frente). ⚠ Si se
-  vuelven a tocar, la cuenta del ancho es: IBM Plex Mono avanza 0,6 em por glifo
-  y el renglón lleva 0,03 em de tracking, así que 35 caracteres piden
-  `35 × 0,63 × cuerpo` px — a 15,2 son 335 y no entran; a 12,8 son 282 y sobran 44.
+  ficha: la card es una celda de la retícula y tiene que medir lo mismo en las
+  diez. La ficha (`.pr-meta`) crece con la card y empuja ubicación + chip de
+  estado al pie (`margin-top:auto`) → los estados quedan **alineados entre
+  cards** aunque el nombre ocupe dos líneas (clamp 2), y el chip abraza su texto.
+  Más aire entre filas que entre columnas.
 - **El renglón de datos de la card es `barrio · año · N unidades`, y una obra que
   no se cuenta en unidades pone ahí QUÉ ES** (`tipoObra` en el frontmatter;
   2026-11-11). Hoy sólo Sushi WOK, que dice "Restaurant" — sin eso su card se
@@ -1343,32 +1265,16 @@ dibujo se edita el modelo, no un SVG.
   **sólo se usa cuando no hay `unidades`**: el número manda. En la ficha técnica
   no cambia nada: ahí la celda se llama "Unidades" y la respuesta correcta sigue
   siendo "No aplica" (ver "Página de proyecto").
-- **Cards limpias:** sin cartelito `E21·NN`, sin nombre gigante de fondo, sin grilla
-  blueprint; el fondo del panel es parallax multicapa (fantasma "21" + marcas de registro),
-  visto a través del tinte de la **mesa** (`section.mesa`, ver "Home — secciones"): las
-  cards de papel claro se despegan del fondo un punto más hondo, en grilla y en 3D.
-  El CTA "Ver proyecto" aparece **sólo en hover de la card al frente**.
-- **El cilindro pide LUGAR: `(min-width: 760px) and (min-height: 620px)`.** Por debajo
-  de eso el componente arranca —y vuelve— a la **grilla**. El corte es geométrico, como
-  el de los 1700px del riel: con menos de 760px la barra de filtros pasa a dos filas y
-  la card frontal (que va a 1,70×) le monta encima; con menos de 620px de alto (un
-  celular acostado, una ventana corta) la card no entra entera y se corta contra el
-  borde de abajo. Sumado a eso, en un teléfono el recorrido eran ~3800px de scroll para
-  diez proyectos. La grilla no es un premio consuelo: es la misma vista que da el toggle
-  "Ver todos". El cambio es **en runtime** (girar el teléfono, arrastrar el borde de la
-  ventana): se compara contra el estado anterior para no pisar una elección manual del
-  toggle, y se engancha tanto al `change` de la media query como al `resize` —
-  salvavidas para los entornos donde el `change` no llega.
-- **Fallback:** el markup base es una lista semántica accesible (links navegables por
-  teclado). Sin JS o con `prefers-reduced-motion` → grilla estática accesible; el 3D es
-  sólo capa de presentación. **Sin JS se ocultan la barra de filtros y los
-  contadores** (`<noscript>` al pie del componente): los maneja el script y sin
-  él eran botones que no hacían nada.
-- **`clearCylinderStyles()` borra también `transition` y `transform-origin`**, los
-  estilos inline del FLIP/bloom. Si un resize saca al cilindro a mitad de la
-  animación, `finishFlip` no llega a limpiarlos, y el hover de la card en grilla
-  heredaba 640 ms de duración y hasta 200 ms de retardo. `rAF` activo sólo con la sección visible
-  (`IntersectionObserver`); sólo se tocan `transform`/`opacity`.
+- **Cards limpias:** sin cartelito `E21·NN`, sin nombre gigante de fondo, sin
+  grilla blueprint, y **sin "21" fantasma ni marcas de registro propias**: esas
+  capas las pone el fondo vivo de la home (`LivingBackground`), vistas a través
+  del tinte de la **mesa** (`section.mesa`, ver "Home — secciones") — las cards
+  de papel claro se despegan del fondo un punto más hondo.
+- **Fallback:** el markup base es una lista semántica accesible (links
+  navegables por teclado) que sirve igual sin JS. El hover de la card —se
+  despega 5px y la foto hace zoom 1,04— va detrás de `@media(hover:hover)`: en
+  touch el `:hover` queda pegado después del tap y la card se quedaba levantada.
+  Con `prefers-reduced-motion` la card va sin transiciones.
 
 ### Cómo operamos / Equipo / Contacto
 - **Cómo operamos** (`Nosotros.astro` / `nosotros.css`, ancla `/#como-operamos`):
@@ -1670,7 +1576,7 @@ y al pie, sólo en los proyectos que lo tienen, la **entrada al showroom 3D**
   igual en la mayoría de los proyectos. Las fotos reales van de 0.75 a 1.50, así
   que cada una se encuadra a mano desde el frontmatter: **`portadaFoco`** (`--pf`,
   qué parte se conserva) y **`portadaZoom`** (`--pz`, acerca desde ese mismo
-  punto). Son los mismos campos que usa la card del helicoidal → un solo ajuste
+  punto). Son los mismos campos que usa la card de la home → un solo ajuste
   sirve para las dos vistas. Además, **la caja entera** (no sólo el encuadre)
   hace un zoom parejo de **1.06×** sobre `--pz` (en el CSS, no en el frontmatter):
   las portadas se sentían "de catálogo", sin recortar nada, y ese acercamiento
@@ -1925,12 +1831,12 @@ orden en que Astro junta las hojas no está garantizado.
 `src/styles/proyecto-nav.css` + el `<nav class="proj-nav">` al pie de
 `ProjectLayout`. Deja pasar de una obra a la otra sin volver a la home.
 
-- **El recorrido es el del cilindro**, y sale de un solo lugar
+- **El recorrido es el de la home**, y sale de un solo lugar
   (`src/lib/proyectos.ts`: `ordenEditorial` / `vecinos`), que es de donde lo
-  toma también `ProyectosHelicoidal`. Si cada uno lo calculara por su lado,
-  "Siguiente" podría llevar a un proyecto distinto del que viene después en la
-  home. Va **en ciclo**: después del último está el primero, igual que el
-  cilindro, que es un anillo. Así ninguna ficha queda con una sola flecha.
+  toma también la sección `Proyectos` de la home. Si cada uno lo calculara por
+  su lado, "Siguiente" podría llevar a un proyecto distinto del que viene
+  después en la home. Va **en ciclo**: después del último está el primero — el
+  recorrido es un anillo. Así ninguna ficha queda con una sola flecha.
 - **Dos presentaciones del mismo markup**, según el lugar que haya:
   - **Pastilla** (≥1000px de ancho, con mouse de verdad): un cuadrado de
     58×58 a media altura con la flecha sola, **apenas separado** del borde
@@ -2095,7 +2001,7 @@ Cuatro cosas que parecen detalle y no lo son:
 - **`overflow: clip`, NO `hidden`.** Un elemento con `overflow:hidden` ES un
   contenedor de scroll, y entonces el `view()` del paralaje se resolvería contra
   la lámina en vez de contra la página: el efecto no corre. Mismo motivo por el
-  que `.ph-sticky` usa `clip`.
+  que `.pr-marco` usa `clip`.
 - **El paralaje va en `.sre-foto` y el zoom del hover en el `<img>` de adentro**,
   en dos elementos a propósito: una animación le gana a una declaración normal,
   así que en el mismo nodo el hover no se vería nunca.
@@ -2405,7 +2311,7 @@ como siempre y no se pierde nada.
   queda el fundido parejo de siempre. Entre dos fichas **no viaja ninguna
   foto**: son portadas distintas y fundir una con otra queda mal
   (`vt-sin-portada`).
-- **La foto que viaja** (`proj-foto`): de la card del helicoidal —o de la vista
+- **La foto que viaja** (`proj-foto`): de la card de la home —o de la vista
   previa del menú— a la portada de la ficha, y de vuelta a su card. El CSS no puede
   saber CUÁL foto viaja: la de origen la nombra la página que se va (`pageswap`) y
   la de destino la que llega (`pagereveal`), pasándose el dato por `sessionStorage`.
@@ -2413,8 +2319,8 @@ como siempre y no se pierde nada.
   resto de la card se desvanezca en vez de quedar como un marco vacío.
 - **Volver a la card**: si la home quedó en el bfcache el navegador la devuelve
   intacta y no hace falta nada. Si se recarga, al salir se anotó la posición —y, si
-  se salió por una card, CUÁL, con qué filtro y en qué vista— y el helicoidal se
-  rearma con esa card al frente, que es donde la foto tiene que aterrizar. La
+  se salió por una card, CUÁL y con qué filtro— y la sección de proyectos se
+  rearma con esa card a la vista, que es donde la foto tiene que aterrizar. La
   anotación va en `sessionStorage` con una clave por entrada del historial
   (`navigation.currentEntry.key`, o un id propio en `history.state` donde no hay
   Navigation API).
@@ -2542,7 +2448,7 @@ Dos detalles que hay que respetar si se toca el script:
 ## Botón
 
 Primitivo único en `global.css` (`.btn`). Antes había cuatro botones escritos por
-separado —la 404, los filtros del helicoidal, el toggle "Ver todos"— con tres
+separado —la 404, los filtros de proyectos, los toggles de vista— con tres
 tamaños distintos por accidente (.72 / .74 / .78rem); hoy son todos éste. **Toda
 acción nueva usa `.btn`**: no escribir otro botón.
 
@@ -2561,13 +2467,13 @@ Cuatro cosas que parecen detalle y no lo son:
   (el botón de WhatsApp). Con el CTA también en tinta, el mismo tratamiento diría
   dos cosas distintas en la misma página.
 - **El estado seleccionado va en `.btn--select`, NO en `.btn[aria-pressed]`.** El
-  toggle del helicoidal también usa `aria-pressed` (para "estoy en grilla") y se
-  rellenaría de tinta al alternar: `aria-pressed` no significa lo mismo en los dos
-  lados.
+  botón de pantalla completa del marco del showroom también usa `aria-pressed`
+  y se rellenaría de tinta al alternar: `aria-pressed` no significa lo mismo en
+  los dos lados.
 - **Sobre `.contact` el primario se invierte a papel.** El petróleo contra `--ink`
   da 1,5:1 y prácticamente desaparece; el papel da 15,5:1.
-- **`.btn` es flex**, así que a ancho completo (el riel vertical de ≥1700px) lo que
-  alinea el texto es `justify-content`, no `text-align`.
+- **`.btn` es flex**, así que a ancho completo lo que alinea el texto es
+  `justify-content`, no `text-align`.
 
 ## Responsive y compatibilidad
 
@@ -2582,12 +2488,12 @@ de ancho (y en alturas de 390 a 1440), en la home y en la ficha de proyecto.
   ni siquiera se descarga** (se pide con `fetch` a partir de 901px, ver su sección), y
   donde el **wireframe del hero cambia de encuadre** y pasa a ser el visual del hero
   mobile en vez de ocultarse.
-- **760px** → navbar horizontal ⇄ menú hamburguesa (`header.css`), y piso de ancho
-  del cilindro helicoidal. Es el mismo número por casualidad: el del navbar sale del
-  ancho del wordmark + los 5 links, el del cilindro del radio de las cards.
-- **620px de ALTO** → piso del cilindro. (Ojo: hay otro **620px, pero de ANCHO**,
-  en `mapa.css` — ahí el mapa de la ficha oculta los rótulos de referencia y
-  agranda el de la cruz. Y un tercero, de ALTO otra vez, en `proyecto-nav.css`.
+- **760px** → navbar horizontal ⇄ menú hamburguesa (`header.css`): sale del
+  ancho del wordmark + los 5 links.
+- **600px** → la grilla de proyectos pasa a CARRUSEL (`proyectos.css`); es
+  también donde el equipo queda de a dos. (Ojo: hay un **620px de ANCHO** en
+  `mapa.css` —ahí el mapa de la ficha oculta los rótulos de referencia y
+  agranda el de la cruz— y otro **620px, pero de ALTO**, en `proyecto-nav.css`.
   Comparten número por casualidad.)
 - **1100px** → la ficha de proyecto apila portada y texto (`project-page.css`).
   Es geométrico y está explicado en "Página de proyecto": por debajo de eso la
@@ -2640,16 +2546,12 @@ de ancho (y en alturas de 390 a 1440), en la home y en la ficha de proyecto.
   lo que pasó con el submenú de Proyectos en tablets (ver "Home — secciones"). Para
   verificarlo hay que emular **touch + `mobile: true`** y comparar
   `documentElement.scrollWidth` con el ancho: en escritorio da bien aunque esté mal.
-- **El panel sticky del helicoidal va en `svh`** (`100vh` primero, de fallback). En
-  iPad/Android `100vh` es el viewport GRANDE: el panel quedaba ~90px más alto que lo
-  visible y el cilindro se cortaba abajo. **`dvh` no sirve acá** — cambiaría de alto
-  en pleno scroll, justo mientras el recorrido está atado al scroll.
-- **En grilla, `.ph-sticky` lleva `overflow-x: clip`.** El recorte vive en `.is-3d`,
-  así que sin esto el "21" fantasma —que sangra a propósito— le sumaba ancho al
-  documento. `clip` y no `hidden`: `hidden` forzaría `overflow-y: auto` y rompería el
-  sticky del modo 3D.
+- **La tira de proyectos del celular va envuelta en `.pr-marco`, con
+  `overflow-x: clip`.** La tira sangra a propósito hasta el borde de la pantalla
+  (margen negativo = el gutter) y sin ese recorte le sumaba ancho al documento.
+  `clip` y no `hidden`: `hidden` convertiría el marco en contenedor de scroll.
 - **Los hovers que mueven o elevan algo van detrás de `@media(hover:hover)`** (card
-  de proyecto en grilla, miniatura de galería, flecha de contacto, botón de
+  de proyecto, miniatura de galería, flecha de contacto, botón de
   WhatsApp; el equipo ya lo hacía). En touch el `:hover` queda pegado después del tap
   y la card se quedaba levantada.
 - **El burger mide 44×44** aunque el dibujo siga siendo de 30×24 (barras centradas +
@@ -2662,8 +2564,7 @@ de ancho (y en alturas de 390 a 1440), en la home y en la ficha de proyecto.
 
 **Compatibilidad (Safari/iOS es el que marca el piso):**
 - `-webkit-backdrop-filter` **siempre** al lado de `backdrop-filter` (Safari <18 lo
-  necesita): header, panel y submenú del nav, visor de galería, toggle del
-  helicoidal.
+  necesita): header, panel y submenú del nav, visor de galería.
 - Cada `color-mix()` lleva **una declaración plana antes** como fallback. Si el
   navegador no lo soporta, la declaración entera se descarta y el panel queda
   transparente encima del contenido — justo donde importa la legibilidad.
@@ -2689,25 +2590,20 @@ fantasmas "21" sangran a propósito; verificado que no se pueda scrollear en x d
   página que se va SÍ arranca su transición (`pageswap` tiene `viewTransition`)
   y la que llega no (`pagereveal` lo recibe en `null`).
 - **`window.scrollTo` instantáneo:** el `<html>` tiene `scroll-behavior: smooth`, y
-  `behavior:'auto'` **respeta** ese valor (anima). Para saltos secos (p.ej. rebobinar el
-  helicoidal al filtrar) usar **`behavior:'instant'`**, no `'auto'`.
+  `behavior:'auto'` **respeta** ese valor (anima). Para saltos secos (p.ej. traer
+  una card a la vista al volver de su ficha) usar **`behavior:'instant'`**, no
+  `'auto'`.
 - **`offsetTop` de un elemento `position:sticky` devuelve su posición YA PEGADA**, o
-  sea que crece con el scroll. Por eso `headOffset` (lo que scrollea la sección de
-  proyectos antes de que el panel se fije) se mide sobre **`.ph-head`**, que está en
-  flujo normal, y NO sobre `.ph-sticky`. Medirlo mal era el bug de "al achicar la
-  ventana el helicoidal deja de recorrerse": `layout()` corre en cada `resize` y en
-  cada filtro, y con el panel pegado leía p.ej. 4032 en vez de 247 → `range` quedaba
-  en ~0 y el progreso clavado en 0. Si se agrega otro cálculo de layout ahí, medirlo
-  siempre contra un elemento que no sea sticky.
-- **`focus` NO es "el usuario llegó con el teclado".** Al hacer click con el mouse el
-  link también recibe el foco. En el helicoidal, el handler de `focus` que rota el
-  cilindro hasta la card enfocada se disparaba con cada click: arrancaba un scroll
-  suave de cientos de px justo en el momento de abrir la card —la card se movía y
-  crecía bajo el cursor— y, con las transiciones, la foto que viaja salía de donde la
-  card había quedado y no de donde se hizo click; peor todavía, el corrimiento de
-  scroll le hacía perder a `Transiciones.astro` la anotación de QUÉ card se abrió, así
-  que al volver el cilindro no la traía al frente y la foto no tenía dónde aterrizar.
-  Para "sólo con el teclado" hay que chequear **`:focus-visible`**, no `focus`.
+  sea que crece con el scroll. Si alguna vez hay que medir cuánto scrollea una
+  sección con un panel pegado, hay que hacerlo contra un elemento que esté en
+  flujo normal; medido sobre el sticky, el número crece con el scroll y el
+  cálculo queda envenenado.
+- **`focus` NO es "el usuario llegó con el teclado".** Al hacer click con el mouse
+  el link también recibe el foco, así que un handler de `focus` que mueva el
+  scroll se dispara con cada click: la card se corre bajo el cursor y, con las
+  transiciones, la foto que viaja sale de donde la card quedó y no de donde se
+  hizo click. Para "sólo con el teclado" hay que chequear **`:focus-visible`**,
+  no `focus`.
 - **La card anotada no se decide mirando si el scroll se movió.** Entre el click y el
   `pagehide` la página puede seguir moviéndose sola (inercia del trackpad, un scroll
   suave frenando). Lo que decide es si nos estamos yendo POR ese click — por eso se
@@ -2733,7 +2629,7 @@ El contraste y el tamaño **se miden, no se estiman**. El procedimiento que se
 usó para la tanda D (y que conviene repetir al tocar colores o tamaños):
 un script con Chrome por CDP que recorre **todos los bloques de texto** de una
 página, resuelve el color de fondo real (incluyendo capas translúcidas y la
-opacidad heredada, que en el cilindro es clave) y reporta ratio y píxeles,
+opacidad heredada) y reporta ratio y píxeles,
 marcando lo que no llega a AA (4,5:1 para texto normal) y lo que mide menos de
 12px. Tres cosas que hacen que la medición sea honesta y que es fácil olvidar:
 - **`getComputedStyle().color` no sirve en SVG**: ahí el color del texto es
@@ -2741,9 +2637,9 @@ marcando lo que no llega a AA (4,5:1 para texto normal) y lo que mide menos de
 - **`color-mix()` computa a `color(srgb 0.91 0.9 0.88 / 0.84)`**, con los
   canales de 0 a 1 y no de 0 a 255. Un parser que no lo contemple lee el header
   del sitio como casi negro y reporta fallas que no existen.
-- **La opacidad del ancestro cuenta**: las cards del fondo del cilindro están
-  al 13% y van a dar "no pasa" siempre. Son el efecto 3D, no un problema —
-  lo que hay que mirar es la card del frente.
+- **La opacidad del ancestro cuenta**: un bloque que todavía no entró por el
+  `.reveal`, o uno a medio desvanecer, va a dar "no pasa" siempre sin que haya
+  nada que arreglar — ver el aviso de medir con la página asentada.
 
 ⚠ **Hay que medir con la página ASENTADA.** El panel del navbar entra con una
 transición de 0,45 s y los `.reveal` con otra de 0,7 s: midiendo antes, el
@@ -2753,10 +2649,10 @@ Contacto en petróleo: 1,66:1 a mitad de transición, 7,7:1 cuando terminó). El
 scroll previo tiene que ser `behavior:'instant'` y hay que esperar un par de
 segundos antes de leer.
 
-Medido así, hoy **el único texto que no pasa AA** en la home, en la ficha de
-proyecto ni en la 404, a 1440 y a 390px de ancho, es el botón **deshabilitado**
-"Vista nueva" (2,03:1) — y es a propósito: está en `opacity:.5` porque todavía
-no hace nada.
+Medido así, hoy **no queda ningún texto por debajo de AA** en la home, en la
+ficha de proyecto ni en la 404, a 1440 y a 390px de ancho. El único que había
+era el botón deshabilitado "Vista nueva" (2,03:1, a propósito en `opacity:.5`),
+que se eliminó junto con el carrusel helicoidal.
 
 ## Verificar menú y navegación
 
@@ -2805,7 +2701,7 @@ para otro ejecutable). Nada de Playwright ni Puppeteer.
   invisible, formulario usable); y las regresiones de la auditoría del
   2026-12-03 (cola de la galería, Escape con el menú móvil y el visor abiertos a
   la vez, tope y validación del formulario —con el
-  servicio simulado e interceptado—, estilos del FLIP, preloader en segundo plano,
+  servicio simulado e interceptado—, preloader en segundo plano,
   y el ancho del documento con emulación TÁCTIL en 320, 768, 844×390 y 1024, que
   es donde un elemento oculto fuera de pantalla ensancha la página y el
   escritorio no lo muestra).
@@ -2998,8 +2894,7 @@ mete ruido propio. Así medido, bajando los 1.400 px del hero: mediana 16,7 ms
 
 **Latencia de interacción (proxy de INP)**, Event Timing con CPU ×4: abrir el
 visor de la galería ~170–185 ms (el peor caso, igual antes y después), filtros
-y menú 24–56 ms en móvil, el toggle "Recorrer en 3D" ~200 ms en escritorio con
-CPU ×4 (sin throttling es una fracción).
+y menú 24–56 ms en móvil.
 
 **Nitidez**: un script recorre cada foto cargada y compara los píxeles del
 archivo elegido (el descriptor `w` del candidato que bajó — `naturalWidth` NO

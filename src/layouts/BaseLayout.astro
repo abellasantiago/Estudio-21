@@ -147,8 +147,9 @@ const speculationRules = JSON.stringify({
       // Volver con "atrás" es otra cosa: ahí se vuelve a donde uno estaba. Si la
       // página quedó en el bfcache el navegador ya la devuelve intacta y esto ni
       // corre; si se recarga, la posición la anotó Transiciones.astro al salir.
-      // El helicoidal corre antes (va antes en el documento): si volvimos desde
-      // una de sus cards ya dejó esa card al frente y marca `__e21Restaurado`.
+      // La sección de proyectos corre antes (va antes en el documento): si
+      // volvimos desde una de sus cards ya la dejó a la vista y marca
+      // `__e21Restaurado`.
       if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
       const w = window as unknown as {
         __e21Restaurar?: { y?: number };
@@ -158,9 +159,6 @@ const speculationRules = JSON.stringify({
         const y = w.__e21Restaurar?.y;
         if (typeof y === 'number') {
           window.scrollTo({ top: y, behavior: 'instant' });
-          // el helicoidal (si la posición cae en su tramo) se acomoda de golpe
-          // en vez de girar desde la primera card
-          document.dispatchEvent(new Event('e21:restaurado'));
         } else if (!window.location.hash) {
           window.scrollTo(0, 0);
         }

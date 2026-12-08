@@ -16,8 +16,8 @@
  *   · DÓNDE ESTABA UNO. Si la home no quedó guardada en el navegador (bfcache),
  *     "atrás" la vuelve a cargar de cero, y antes eso dejaba siempre en el hero.
  *     Ahora al salir se anota la posición (y si fue desde una card: cuál, con
- *     qué filtro y en qué vista) y al volver el helicoidal se rearma con esa
- *     card al frente, que es donde la foto tiene que aterrizar.
+ *     qué filtro) y al volver la sección de proyectos se rearma con esa card a
+ *     la vista, que es donde la foto tiene que aterrizar.
  *
  * ⚠ La posición NO se anota con history.replaceState/pushState en el click.
  * Medido en Chrome: si la entrada del historial cambia poco antes de navegar
@@ -102,7 +102,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         página vieja como un marco vacío. */
     function nombrarCard(card, thumb) {
       nombrar(thumb, 'proj-foto');
-      var link = card.querySelector('.ph-link');
+      var link = card.querySelector('.pr-link');
       if (link) nombrar(link, 'proj-card');
       card.classList.add('vt-origen');
     }
@@ -114,7 +114,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       var ix = Math.min(r.right, innerWidth) - Math.max(r.left, 0);
       var iy = Math.min(r.bottom, innerHeight) - Math.max(r.top, 0);
       if (ix <= 0 || iy <= 0 || ix * iy < 0.5 * r.width * r.height) return false;
-      // en el cilindro, las cards del fondo son casi transparentes
+      // una card a medio desvanecer no sirve de destino
       return !opacoDesde || !(parseFloat(getComputedStyle(opacoDesde).opacity) < 0.5);
     }
 
@@ -130,7 +130,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     };
 
     // ---- "atrás" sin bfcache: restaurar la posición ----------------------------
-    // La aplican los módulos de la página (el helicoidal y BaseLayout) apenas
+    // La aplican los módulos de la página (Proyectos y BaseLayout) apenas
     // corren; acá sólo se avisa y se frena el primer cuadro hasta que el
     // documento esté leído entero (#e21-fin es lo último del <body>).
     try {
@@ -198,14 +198,14 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       }
 
       // En la home, la foto vuelve a su card si la card está a la vista. Si la
-      // home se está recargando para volver a esa card, puede que el helicoidal
-      // todavía no la haya puesto al frente (el navegador llega a pintar antes
+      // home se está recargando para volver a esa card, puede que la sección
+      // todavía no la haya traído a la vista (el navegador llega a pintar antes
       // de que corran los módulos): se nombra igual, porque el destino de la
-      // foto se sigue EN VIVO — en cuanto el cilindro se arma, la foto corrige
+      // foto se sigue EN VIVO — en cuanto la lista se acomoda, la foto corrige
       // el rumbo, y a esa altura apenas empezó a moverse.
       if (aqui.tipo === 'home' && foto) {
-        var card = document.querySelector('.ph-card[data-slug="' + CSS.escape(foto) + '"]');
-        var thumb = card && card.querySelector('.ph-thumb');
+        var card = document.querySelector('.pr-card[data-slug="' + CSS.escape(foto) + '"]');
+        var thumb = card && card.querySelector('.pr-thumb');
         var r = window.__e21Restaurar;
         var enCamino = !!(r && r.slug === foto && !window.__e21Restaurado);
         if (thumb && (enCamino || aLaVista(thumb, card))) nombrarCard(card, thumb);
@@ -217,7 +217,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 </script>
 
 <script>
-  type Posicion = { y: number; slug?: string; filtro?: string; vista?: string };
+  type Posicion = { y: number; slug?: string; filtro?: string };
   type Vt = {
     tipoDe: (url: string) => { tipo: 'home' | 'proyecto' | 'subsitio' | 'otra'; slug?: string };
     claveEntrada: () => string | null;
@@ -262,7 +262,6 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       if (card?.dataset.slug && sec) {
         pos.slug = card.dataset.slug;
         pos.filtro = sec.dataset.filtro;
-        pos.vista = sec.dataset.vista;
       }
       return pos;
     };
@@ -292,7 +291,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         const url = new URL(a.href, location.href);
         if (url.origin !== location.origin) return;
         if (url.pathname === location.pathname && url.search === location.search) return;
-        const card = a.closest<HTMLElement>('.ph-card');
+        const card = a.closest<HTMLElement>('.pr-card');
         guardar(posicionActual(card));
         cardAnotadaT = card?.dataset.slug ? performance.now() : 0;
       },
@@ -323,8 +322,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     const origenDe = (slug: string): { foto: Element; card?: Element } | null => {
       const reciente = linkReciente();
       if (reciente && vt.tipoDe(reciente.href).slug === slug) {
-        const card = reciente.closest('.ph-card');
-        const thumb = card?.querySelector('.ph-thumb');
+        const card = reciente.closest('.pr-card');
+        const thumb = card?.querySelector('.pr-thumb');
         if (card && thumb && vt.aLaVista(thumb)) return { foto: thumb, card };
         // vista previa del menú: sólo si efectivamente se está viendo
         const prev = reciente.querySelector<HTMLElement>('.nav-prev');
@@ -337,8 +336,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         }
       }
       // sin click que lo explique: la card de ese proyecto, si se ve
-      const card = document.querySelector(`.ph-card[data-slug="${CSS.escape(slug)}"]`);
-      const thumb = card?.querySelector('.ph-thumb') ?? null;
+      const card = document.querySelector(`.pr-card[data-slug="${CSS.escape(slug)}"]`);
+      const thumb = card?.querySelector('.pr-thumb') ?? null;
       return card && thumb && vt.aLaVista(thumb, card) ? { foto: thumb, card } : null;
     };
 

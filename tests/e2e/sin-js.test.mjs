@@ -54,7 +54,7 @@ test('sin JS el formulario de Contacto se puede usar', { skip: !servidor && 'sin
     assert.ok(f.opacidad > 0.95, `el formulario se ve con opacidad ${f.opacidad}`);
     assert.match(f.action, /^(mailto:|https:)/);
     // los filtros de proyectos los maneja el script: sin JS no se ofrecen
-    const filtros = await pag.evaluar(`document.getElementById('phFilters').getBoundingClientRect().height`);
+    const filtros = await pag.evaluar(`document.getElementById('prFilters').getBoundingClientRect().height`);
     assert.equal(filtros, 0, 'sin JS se muestran filtros que no hacen nada');
   } finally {
     await pag.cerrarChrome();

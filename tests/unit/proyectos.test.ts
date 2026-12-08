@@ -1,7 +1,7 @@
 /*
  * Orden editorial y vecinos (src/lib/proyectos.ts).
  *
- * Es el contrato entre la home y la ficha: el cilindro recorre los proyectos en
+ * Es el contrato entre la home y la ficha: la home lista los proyectos en
  * `ordenEditorial` y las flechas Anterior / Siguiente de la ficha usan
  * `vecinos`. Si se desincronizan, "Siguiente" lleva a otro proyecto que el que
  * viene después en la home.
@@ -35,7 +35,7 @@ test('no muta la lista que recibe', () => {
   assert.deepEqual(lista, copia);
 });
 
-test('vecinos recorre el mismo anillo que el cilindro, en ciclo', () => {
+test('vecinos recorre el mismo anillo que la home, en ciclo', () => {
   assert.equal(vecinos(lista, 'obra-b').anterior?.slug, 'viejo');
   assert.equal(vecinos(lista, 'obra-b').siguiente?.slug, 'obra-a');
   assert.equal(vecinos(lista, 'viejo').siguiente?.slug, 'obra-b');

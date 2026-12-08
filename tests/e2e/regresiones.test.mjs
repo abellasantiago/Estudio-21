@@ -200,39 +200,6 @@ test('formulario: un nombre de puros espacios no pasa la validación', { skip: s
 });
 
 // ---------------------------------------------------------------------------
-// Helicoidal: achicar la ventana en plena animación del toggle (FLIP/bloom)
-// dejaba `transition` y `transform-origin` inline en las cards de la grilla:
-// el hover de la card heredaba 640 ms de duración y hasta 200 ms de retardo.
-// ---------------------------------------------------------------------------
-test('helicoidal: cambiar de tamaño a mitad del toggle no deja estilos colgados', { skip: saltear, timeout: 60000 }, async () => {
-  const pag = await pagina();
-  const tam = (w, h) => pag.enviar('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false });
-  const colgados = () =>
-    pag.evaluar(`[...document.querySelectorAll('#proyectos .ph-card')].filter((c) => c.style.transition || c.style.transformOrigin).length`);
-  try {
-    await pag.ir(BASE + '/#proyectos', { esperaMs: 1000 });
-    await pag.evaluar(`document.getElementById('phViewToggle').click()`); // grilla → cilindro
-    await pag.esperar(150);
-    await tam(500, 800); // ya no entra el cilindro: vuelve a la grilla
-    await pag.esperar(1500);
-    assert.equal(await colgados(), 0, 'quedaron estilos del bloom en la grilla');
-
-    await tam(1440, 900);
-    await pag.esperar(600);
-    await pag.evaluar(`document.getElementById('phViewToggle').click()`);
-    await pag.esperar(1600); // cilindro asentado
-    await pag.evaluar(`document.getElementById('phViewToggle').click()`); // cilindro → grilla
-    await pag.esperar(150);
-    await tam(500, 800);
-    await pag.esperar(1500);
-    assert.equal(await colgados(), 0, 'quedaron estilos del FLIP en la grilla');
-    assert.deepEqual(pag.errores, []);
-  } finally {
-    await pag.cerrarChrome();
-  }
-});
-
-// ---------------------------------------------------------------------------
 // Preloader en una pestaña abierta en segundo plano: pasados 8 s el
 // salvavidas lo oculta, y al traerla al frente el módulo igual "dibujaba" el
 // plano invisible y recién ~3 s después avisaba que el hero estaba listo (el

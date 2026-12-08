@@ -32,7 +32,7 @@ async function anchosOriginales() {
 function anchosDeLasCards() {
   const html = readFileSync(DIST + 'index.html', 'utf8');
   const out = {};
-  const cards = [...html.matchAll(/<li[^>]*class="ph-card[^"]*"[^>]*data-slug="([^"]+)"/g)];
+  const cards = [...html.matchAll(/<li[^>]*class="pr-card[^"]*"[^>]*data-slug="([^"]+)"/g)];
   cards.forEach((m, k) => {
     const fin = cards[k + 1]?.index ?? html.length;
     const tramo = html.slice(m.index, fin);

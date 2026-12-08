@@ -1,0 +1,206 @@
+/* ============================================================
+   PROYECTOS — grilla de obras (carrusel en celular)
+   ------------------------------------------------------------
+   Una sola vista: la grilla. Hasta el 2026-12-08 esta sección
+   tenía además un carrusel helicoidal 3D atado al scroll, con
+   un toggle "Recorrer en 3D"; se eliminó entero (el recorrido
+   se llevaba 6.084 px de scroll —el 49% del alto del sitio— y
+   el estudio decidió no usarlo). Si alguna vez se quisiera
+   mirar, está en el historial de git.
+   Sólo usa tokens globales de global.css (paleta/tipografías).
+   ============================================================ */
+
+/* Sin fondo OPACO: Proyectos va sobre la mesa (`section.mesa`, global.css), un
+   tinte translúcido que lo separa de Quiénes somos y de Cómo operamos —las dos
+   sobre el papel abierto— pero deja ver el fondo vivo (grano, 21 fantasma,
+   marcas). Un plano opaco no sirve acá: el `--paper` que tuvo armaba, fuera
+   del modo inmersivo, un sándwich de grano arriba, papel liso en el medio y
+   grano abajo. Las cards son de papel claro, así que sobre la mesa se
+   despegan solas. */
+.pr{position:relative}
+
+/* En celular la tira de cards sangra hasta el borde de la pantalla (margen
+   negativo = el gutter). `clip` recorta sin convertir el marco en contenedor
+   de scroll, así nada de lo que sangra le suma ancho al documento. */
+.pr-marco{position:relative;overflow-x:clip}
+
+/* ---------- encabezado de sección (mismo tratamiento que las demás) ---------- */
+.pr-sechead{margin-bottom:clamp(1.6rem,3vw,2.4rem)}
+
+/* ---------- barra de filtros ---------- */
+.pr-bar{
+  display:flex;align-items:flex-end;justify-content:space-between;
+  gap:1.2rem 1.5rem;flex-wrap:wrap;margin-bottom:clamp(1.8rem,3vw,2.8rem);
+}
+/* Los botones son `.btn .btn--sm .btn--select` (global.css): el aspecto y el
+   estado seleccionado viven allá. Acá sólo cómo se reparten en la barra. */
+.pr .filters{display:flex;gap:.5rem;flex-wrap:wrap}
+
+/* ---------- grilla ----------
+   Cards verticales (portada 6/7) → más aire entre filas que entre columnas. */
+.pr-lista{
+  list-style:none;margin:0;padding:0;
+  display:grid;grid-template-columns:repeat(3,1fr);
+  gap:clamp(1.8rem,3.2vw,2.8rem) clamp(1rem,2vw,1.8rem);
+  align-items:stretch;
+}
+
+/* ---------- card de proyecto (lenguaje visual compartido) ---------- */
+.pr-card{position:relative}
+.pr-link{
+  position:relative;display:flex;flex-direction:column;height:100%;
+  background:var(--paper-2);border:1px solid var(--line);border-radius:8px;overflow:hidden;
+  color:inherit;transition:border-color .3s ease, transform .4s cubic-bezier(.2,.7,.3,1);
+}
+/* línea de acento petróleo (3px) en el borde inferior, al pasar el mouse */
+.pr-link::after{
+  content:"";position:absolute;left:0;right:0;bottom:0;height:3px;z-index:2;
+  background:var(--petrol);transform:scaleX(0);transform-origin:left;
+  transition:transform .45s cubic-bezier(.2,.7,.3,1);
+}
+/* Portada en formato RETRATO (6/7, más suave que el 5/6 y el 4/5 probados
+   antes). Las portadas reales son casi todas cuadradas (1:1) o verticales
+   (0.75–0.80): con el 4/3 apaisado que había antes el `cover` les recortaba
+   entre un 25% y un 44% de la foto. Con 6/7 siguen entrando casi enteras y la
+   card queda con menos aire vertical (menos alargada). */
+.pr-thumb{
+  position:relative;display:block;flex:0 0 auto;aspect-ratio:6/7;
+  background:var(--paper-deep);overflow:hidden;border-bottom:1px solid var(--line);
+  /* Las esquinas redondeadas las recorta la card (.pr-link), pero la foto que
+     viaja a la ficha (transiciones.css) se captura del thumb SOLO, sin ese
+     recorte: repetir acá el radio interno evita que arranque con esquinas
+     rectas. En pantalla no cambia nada. */
+  border-radius:7px 7px 0 0;
+}
+/* Encuadre manual por proyecto (frontmatter `portadaFoco`/`portadaZoom`, ver
+   content.config.ts): --pf mueve el foco de recorte del `cover` (qué parte de
+   la foto se ve) y --pz agrega zoom extra centrado en ese mismo punto (mismo
+   valor en `transform-origin`, así el zoom "entra" desde el foco, no desde el
+   centro de la card). Sin overrides, foco centrado y sin zoom (defaults acá,
+   por si algún día se lee el <img> fuera de esta card sin el style inline). */
+/* El <picture> que envuelve a la foto es inline y no tiene medida propia: sin
+   esto, el `height:100%` del <img> se mide contra un contenedor del alto del
+   contenido y la card queda con la foto colapsada. Mismo par que ya llevan
+   .proj-cover, .gal-item y .person .portrait. */
+.pr-thumb picture{display:block;width:100%;height:100%}
+.pr-thumb img{
+  width:100%;height:100%;object-fit:cover;object-position:var(--pf,50% 50%);
+  transform:scale(var(--pz,1));transform-origin:var(--pf,50% 50%);
+  transition:transform .5s cubic-bezier(.2,.7,.3,1);
+}
+.pr-ph{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-mono);font-size:var(--mono-fino);letter-spacing:.08em;color:var(--concrete);
+  background-image:linear-gradient(var(--line-soft) 1px,transparent 1px),linear-gradient(90deg,var(--line-soft) 1px,transparent 1px);
+  background-size:24px 24px;
+}
+/* Ficha: ocupa el alto sobrante de la card y empuja la línea de datos + el chip
+   de estado al pie (`margin-top:auto`) → los estados quedan alineados entre
+   cards aunque el nombre ocupe una o dos líneas. */
+.pr-meta{display:flex;flex-direction:column;flex:1 1 auto;gap:.7rem;padding:1rem 1.1rem 1.15rem}
+/* 700 y no 600: el 600 no se carga (ver la tabla de fuentes en BaseLayout), así
+   que el navegador ya venía resolviéndolo al 700 — medido, mismo ancho exacto.
+   Declararlo como lo que realmente pinta evita creer que hay un peso intermedio. */
+.pr-name{
+  font-family:var(--font-display);font-weight:700;font-size:1.08rem;line-height:1.16;letter-spacing:-.01em;
+  display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+/* el chip de estado abraza su texto */
+.pr-sub{display:flex;flex-direction:column;gap:.5rem;margin-top:auto;align-items:flex-start}
+/* Barrio · año · unidades es el ÚNICO dato duro de la card — lo que mira quien
+   está eligiendo. Va en el piso de la capa mono y en --ink-soft, que es el
+   color de lo que lleva información. */
+.pr-loc{font-family:var(--font-mono);font-size:var(--mono-dato);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft)}
+/* si la línea no entra, el número no se separa de su unidad: partía en
+   "… · 20" / "UNIDADES" en el carrusel del celular */
+.pr-loc .pr-nw{white-space:nowrap}
+
+/* El chip dentro de la card bajaba a 9px — el texto más chico de todo el
+   sitio, y encima en la pieza que más se mira. Ahora acompaña al dato de
+   arriba: un escalón por debajo del global, no cuatro. */
+.pr .status{font-size:var(--mono-fino);padding:3px 8px;letter-spacing:.06em}
+
+/* hover sólo con puntero que pueda salirse: en touch el :hover queda pegado
+   después del tap y la card se quedaba levantada. */
+@media(hover:hover){
+  .pr-link:hover{border-color:var(--ink);transform:translateY(-5px)}
+  .pr-link:hover::after{transform:scaleX(1)}
+  /* multiplica sobre el --pz manual (no lo reemplaza): con foto zoomeada, el
+     hover sigue dando su empuje extra en vez de resetear al zoom base. */
+  .pr-link:hover .pr-thumb img{transform:scale(calc(var(--pz,1) * 1.04))}
+}
+
+/* responsive de la grilla */
+@media(max-width:900px){.pr-lista{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.pr-lista{grid-template-columns:1fr}}
+
+/* ---------- celular: la grilla pasa a CARRUSEL ----------
+   En una columna eran diez cards apiladas: 5.925px, SIETE pantallas de
+   teléfono. Con Proyectos entre "Quiénes somos" y "Cómo operamos", eso
+   enterraba el modelo de negocio detrás de una pila de cards. Acá la lista
+   es una tira que se desliza de costado: la sección baja a ~1,3 pantallas
+   y las diez obras siguen a un gesto de distancia.
+   · Sigue siendo la MISMA lista (mismos links, mismo orden, mismo filtro):
+     sólo cambia la disposición.
+   · La tira SANGRA hasta el borde de la pantalla (margen negativo = el
+     gutter del .wrap): la primera card arranca alineada con el título y la
+     siguiente asoma por el borde derecho. Ese asomo es la señal de que hay
+     más, por eso la card mide 82% y no 100%.
+   · El aire del final va en un ::after y no en `padding-inline-end`: en
+     Safari viejo el relleno final de un flex con scroll no se cuenta y la
+     última card quedaba pegada al borde.
+   · Sin scrollbar del sistema: la reemplaza el indicador de abajo, que habla
+     el mismo idioma que el resto (filete de 1px, mono). */
+.pr-desliza{display:none}
+@media(max-width:600px){
+  .pr-lista{
+    display:flex;gap:.85rem;align-items:stretch;
+    overflow-x:auto;overflow-y:hidden;
+    scroll-snap-type:x mandatory;overscroll-behavior-x:contain;
+    margin-inline:calc(var(--gutter) * -1);
+    padding:.2rem 0 .3rem var(--gutter);
+    scroll-padding-inline:var(--gutter);
+    scrollbar-width:none;
+  }
+  .pr-lista::-webkit-scrollbar{display:none}
+  .pr-lista::after{content:"";flex:0 0 calc(var(--gutter) - .85rem)}
+  /* 82% y no menos: la línea de datos más larga ("BRAZO ORIENTAL · 2028 ·
+     10 UNIDADES", 35 caracteres de mono) entra entera desde 375px de ancho,
+     con el tracking apenas cerrado y el relleno lateral en 1rem. Y deja
+     ~50px de la card siguiente a la vista, que es el aviso de que hay más.
+     Con techo de 340px: en un teléfono grande o acostado la card llegaba a
+     470 y se veía una sola, enorme; así se ven casi dos. */
+  .pr-card{flex:0 0 min(82%,340px);min-width:0;scroll-snap-align:start}
+  .pr-meta{padding-inline:1rem}
+  .pr-loc{letter-spacing:.03em}
+
+  .pr-desliza{display:flex;align-items:center;gap:1.1rem;margin-top:1.3rem}
+  /* pista: un filete de 1px; la barra encima, de 2px, mide lo que se ve de
+     la tira y se corre con el deslizamiento (--frac y --pos los escribe el
+     script). translateX en % es sobre el ancho de la propia barra, de ahí el
+     (1/frac − 1): es el recorrido libre de la pista medido en barras. */
+  .pr-desliza-pista{
+    position:relative;flex:1 1 auto;height:2px;overflow:hidden;
+    background:linear-gradient(var(--line),var(--line)) center/100% 1px no-repeat;
+  }
+  .pr-desliza-barra{
+    position:absolute;left:0;top:0;bottom:0;background:var(--ink);
+    width:calc(var(--frac,.3) * 100%);
+    transform:translateX(calc(var(--pos,0) * (1 / var(--frac,.3) - 1) * 100%));
+  }
+  .pr-desliza-n{
+    font-family:var(--font-mono);font-size:var(--mono-dato);letter-spacing:.08em;
+    color:var(--concrete);white-space:nowrap;display:inline-flex;gap:.4em;
+  }
+  .pr-desliza-n b{font-weight:400;color:var(--ink)}
+  .pr-desliza .pr-sep{color:var(--concrete-soft)}
+}
+
+/* ============================================================
+   prefers-reduced-motion → sin transiciones en la card.
+   ============================================================ */
+@media(prefers-reduced-motion:reduce){
+  .pr-link,.pr-link::after,.pr-thumb img{transition:none}
+  .pr-link:hover{transform:none}
+  .pr-link:hover .pr-thumb img{transform:scale(var(--pz,1))}
+}

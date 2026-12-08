@@ -57,12 +57,12 @@ src/
 ├─ components/
 │  ├─ BaseHead.astro     SEO: title/description, canonical, OG/Twitter, JSON-LD
 │  ├─ Header.astro · Footer.astro · FloatingWhatsApp.astro · Preloader.astro
-│  ├─ ProyectosHelicoidal.astro · TeamMember.astro · Galeria.astro
+│  ├─ TeamMember.astro · Galeria.astro
 │  ├─ LivingBackground.astro · HeroWireframe.astro · ProgressRail.astro
 │  ├─ Axonometria.astro  la lámina que se dibuja con el scroll en "Quiénes somos"
 │  ├─ Mapa.astro         mapa de situación de cada ficha (se resuelve en el build)
 │  ├─ Transiciones.astro transiciones entre páginas (va en el <head> de todas)
-│  └─ sections/          Hero · Presentacion · Nosotros · Estudio · Contacto
+│  └─ sections/          Hero · Presentacion · Proyectos · Nosotros · Estudio · Contacto
 ├─ content/proyectos/    un .md por proyecto (datos + descripción)
 ├─ content.config.ts     colección "proyectos" + schema Zod
 ├─ data/
@@ -74,7 +74,7 @@ src/
 │  └─ ProjectLayout.astro  detalle de proyecto
 ├─ lib/
 │  ├─ images.ts          descubre fotos por convención de carpetas
-│  ├─ proyectos.ts       orden editorial (cilindro de la home y Anterior / Siguiente)
+│  ├─ proyectos.ts       orden editorial (lista de la home y Anterior / Siguiente)
 │  ├─ mapa/              encuadre y dibujo del mapa de situación
 │  ├─ axonometria/       el modelo de la lámina (casa, niveles, piezas, motor)
 │  └─ svg/ruta.ts        reescribe los paths generados en relativo (pesan menos)
@@ -232,11 +232,10 @@ Para el dominio propio conviene un hosting que permita headers de caché
   dentro de cada uno, sus proyectos y vistas previas; se reinicia al salir y los
   paneles cerrados no reciben el mouse; admite teclado, tap y Escape), la sombra
   del header al scrollear, el reveal-on-scroll, el
-  filtro de proyectos y el carrusel **helicoidal 3D** (giro del cilindro atado al scroll,
-  que arranca recién cuando el panel se fija; la 1ª card queda centrada hasta ahí). Al
-  **recargar** la página se vuelve al inicio (hero) en vez de restaurar la posición previa.
-  Todo respeta `prefers-reduced-motion` (sin motion, el helicoidal queda como grilla
-  estática accesible).
+  filtro de proyectos y el indicador del carrusel de celular (la grilla de
+  proyectos se desliza de costado en ≤600px). Al **recargar** la página se
+  vuelve al inicio (hero) en vez de restaurar la posición previa.
+  Todo respeta `prefers-reduced-motion`.
 - **Transiciones:** las páginas se funden completas mientras la foto viaja de la
   card a la portada y vuelve al regresar. El preloader inicial mantiene su telón.
 - **Git:** se trabaja en `main`; todas las ramas anteriores están incorporadas y
