@@ -52,6 +52,73 @@
   --mono-fino:0.7rem;
 }
 
+/* ---- los dos temas ------------------------------------------------------
+   El sitio arranca OSCURO (decisión del estudio, 2026-12-09) y el botón del
+   navbar lo pasa al claro de siempre. El tema vive en `data-tema` del <html>:
+   el servidor lo escribe en "oscuro" y el boot inline de BaseLayout lo cambia
+   ANTES del primer paint si el visitante eligió el claro (localStorage
+   `e21-tema`). Sin JS se ve el oscuro.
+
+   La regla de fondo: los tokens conservan el NOMBRE del papel aunque el valor
+   se dé vuelta. `--paper` es "el fondo de la página" y `--ink` "la letra", en
+   los dos temas. Así ningún componente tiene que saber en qué tema está.
+
+   Lo que NO se da vuelta son las piezas que ya eran de noche en el tema claro
+   —el hero, Contacto, el pie, la lámina y el marco del showroom—: dentro de
+   ellas se vuelve a declarar la paleta clara entera (`.noche`, abajo), así su
+   CSS sigue diciendo "papel sobre tinta" y significa lo mismo.
+
+   El oscuro es hormigón de noche, no negro: un marrón muy bajo, del mismo
+   tono que el papel. Contraste medido contra --paper (#121110):
+     --ink 15,6:1 · --ink-soft 9,9:1 · --concrete 5,3:1 · --petrol 8,9:1 */
+:root[data-tema="oscuro"]{
+  color-scheme:dark;
+  --paper:#121110;
+  --paper-2:#1A1917;
+  --paper-deep:#0C0B0A;
+  --ink:#ECE9E2;
+  --ink-soft:#BEBAB0;
+  --concrete:#8E8A80;
+  --concrete-soft:#57544D;
+  --line:#2C2A26;
+  --line-soft:#211F1C;
+  --petrol:#7FBFB4;
+  --petrol-bright:#9BD3C9;
+  --petrol-tint:#1C3330;
+}
+:root[data-tema="claro"]{color-scheme:light}
+
+/* Las piezas de noche: la paleta clara de vuelta, para que "papel sobre
+   tinta" siga siendo papel sobre tinta en el tema oscuro. */
+:root[data-tema="oscuro"] :is(.noche,.contact,footer,.sre-lamina,.sre-telon,.sx){
+  --paper:#EAE8E2;
+  --paper-2:#F2F1EC;
+  --paper-deep:#E0DED7;
+  --ink:#1A1916;
+  --ink-soft:#3B3933;
+  --concrete:#67655D;
+  --concrete-soft:#8A8780;
+  --line:#D3D0C8;
+  --line-soft:#DEDCD5;
+  --petrol:#1E4D49;
+  --petrol-bright:#2A6B65;
+  --petrol-tint:#DEE8E5;
+}
+/* En el oscuro, Contacto y el pie se hunden un escalón por DEBAJO de la
+   página, en vez de quedar un punto más claros: así cierran la página como
+   lo hacían en el claro (la tinta es lo más hondo del sitio). */
+:root[data-tema="oscuro"] :is(.contact,footer){--ink:#0B0A09}
+
+/* El cambio de tema funde los colores en vez de saltar. La clase la pone el
+   botón sólo mientras dura el cambio: dejar una transición de color puesta
+   en todo el documento la pagaría cada hover del sitio. */
+html.tema-cambiando,
+html.tema-cambiando *,
+html.tema-cambiando *::before,
+html.tema-cambiando *::after{
+  transition:background-color .6s ease,color .6s ease,border-color .6s ease,fill .6s ease,stroke .6s ease!important;
+}
+
 *{box-sizing:border-box;margin:0;padding:0}
 html{
   scroll-behavior:smooth;
@@ -166,6 +233,10 @@ section.block{padding-block:var(--sec-pad-top) var(--sec-pad-bottom);position:re
    filtros, el contador y el indicador del carrusel lo toman solos. Lo que va
    DENTRO de las cards (papel claro) sólo gana contraste. */
 section.mesa{background:rgba(110,98,78,.07);--concrete:#605E57}
+/* En el oscuro la mesa es una sombra, no un tinte marrón: sobre un fondo tan
+   bajo, el marrón se leía como suciedad. Y el --concrete vuelve al del tema
+   (sobre la mesa oscura da 5,6:1). */
+:root[data-tema="oscuro"] section.mesa{background:rgba(0,0,0,.26);--concrete:#8E8A80}
 section.alt{background:var(--paper-2)}
 
 /* ---- reveal on scroll ---- */

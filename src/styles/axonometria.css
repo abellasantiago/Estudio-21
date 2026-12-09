@@ -227,3 +227,66 @@
     animation-delay: calc(var(--k) * 65ms + 160ms);
   }
 }
+
+/* ---- el dibujo de noche (tema oscuro) ----
+   Generado de la paleta clara con una regla fija, no a ojo: los rellenos se
+   llevan a papel oscuro CONSERVANDO el orden de luces (la cubierta, que
+   mira al cielo, sigue siendo la cara más clara) y las líneas se dan vuelta
+   (la más negra pasa a ser la más clara), así la jerarquía de línea del
+   motor se lee igual. El poché pasa a papel: sigue siendo lo más fuerte del
+   dibujo. ⚠ Si se toca un color de arriba, hay que regenerar éste. */
+:root[data-tema='oscuro'] .axo .c-o1 { fill: #45433a; }
+:root[data-tema='oscuro'] .axo .c-o2 { fill: #383630; }
+:root[data-tema='oscuro'] .axo .c-o3 { fill: #3e3b35; }
+:root[data-tema='oscuro'] .axo .c-p2 { fill: #35332d; }
+:root[data-tema='oscuro'] .axo .c-p3 { fill: #3a3731; }
+:root[data-tema='oscuro'] .axo .c-m1 { fill: #403d36; }
+:root[data-tema='oscuro'] .axo .c-m2 { fill: #36332e; }
+:root[data-tema='oscuro'] .axo .c-m3 { fill: #3c3933; }
+:root[data-tema='oscuro'] .axo .c-v { fill: rgb(40 62 56 / 0.48); }
+:root[data-tema='oscuro'] .axo .c-vb { fill: rgb(40 62 56 / 0.22); }
+:root[data-tema='oscuro'] .axo .c-vo { fill: #25302d; }
+:root[data-tema='oscuro'] .axo .c-u1 { fill: #47433c; }
+:root[data-tema='oscuro'] .axo .c-u2 { fill: #3d3a34; }
+:root[data-tema='oscuro'] .axo .c-u3 { fill: #413f38; }
+:root[data-tema='oscuro'] .axo .c-t1 { fill: #433f39; }
+:root[data-tema='oscuro'] .axo .c-t2 { fill: #393630; }
+:root[data-tema='oscuro'] .axo .c-t3 { fill: #3d3a34; }
+:root[data-tema='oscuro'] .axo .c-suelo { fill: #424139; }
+:root[data-tema='oscuro'] .axo .c-z2 { fill: #34322d; }
+:root[data-tema='oscuro'] .axo .c-z3 { fill: #3a3831; }
+:root[data-tema='oscuro'] .axo .c-deck { fill: #403c36; }
+:root[data-tema='oscuro'] .axo .c-borde { fill: #413e37; }
+:root[data-tema='oscuro'] .axo .c-losa { fill: #3c3a33; }
+:root[data-tema='oscuro'] .axo .c-pz1 { fill: #263632; }
+:root[data-tema='oscuro'] .axo .c-pz2 { fill: #222e2b; }
+:root[data-tema='oscuro'] .axo .c-agua { fill: #29403a; }
+:root[data-tema='oscuro'] .axo .c-cel { fill: #322f2a; }
+:root[data-tema='oscuro'] .axo .c-pv { fill: #2c3231; }
+:root[data-tema='oscuro'] .axo .c-rug { fill: #3d3934; }
+:root[data-tema='oscuro'] .axo .c-copa { fill: rgb(69 67 59 / 0.9); stroke: #aeaba4; }
+:root[data-tema='oscuro'] .axo .c-fig { fill: #938f84; }
+:root[data-tema='oscuro'] .axo .c-sombra { fill: rgb(0 0 0 / 0.34); }
+:root[data-tema='oscuro'] .axo .poche { fill: #c9c5bb; }
+:root[data-tema='oscuro'] .axo .l-sil { stroke: #c9c7c0; }
+:root[data-tema='oscuro'] .axo .l-ari { stroke: #c9c7c0; }
+:root[data-tema='oscuro'] .axo .cor { stroke: #dad8d3; }
+:root[data-tema='oscuro'] .axo .l-msil { stroke: #b9b5ae; }
+:root[data-tema='oscuro'] .axo .l-mari { stroke: #afaba4; }
+:root[data-tema='oscuro'] .axo .l-vsil { stroke: #94a8a5; }
+:root[data-tema='oscuro'] .axo .l-vari { stroke: #93a5a2; }
+:root[data-tema='oscuro'] .axo .l-usil { stroke: #bab7b1; }
+:root[data-tema='oscuro'] .axo .l-uari { stroke: #aeaba4; }
+:root[data-tema='oscuro'] .axo .l-mar { stroke: #9aa6a3; }
+:root[data-tema='oscuro'] .axo .l-ref { stroke: #7b9690; }
+:root[data-tema='oscuro'] .axo .l-cel { stroke: #aba69d; }
+:root[data-tema='oscuro'] .axo .l-jun { stroke: #928c80; }
+:root[data-tema='oscuro'] .axo .l-tab { stroke: #8b8271; }
+:root[data-tema='oscuro'] .axo .l-tab2 { stroke: #817969; }
+:root[data-tema='oscuro'] .axo .l-fin { stroke: #9a9791; }
+:root[data-tema='oscuro'] .axo .l-agua { stroke: #8ca7a2; }
+:root[data-tema='oscuro'] .axo .l-onda { stroke: #7d9c96; }
+:root[data-tema='oscuro'] .axo .l-tronco { stroke: #aeaba4; }
+:root[data-tema='oscuro'] .axo .l-copa2 { stroke: #98958e; }
+:root[data-tema='oscuro'] .axo .l-bar { stroke: #bab7b1; }
+:root[data-tema='oscuro'] .axo .l-pv { stroke: #8b9291; }

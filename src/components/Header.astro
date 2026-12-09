@@ -147,17 +147,94 @@ const PREV_FOTO_W = 208;
       <a href={`${base}/#estudio`}>Equipo</a>
       <a class="nav-contacto" href={`${base}/#contacto`}>Contacto</a>
     </nav>
-    <button
-      class="burger"
-      id="burger"
-      aria-label="Abrir menú"
-      aria-expanded="false"
-      aria-controls="menu"
-    >
-      <span></span><span></span><span></span>
-    </button>
+    <div class="nav-acciones">
+      {/* Cambio de tema. El dibujo es UN solo disco que una sombra recorta:
+          con la sombra encima es la luna (estamos en el oscuro, el botón
+          ofrece el claro) y al correrse aparecen los rayos y queda el sol.
+          El texto del aria-label lo mantiene al día el script de abajo. */}
+      <button type="button" class="tema-btn" data-tema-btn data-magnet aria-label="Pasar al modo claro">
+        <svg class="tema-ico" viewBox="0 0 24 24" aria-hidden="true">
+          <mask id="tema-mascara">
+            <rect width="24" height="24" fill="#fff" />
+            <circle class="tema-sombra" cx="17.5" cy="7" r="6.4" fill="#000" />
+          </mask>
+          <circle class="tema-disco" cx="12" cy="12" r="6.2" fill="currentColor" mask="url(#tema-mascara)" />
+          <g class="tema-rayos" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+            <path d="M12 1.6v2.3M12 20.1v2.3M1.6 12h2.3M20.1 12h2.3M4.65 4.65l1.6 1.6M17.75 17.75l1.6 1.6M4.65 19.35l1.6-1.6M17.75 6.25l1.6-1.6" />
+          </g>
+        </svg>
+      </button>
+      <button
+        class="burger"
+        id="burger"
+        aria-label="Abrir menú"
+        aria-expanded="false"
+        aria-controls="menu"
+      >
+        <span></span><span></span><span></span>
+      </button>
+    </div>
   </div>
 </header>
+
+<script>
+  /*
+   * Cambio de tema (claro ⇄ oscuro).
+   * El tema vive en `data-tema` del <html> y se recuerda en localStorage
+   * (`e21-tema`); el boot inline de BaseLayout lo aplica antes del primer paint.
+   * Donde hay View Transitions el tema nuevo entra como un círculo que se abre
+   * desde el botón; donde no, los colores se funden (`html.tema-cambiando`).
+   */
+  {
+    const root = document.documentElement;
+    const btns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-tema-btn]'));
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    const pintar = () => {
+      const oscuro = root.dataset.tema !== 'claro';
+      for (const b of btns) {
+        b.setAttribute('aria-label', oscuro ? 'Pasar al modo claro' : 'Pasar al modo oscuro');
+        b.title = oscuro ? 'Modo claro' : 'Modo oscuro';
+      }
+      meta?.setAttribute('content', oscuro ? '#121110' : '#EAE8E2');
+    };
+    pintar();
+    const aplicar = (tema: 'claro' | 'oscuro') => {
+      root.dataset.tema = tema;
+      try {
+        localStorage.setItem('e21-tema', tema);
+      } catch (e) {}
+      pintar();
+      document.dispatchEvent(new CustomEvent('e21:tema', { detail: tema }));
+    };
+    for (const b of btns) {
+      b.addEventListener('click', () => {
+        const tema = root.dataset.tema === 'claro' ? 'oscuro' : 'claro';
+        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const doc = document as Document & {
+          startViewTransition?: (cb: () => void) => { ready: Promise<void>; finished: Promise<void> };
+        };
+        if (!doc.startViewTransition || reduce) {
+          root.classList.add('tema-cambiando');
+          aplicar(tema);
+          window.setTimeout(() => root.classList.remove('tema-cambiando'), 650);
+          return;
+        }
+        // el círculo nace en el centro del botón y crece hasta la esquina
+        // más lejana de la ventana
+        const r = b.getBoundingClientRect();
+        const x = r.left + r.width / 2;
+        const y = r.top + r.height / 2;
+        const fin = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+        root.style.setProperty('--tema-x', `${x}px`);
+        root.style.setProperty('--tema-y', `${y}px`);
+        root.style.setProperty('--tema-r', `${fin}px`);
+        root.classList.add('vt-tema');
+        const vt = doc.startViewTransition(() => aplicar(tema));
+        vt.finished.finally(() => root.classList.remove('vt-tema'));
+      });
+    }
+  }
+</script>
 
 <script>
   /*

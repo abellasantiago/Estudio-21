@@ -1,306 +1,845 @@
 /* ============================================================
-   HERO — "Estudio 21" como objeto en el espacio
+   HERO — "Índice" (2026-12-09)
    ------------------------------------------------------------
-   BASE (fallback / reduced-motion / mobile): "Estudio 21" centrado,
-   estático y legible, con el copy debajo.
-   is-immersive (desktop con motion): el tramo inicial se vuelve alto
-   y el escenario queda sticky; el motor (immersive.ts) hace girar el
-   "Estudio 21" sobre sí mismo mientras el fondo vivo se mueve por detrás.
+   Pieza de noche en los dos temas (lleva `.noche`, ver global.css: adentro
+   la paleta es la clara de siempre y "papel sobre tinta" es papel sobre
+   tinta). La izquierda es la marca, la derecha el índice de obras, y detrás
+   la foto de la obra activa, en un lienzo WebGL cuando se puede.
+
+   Tres estados que hay que tener en la cabeza:
+     · sin JS: todo visible y quieto, las fotos se funden con CSS;
+     · con JS, antes de `.hx--in`: escondido, esperando que se levante el
+       telón del preloader (evento `e21:hero-ready`);
+     · `.hx--in`: la entrada, escalonada; y `.gl-on`, cuando el lienzo ya
+       pintó su primer cuadro y las <picture> se pueden esconder.
    ============================================================ */
 
-.hero {
+.hx {
+  --hx-fondo: #0e0d0c;
+  --hx-papel: #f2f1ec;
+  --hx-tenue: rgba(242, 241, 236, 0.62);
+  --hx-petrol: #8ccbc1;
+  --hx-borde: clamp(1.4rem, 5vw, 6rem);
+  --hx-ease: cubic-bezier(0.7, 0, 0.2, 1);
+  --hx-out: cubic-bezier(0.16, 1, 0.3, 1);
   position: relative;
-  background: transparent;
+  height: 100vh;
+  height: 100svh;
+  min-height: 620px;
+  background: var(--hx-fondo);
+  color: var(--hx-papel);
+  overflow: hidden;
+  isolation: isolate;
 }
 
-/* ---- tramo inicial (define el progreso del giro en modo inmersivo) ---- */
-.hero-track {
-  position: relative;
-}
-
-/* ---- escenario centrado ---- */
-.hero-stage {
-  min-height: 80vh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 1.4rem;
-  text-align: center;
-  position: relative;
-  /* el piso de 2rem (y no 4) sólo actúa por debajo de 640px de alto de
-     ventana —un celular acostado—, donde el lockup no entraba; ver .ht-num-layer */
-  padding: clamp(2rem, 10vh, 8rem) var(--gutter);
-  /* perspectiva para el giro 3D del título (inofensiva en fallback) */
-  perspective: 1200px;
-  perspective-origin: 50% 50%;
-}
-/* luz de estudio: centro apenas más claro detrás del "21" + viñeta sutil en
-   los bordes → el objeto "apoya" en un espacio con iluminación, como en foto
-   de producto. Se va al scrollear: en inmersivo le escribe la opacidad el
-   motor (inline); sin motor queda en 1, que es como estaba. ⚠ Es un elemento
-   de verdad y no un `::before` a propósito — ver Hero.astro. */
-.hero-light {
+/* ---------- la escena ---------- */
+.hx-escena {
   position: absolute;
   inset: 0;
+  z-index: 0;
   pointer-events: none;
+}
+.hx-fotos {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: 64%;
+  overflow: hidden;
+}
+.hx-foto {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transform: scale(1.08);
+  transition:
+    opacity 1.1s ease,
+    transform 2.2s var(--hx-out);
+}
+.hx-foto.is-act {
+  opacity: 1;
+  transform: scale(1.02);
+}
+.hx-foto picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.hx-foto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.hx-gl {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.8s ease;
+}
+.hx.gl-on .hx-gl {
+  opacity: 1;
+}
+/* las <picture> se van recién DESPUÉS del fundido del lienzo: si se fueran
+   juntas, por un instante se vería el fondo */
+.hx.gl-on .hx-foto {
+  visibility: hidden;
+  transition: visibility 0s 0.8s;
+}
+
+/* El velo: la foto se funde contra la marca a la izquierda y se apaga un
+   poco a la derecha, donde va el índice (la letra tiene que leerse). Abajo,
+   un piso para el pie. */
+.hx-velo {
+  position: absolute;
+  inset: 0;
   background:
-    radial-gradient(ellipse 48% 40% at 50% 52%, rgba(252, 251, 248, 0.6), transparent 72%),
-    radial-gradient(ellipse 120% 100% at 50% 44%, transparent 58%, rgba(26, 25, 22, 0.05) 100%);
+    linear-gradient(180deg, rgba(14, 13, 12, 0.5) 0%, rgba(14, 13, 12, 0) 22%, rgba(14, 13, 12, 0) 70%, rgba(14, 13, 12, 0.75) 100%),
+    linear-gradient(
+      90deg,
+      var(--hx-fondo) 0%,
+      rgba(14, 13, 12, 0.62) 22%,
+      rgba(14, 13, 12, 0.3) 46%,
+      rgba(14, 13, 12, 0.5) 66%,
+      rgba(14, 13, 12, 0.86) 100%
+    );
 }
-/* Con el motor andando la luz cambia de opacidad en cada frame del scroll, y
-   sin capa propia eso es volver a rasterizar sus dos degradés a pantalla
-   completa (a 2× de densidad, cada vez). Medido: las tareas de rasterizado del
-   tramo pasaron de 199 a 56. Va sólo en inmersivo: si nadie la anima, pedir
-   capa es memoria de GPU regalada. */
-html.is-immersive .hero-light {
-  will-change: opacity;
+/* detrás del índice, una sombra más: la letra apagada tiene que leerse
+   también sobre una fachada blanca */
+.hx-velo::after {
+  content: '';
+  position: absolute;
+  right: -10%;
+  top: 50%;
+  width: 80%;
+  height: 90%;
+  transform: translateY(-50%);
+  background: radial-gradient(closest-side, rgba(14, 13, 12, 0.55), rgba(14, 13, 12, 0));
 }
-/* el wireframe (z:0) es una capa posicionada: el resto del stage se apila
-   por encima para que sus líneas no crucen los textos. */
-.hero-stage > .hero-eyebrow,
-.hero-stage > .hero-title-wrap {
-  position: relative;
+
+/* La luz que sigue al cursor. Un disco que se MUEVE (transform), no un
+   degradé cuyo centro cambia: así el compositor lo corre sin repintar media
+   pantalla en cada cuadro. */
+.hx-luz {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1100px;
+  height: 1100px;
+  margin: -550px 0 0 -550px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 244, 226, 0.085), rgba(255, 244, 226, 0.03) 45%, transparent);
+  transform: translate3d(30vw, 45vh, 0);
+  opacity: 0;
+  transition: opacity 1.2s ease;
+  will-change: transform;
+}
+.hx.is-mouse .hx-luz {
+  opacity: 1;
+}
+.hx-grano {
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='220'%20height='220'%3E%3Cfilter%20id='n'%3E%3CfeTurbulence%20type='fractalNoise'%20baseFrequency='0.85'%20numOctaves='2'%20stitchTiles='stitch'/%3E%3CfeColorMatrix%20values='0%200%200%200%201%200%200%200%200%201%200%200%200%200%201%200%200%200%200.7%200'/%3E%3C/filter%3E%3Crect%20width='220'%20height='220'%20filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 220px 220px;
+  opacity: 0.06;
+}
+/* marcas de registro en las cuatro esquinas: el grafismo del sitio */
+.hx-marcas {
+  position: absolute;
+  inset: calc(58px + 1.2rem) var(--hx-borde) 1.4rem;
+}
+.hx-marcas i {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border: 0 solid rgba(242, 241, 236, 0.28);
+}
+.hx-marcas i:nth-child(1) {
+  top: 0;
+  left: 0;
+  border-width: 1px 0 0 1px;
+}
+.hx-marcas i:nth-child(2) {
+  top: 0;
+  right: 0;
+  border-width: 1px 1px 0 0;
+}
+.hx-marcas i:nth-child(3) {
+  bottom: 0;
+  left: 0;
+  border-width: 0 0 1px 1px;
+}
+.hx-marcas i:nth-child(4) {
+  bottom: 0;
+  right: 0;
+  border-width: 0 1px 1px 0;
+}
+
+.hx-ver {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: 64%;
   z-index: 1;
 }
 
-.hero-eyebrow {
-  justify-content: center;
+/* ---------- izquierda: la marca ---------- */
+.hx-id {
+  position: absolute;
+  z-index: 3;
+  left: var(--hx-borde);
+  top: 50%;
+  transform: translateY(-50%);
 }
-/* además del reveal-on-scroll (.reveal/.in, ver global.css), se desvanece al
-   dejar el hero con scroll y reaparece al volver arriba — igual que .lbg-note
-   (--hero-fade, seteado por immersive.ts). Se combina con un custom property
-   en vez de pisar `opacity` directo para no romper la transición de .reveal. */
-.hero-eyebrow.reveal {
-  --reveal: 0;
-  opacity: calc(var(--reveal) * var(--hero-fade, 1));
-}
-.hero-eyebrow.reveal.in {
-  --reveal: 1;
-}
-
-/* ---- "Estudio 21" ---- */
-.hero-title-wrap {
-  display: block;
-  /* la perspectiva va en el padre directo del título que rota: si estuviera
-     sólo en el stage, el transform de parallax de este wrap la "aplanaría" y el
-     giro se vería ortográfico (chato) en vez de con profundidad. */
-  perspective: 1000px;
-  perspective-origin: 50% 45%;
-}
-/* preserve-3d (no grid/flex, que aplanan el 3D): el título rota como un bloque
-   con grosor. La perspectiva la da .hero-title-wrap (padre directo). */
-.hero-title {
-  position: relative;
-  /* Las métricas que le daba el navegador cuando el bloque ERA el <h1> (2em,
-     negrita): las capas declaran su propia letra, pero el renglón de este
-     contenedor (su "strut") sale de acá, y con la letra de cuerpo el bloque
-     medía 8,6px menos y todo el lockup subía 4px. Ver Hero.astro. */
-  font-size: 2em;
-  font-weight: 700;
-  text-align: center;
-  transform-style: preserve-3d;
-  transform-origin: center center;
-  backface-visibility: visible;
-  /* el "Estudio 21" visible es puramente decorativo (aria-hidden; el texto real
-     para lectores/copia va en .sr-only): imposible de seleccionar o arrastrar */
-  -webkit-user-select: none;
-  user-select: none;
-  /* Modo base (sin-JS / sin motor): el "Estudio 21" hace un PÉNDULO — va y viene
-     dentro de un arco legible, sin completar nunca la vuelta. En modo inmersivo
-     lo maneja el motor JS (mismo vaivén + un giro extra por scroll); ver
-     override abajo.
-     Por qué NO da la vuelta entera: pasados los ~90° se ve la ESPALDA del
-     bloque, que no es una cara diseñada sino la capa más lejana del extruido
-     espejada por el navegador (backface-visibility: visible → el "21" se lee al
-     revés); y cerca del canto las 16 capas del extruido se separan y el bloque
-     se lee como un peine. El vaivén se queda cómodamente de este lado de las dos.
-     Se activa recién en ≥900px (ver más abajo): en un celular el 3D a 60fps de
-     fondo no paga lo que gasta de batería, y el título quieto y de frente es
-     como mejor se lee. */
-}
-@media (min-width: 900px) {
-  .hero-title {
-    animation: hero-sway-y 10s infinite;
-  }
-}
-/* Vaivén horizontal del bloque 3D "Estudio 21". Arranca de frente (0° = el
-   estado que ya pinta el CSS antes de que corra nada), abre a un lado, cruza al
-   otro y vuelve. El easing va POR TRAMO para que sea un péndulo de verdad y no
-   un ida y vuelta mecánico: rápido al pasar por el frente, frenando en los
-   extremos. Los tiempos (0/25/75/100%) son los de un seno, para que este vaivén
-   y el que calcula immersive.ts sean el mismo movimiento. */
-@keyframes hero-sway-y {
-  0% {
-    transform: rotateY(0deg);
-    animation-timing-function: ease-out;
-  }
-  25% {
-    transform: rotateY(40deg);
-    animation-timing-function: ease-in-out;
-  }
-  75% {
-    transform: rotateY(-40deg);
-    animation-timing-function: ease-in;
-  }
-  100% {
-    transform: rotateY(0deg);
-  }
-}
-/* "Estudio" extruido igual que el "21": bloque preserve-3d con capas apiladas */
-.hero-title .ht-word {
-  display: block;
-  margin-bottom: 0.1em;
-  transform-style: preserve-3d;
-}
-.ht-word-3d {
-  position: relative;
-  display: inline-block;
-  transform-style: preserve-3d;
-}
-.ht-word-layer {
-  display: block;
+.hx-marca {
   font-family: var(--font-display);
   font-weight: 700;
-  /* mismo tope por alto que el "21" (ver .ht-num-layer), para que la palabra
-     conserve la proporción con los dígitos */
-  font-size: clamp(1.55rem, min(5vw, 9vh), 3.3rem);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  line-height: 1;
-  transform: translateZ(var(--z, 0));
+  letter-spacing: -0.055em;
+  line-height: 0.8;
+  color: var(--hx-papel);
 }
-/* la cara del frente (última en el DOM) sostiene la caja; el resto van detrás */
-.ht-word-layer:not(:last-child) {
-  position: absolute;
-  inset: 0;
-}
-.hero-title .ht-num {
+.hx-l1 {
   display: block;
-  transform-style: preserve-3d;
+  font-size: min(7.4vw, 14vh);
+  padding-left: 0.04em;
 }
-/* el "21" extruido: una pila de capas a distinto translateZ */
-.ht-num-3d {
-  position: relative;
+.hx-c {
   display: inline-block;
-  transform-style: preserve-3d;
+  overflow: hidden;
+  /* aire para que el recorte no se coma el ojo de las minúsculas */
+  padding-block: 0.06em;
+  margin-block: -0.06em;
+  vertical-align: top;
 }
-.ht-num-layer {
+.hx-c > span {
+  display: inline-block;
+}
+.hx-l2 {
+  display: flex;
+  align-items: flex-start;
+  gap: clamp(0.8rem, 1.2vw, 1.4rem);
+  perspective: 900px;
+}
+.hx-21-sube {
   display: block;
-  font-family: var(--font-display);
-  font-weight: 700;
-  /* El tamaño sale del ANCHO, pero se topa también por el ALTO: en un celular
-     acostado (844×390) los 28,5vw daban 240px y el "21" terminaba 25px por
-     debajo del borde de la pantalla — la primera imagen del sitio, cortada.
-     El 55vh sólo manda en pantallas bajas y apaisadas: desde ~640px de alto
-     (un portátil de 1366×768 con la barra del navegador) ya vale más que el
-     tope de 22rem, así que en escritorio no cambia nada. */
-  font-size: clamp(7.7rem, min(28.5vw, 55vh), 22rem);
-  line-height: 0.82;
-  /* dígitos casi tocándose, como el objeto de la referencia */
-  letter-spacing: -0.045em;
-  transform: translateZ(var(--z, 0));
+  font-size: min(20.5vw, 38vh);
 }
-/* la cara del frente (.ht-face) sostiene la caja; el resto van detrás.
-   (:not(.ht-face) y no :last-child: después de las capas viene .ht-shadow) */
-.ht-num-layer:not(.ht-face) {
-  position: absolute;
-  inset: 0;
+.hx-21 {
+  position: relative;
+  display: block;
+  transform-style: preserve-3d;
+  will-change: transform;
 }
-
-/* ---- material de la cara frontal (grafito mate con sheen cenital) ---- */
-.ht-face {
-  color: var(--ink);
+/* La cara: un metal mate al que el cursor le corre el brillo (`--sx/--sy`,
+   escritas en ESTE elemento, que no tiene hijos: nada más se invalida). */
+.hx-21-cara {
+  position: relative;
+  display: block;
+  color: var(--hx-papel);
 }
 @supports ((-webkit-background-clip: text) or (background-clip: text)) {
-  .ht-face {
-    background-image: linear-gradient(
-      178deg,
-      #47443d 0%,
-      #23211d 30%,
-      #14130f 66%,
-      #1b1a15 100%
+  .hx-21-cara {
+    background: radial-gradient(
+      circle at var(--sx, 28%) var(--sy, 18%),
+      #ffffff 0%,
+      #f2f1ec 16%,
+      #cfcbc2 42%,
+      #8f8b82 78%,
+      #6f6b63 100%
     );
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
   }
 }
-
-/* ---- sombra proyectada del "21" ----
-   Plano acostado (rotateX 90°) apenas por debajo de la base de los dígitos,
-   dentro del mismo contexto preserve-3d que rota → la sombra gira en el piso
-   junto con el bloque, se acorta/alarga con la perspectiva y retrocede y se
-   desvanece con él. El degradé va corrido hacia ATRÁS-izquierda (luz alta
-   desde adelante-derecha): la sombra se proyecta DETRÁS del "21" y asoma por
-   los costados de los dígitos. --shadow-pulse (immersive.ts) la respira según
-   el ángulo: de canto el volumen proyecta menos. */
-.ht-shadow {
+/* El eco: el mismo "21" en filete petróleo, un plano más atrás. En reposo
+   queda casi debajo de la cara; el cursor lo separa (lo escribe el script). */
+.hx-21-eco {
   position: absolute;
-  left: 50%;
-  /* la BASELINE de los dígitos cae al 91,9% de la caja (medido: métricas de
-     Space Grotesk × line-height 0.82 — los dígitos no tienen descender): el
-     plano va EXACTO en esa línea, no en el borde de la caja — si no, queda un
-     gap y el "21" parece flotar en vez de apoyar. */
-  top: 92%;
-  width: 185%;
-  /* El plano se agrandó de 62% a 72% SÓLO para darle lugar al halo, que ahora
-     llega más atrás: si el degradé se pasa del borde del plano, la sombra se
-     corta en seco justo en su parte más lejana. Ojo: los radios verticales de
-     los degradés son % de ESTA altura, así que al cambiarla hay que recalcular
-     los cuatro (todos los de abajo ya están en la escala de 72%). */
-  height: 120%;
-  transform: translate(-50%, -50%) rotateX(90deg);
-  /* el centro vertical del plano (50%) ES la línea de contacto con los dígitos;
-     tras el rotateX(90°) la mitad SUPERIOR del plano queda del lado LEJANO.
-     Oclusión de contacto MUY angosta y casi negra justo en la línea de apoyo
-     (el "21" apoya en el piso, sin aire entre glifo y sombra) + núcleo + halo
-     corridos SÓLO hacia atrás (centrados en x = 50% → no se derrama a los
-     costados del "21"; los centros en y < 50% la estiran hacia atrás). Angosta
-     y tupida: alfas altas y caída tardía a transparente. */
-  background:
-    radial-gradient(ellipse 44% 3.6% at 50% 50%, rgba(5, 4, 3, 0.9), rgba(5, 4, 3, 0) 66%),
-    radial-gradient(ellipse 45% 20% at 50% 47.1%, rgba(8, 7, 6, 0.74), rgba(8, 7, 6, 0) 70%),
-    radial-gradient(ellipse 43% 37.5% at 50% 44.2%, rgba(12, 11, 9, 0.62), rgba(12, 11, 9, 0) 68%),
-    radial-gradient(ellipse 53% 56.7% at 50% 42.1%, rgba(20, 19, 16, 0.5), rgba(20, 19, 16, 0) 71%);
-  opacity: var(--shadow-pulse, 0.92);
-  pointer-events: none;
+  inset: 0;
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(140, 203, 193, 0.55);
+  transform: translate3d(0.035em, 0.03em, -40px);
+  will-change: transform;
+}
+.hx-sub {
+  display: block;
+  margin-top: 1.9vw;
+  font-family: var(--font-mono);
+  font-weight: 400;
+  font-size: var(--mono-dato);
+  letter-spacing: 0.16em;
+  line-height: 1.75;
+  text-transform: uppercase;
+  color: var(--hx-tenue);
+}
+.hx-lema {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin-top: clamp(1.6rem, 2.6vw, 2.6rem);
+  font-family: var(--font-mono);
+  font-size: var(--mono-dato);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(242, 241, 236, 0.78);
+}
+.hx-lema b {
+  width: 2.4rem;
+  height: 1px;
+  background: var(--hx-petrol);
+  transform-origin: left center;
+}
+
+/* la entrada al showroom 3D */
+.hx-sw {
+  display: inline-flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: clamp(1.6rem, 2.8vw, 2.6rem);
+  padding: 0.4rem 1.1rem 0.4rem 0.4rem;
+  border: 1px solid rgba(242, 241, 236, 0.16);
+  border-radius: 2px;
+  background: rgba(14, 13, 12, 0.35);
+  color: var(--hx-papel);
+  transition:
+    border-color 0.4s ease,
+    background-color 0.4s ease;
+}
+.hx-sw-vista {
+  position: relative;
+  display: block;
+  width: 104px;
+  height: 60px;
+  overflow: hidden;
+  background: #000;
+}
+.hx-sw-foto,
+.hx-sw-foto picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.hx-sw-foto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 1.1s var(--hx-out);
+}
+.hx-sw-velo {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(14, 13, 12, 0) 40%, rgba(14, 13, 12, 0.5));
+}
+.hx-sw-carga {
+  position: absolute;
+  inset: 0;
+}
+.hx-sw-txt {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.hx-sw-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-family: var(--font-mono);
+  font-size: var(--mono-dato);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--hx-petrol);
+}
+.hx-sw-punto {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--hx-petrol);
+  box-shadow: 0 0 0 0 rgba(140, 203, 193, 0.5);
+  animation: hx-latido 2.4s ease-out infinite;
+}
+@keyframes hx-latido {
+  0% {
+    box-shadow: 0 0 0 0 rgba(140, 203, 193, 0.55);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 9px rgba(140, 203, 193, 0);
+  }
+}
+.hx-sw-nombre {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 1.05rem;
+  letter-spacing: -0.01em;
+}
+.hx-sw-nombre i {
+  display: inline-block;
+  font-style: normal;
+  transition: transform 0.45s var(--hx-out);
+}
+@media (hover: hover) {
+  .hx-sw:hover {
+    border-color: rgba(242, 241, 236, 0.42);
+    background: rgba(14, 13, 12, 0.55);
+  }
+  .hx-sw:hover .hx-sw-foto img {
+    transform: scale(1.1);
+  }
+  .hx-sw:hover .hx-sw-nombre i {
+    transform: translateX(5px);
+  }
+}
+
+/* ---------- derecha: el índice ---------- */
+.hx-indice {
+  position: absolute;
+  z-index: 3;
+  right: var(--hx-borde);
+  top: 50%;
+  transform: translateY(-47%);
+}
+.hx-indice ol {
+  list-style: none;
+  text-align: right;
+}
+.hx-item {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 1.15rem;
+  padding: 0.05em 0;
+  color: inherit;
+}
+/* El dato de la obra va a la IZQUIERDA del nombre sin ocupar lugar: una caja
+   de ancho cero, en rtl, de la que el texto se derrama hacia la izquierda.
+   El texto va adentro en ltr: si no, en rtl "Próximamente · Cordón · 2028"
+   se leería al revés. */
+.hx-meta {
+  width: 0;
+  direction: rtl;
+  white-space: nowrap;
+  align-self: center;
+}
+.hx-meta-in,
+.hx-meta {
+  font-family: var(--font-mono);
+  font-size: var(--mono-dato);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(242, 241, 236, 0.82);
+}
+.hx-meta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  direction: ltr;
+  opacity: 0;
+  transform: translateX(14px);
+  clip-path: inset(0 0 0 100%);
+  transition:
+    opacity 0.4s ease,
+    transform 0.6s var(--hx-out),
+    clip-path 0.6s var(--hx-out);
+}
+.hx-item.is-act .hx-meta > span {
+  opacity: 1;
+  transform: none;
+  clip-path: inset(0 0 0 0);
+  transition-delay: 0.12s;
+}
+.hx-pip {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(242, 241, 236, 0.5);
+}
+.hx-pip.en-proceso,
+.hx-pip.proximamente {
+  background: var(--hx-petrol);
+}
+
+.hx-nombre {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: clamp(28px, 3.55vw, 62px);
+  letter-spacing: -0.035em;
+  line-height: 1.04;
+  white-space: nowrap;
+  transition: transform 0.9s var(--hx-out);
+}
+.hx-item.is-act .hx-nombre {
+  transform: translateX(-0.28em);
+}
+.hx-rodillo {
+  display: inline-block;
+}
+/* El rodillo: cada letra tiene dos copias, una encima de la otra; al
+   activarse suben escalonadas y la de abajo —la clara— queda a la vista. */
+.hx-r {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  padding-bottom: 0.1em;
+  margin-bottom: -0.1em;
+}
+.hx-r > span,
+.hx-r::after {
+  display: block;
+  transition:
+    transform 0.75s var(--hx-ease),
+    color 0.6s ease;
+  transition-delay: calc(var(--k) * 16ms);
+}
+.hx-r > span {
+  color: rgba(242, 241, 236, 0.34);
+}
+.hx-r::after {
+  content: attr(data-t);
+  position: absolute;
+  left: 0;
+  top: 100%;
+  color: var(--hx-papel);
+}
+.hx-item.is-act .hx-r > span,
+.hx-item.is-act .hx-r::after {
+  transform: translateY(-100%);
+}
+@media (hover: hover) {
+  .hx-indice:hover .hx-item:not(.is-act) .hx-r > span {
+    color: rgba(242, 241, 236, 0.2);
+  }
+}
+.hx-item:focus-visible {
+  outline: none;
+}
+.hx-item:focus-visible .hx-num {
+  outline: 2px solid var(--hx-petrol);
+  outline-offset: 4px;
+}
+
+.hx-num {
+  position: relative;
+  width: 2.2em;
+  text-align: left;
+  font-family: var(--font-mono);
+  font-size: var(--mono-dato);
+  letter-spacing: 0.1em;
+  color: rgba(242, 241, 236, 0.45);
+  transition: color 0.5s ease;
+  align-self: center;
+}
+.hx-item.is-act .hx-num {
+  color: var(--hx-papel);
+}
+/* la barra de avance del índice: el tiempo que le queda a la obra activa
+   antes de pasar a la siguiente. La animación ES el reloj: el script pasa a
+   la próxima en su `animationend`. */
+.hx-barra {
+  position: absolute;
+  left: 0;
+  right: 0.35em;
+  bottom: -7px;
+  height: 1px;
+  background: rgba(242, 241, 236, 0.16);
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+.hx-barra i {
+  display: block;
+  height: 100%;
+  background: var(--hx-petrol);
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+.hx-item.is-act .hx-barra {
+  opacity: 1;
+}
+.hx.is-auto .hx-item.is-act .hx-barra i {
+  animation: hx-avance var(--hx-dur, 6.5s) linear forwards;
+}
+.hx.is-pausa .hx-item.is-act .hx-barra i {
+  animation-play-state: paused;
+}
+@keyframes hx-avance {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* ---------- pie ---------- */
+.hx-pie {
+  position: absolute;
+  z-index: 3;
+  left: var(--hx-borde);
+  right: var(--hx-borde);
+  bottom: clamp(1.4rem, 3.6vh, 2.4rem);
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: end;
+  font-family: var(--font-mono);
+  font-size: var(--mono-dato);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--hx-tenue);
+}
+.hx-coord {
+  justify-self: start;
+}
+.hx-bajar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.7rem;
+  color: var(--hx-tenue);
+  transition: color 0.3s ease;
+}
+.hx-bajar i {
+  position: relative;
+  display: block;
+  width: 1px;
+  height: 44px;
+  background: rgba(242, 241, 236, 0.2);
+  overflow: hidden;
+}
+.hx-bajar b {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 40%;
+  background: var(--hx-papel);
+  animation: hx-gota 2.2s var(--hx-ease) infinite;
+}
+@keyframes hx-gota {
+  0% {
+    transform: translateY(-100%);
+  }
+  100% {
+    transform: translateY(260%);
+  }
+}
+.hx-pie-der {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 2.2rem;
+}
+.hx-cuenta {
+  display: inline-flex;
+  gap: 0.5em;
+  font-variant-numeric: tabular-nums;
+}
+.hx-cuenta-n {
+  display: inline-block;
+  overflow: hidden;
+  height: 1.2em;
+  line-height: 1.2;
+  color: var(--hx-papel);
+}
+.hx-cuenta-n > span {
+  display: block;
+}
+.hx-todos {
+  position: relative;
+  display: inline-flex;
+  gap: 0.6rem;
+  color: var(--hx-papel);
+  padding-block: 0.4rem;
+}
+.hx-todos::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0.28);
+  transform-origin: left center;
+  transition: transform 0.6s var(--hx-out);
+}
+.hx-todos-f {
+  display: inline-block;
+  transition: transform 0.45s var(--hx-out);
+}
+@media (hover: hover) {
+  .hx-bajar:hover {
+    color: var(--hx-papel);
+  }
+  .hx-todos:hover::after {
+    transform: scaleX(1);
+  }
+  .hx-todos:hover .hx-todos-f {
+    transform: translateX(5px);
+  }
+}
+.hx :focus-visible {
+  outline-color: var(--hx-petrol);
 }
 
 /* ============================================================
-   MODO INMERSIVO — el escenario se fija y el título gira con el scroll
+   LA ENTRADA
+   Sólo con JS (`html.js`): sin JS no hay quién ponga `.hx--in` y todo
+   tiene que verse. Arranca cuando se levanta el telón del preloader.
    ============================================================ */
-html.is-immersive .hero-track {
-  /* alto del tramo: cuanto más, más lento gira "Estudio 21" */
-  min-height: 240vh;
+html.js .hx:not(.hx--in) .hx-c > span {
+  transform: translateY(108%);
 }
-html.is-immersive .hero-stage {
-  position: sticky;
-  top: 0;
-  min-height: 100vh;
-  height: 100vh;
+html.js .hx:not(.hx--in) .hx-21-sube {
+  clip-path: inset(0 0 100% 0);
+  transform: translateY(18%);
 }
-html.is-immersive .hero-title {
-  will-change: transform;
-  /* en inmersivo el transform (y el giro continuo) lo escribe immersive.ts
-     frame a frame; la animación CSS lo pisaría, así que acá se apaga. */
-  animation: none;
+html.js .hx:not(.hx--in) :is(.hx-sub, .hx-lema, .hx-sw, .hx-pie, .hx-marcas) {
+  opacity: 0;
 }
-/* Antes del primer frame del motor el bloque está a 0° (de frente): la sombra
-   arranca con el MISMO valor que va a escribir el motor en ese ángulo
-   (0.72 + 0.28·|cos 0°| = 1) → sin blink de opacidad al cargar. El inline que
-   setea el motor después pisa este valor.
-   Va acá y no en `.hero-title` (donde estaba) porque un custom property SE
-   HEREDA: declarado en el título, cada escritura del motor invalidaba el estilo
-   de sus 26 descendientes (las 25 capas del extruido + la sombra) 60 veces por
-   segundo. La sombra es su única consumidora — acá invalida un solo nodo. */
-html.is-immersive .ht-shadow {
-  --shadow-pulse: 1;
+html.js .hx:not(.hx--in) .hx-lema b {
+  transform: scaleX(0);
+}
+html.js .hx:not(.hx--in) .hx-item {
+  opacity: 0;
+  transform: translateY(40%);
+}
+html.js .hx:not(.hx--in) .hx-fotos {
+  opacity: 0;
+  transform: scale(1.06);
 }
 
-/* ---- reduced-motion: sin el giro ---- */
+.hx--in .hx-c > span {
+  transition: transform 1.1s var(--hx-out) calc(0.05s + var(--c) * 55ms);
+}
+.hx--in .hx-21-sube {
+  clip-path: inset(-20% -20% -20% -20%);
+  transition:
+    clip-path 1.3s var(--hx-ease) 0.3s,
+    transform 1.5s var(--hx-out) 0.3s;
+}
+.hx--in .hx-sub {
+  transition: opacity 1s ease 0.95s;
+}
+.hx--in .hx-lema {
+  transition: opacity 1s ease 1.05s;
+}
+.hx--in .hx-lema b {
+  transition: transform 1.2s var(--hx-ease) 1.1s;
+}
+.hx--in .hx-sw {
+  transition:
+    opacity 1s ease 1.3s,
+    border-color 0.4s ease,
+    background-color 0.4s ease;
+}
+.hx--in .hx-pie,
+.hx--in .hx-marcas {
+  transition: opacity 1.2s ease 1.4s;
+}
+.hx--in .hx-item {
+  transition:
+    opacity 0.9s ease calc(0.35s + var(--i) * 70ms),
+    transform 1.1s var(--hx-out) calc(0.35s + var(--i) * 70ms);
+}
+.hx--in .hx-fotos {
+  transition:
+    opacity 1.6s ease,
+    transform 2.4s var(--hx-out);
+}
+/* terminada la entrada, los ítems no tienen que arrastrar sus retardos al
+   hover (el script pone `.hx--listo` al terminar) */
+.hx--listo .hx-item {
+  transition: none;
+}
+
+/* ============================================================
+   TELÉFONO Y TABLET VERTICAL (≤900px)
+   La foto va a sangre detrás de todo; la marca arriba y el índice abajo.
+   ============================================================ */
+@media (max-width: 900px) {
+  .hx {
+    --hx-borde: var(--gutter);
+    min-height: 560px;
+  }
+  .hx-fotos,
+  .hx-ver {
+    width: 100%;
+  }
+  .hx-velo {
+    background:
+      linear-gradient(
+        180deg,
+        rgba(14, 13, 12, 0.72) 0%,
+        rgba(14, 13, 12, 0.35) 30%,
+        rgba(14, 13, 12, 0.4) 52%,
+        rgba(14, 13, 12, 0.9) 82%,
+        var(--hx-fondo) 100%
+      );
+  }
+  .hx-id {
+    top: calc(58px + clamp(1rem, 4vh, 2.4rem));
+    transform: none;
+  }
+  .hx-l1 {
+    font-size: min(14vw, 7.6vh);
+  }
+  .hx-21-sube {
+    font-size: min(40vw, 21vh);
+  }
+  .hx-sub {
+    margin-top: 0.4rem;
+  }
+  .hx-lema {
+    margin-top: 1.1rem;
+  }
+  .hx-sw {
+    margin-top: 1.1rem;
+  }
+  .hx-sw-vista {
+    width: 84px;
+    height: 48px;
+  }
+  .hx-indice {
+    top: auto;
+    bottom: calc(clamp(1.4rem, 3.6vh, 2.4rem) + 2.6rem);
+    transform: none;
+  }
+  .hx-nombre {
+    font-size: min(7vw, 3.7vh, 36px);
+  }
+  .hx-velo::after,
+  .hx-meta,
+  .hx-coord,
+  .hx-bajar,
+  .hx-marcas {
+    display: none;
+  }
+  .hx-pie {
+    grid-template-columns: 1fr;
+  }
+  /* a la izquierda: abajo a la derecha está el botón de WhatsApp */
+  .hx-pie-der {
+    justify-self: start;
+    gap: 1.6rem;
+  }
+}
+@media (max-width: 900px) and (max-height: 720px) {
+  .hx-sw {
+    display: none;
+  }
+}
+
+/* ---------- menos movimiento ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .hero-title {
-    animation: none;
+  .hx *,
+  .hx *::after {
+    transition-duration: 0.01s !important;
+    transition-delay: 0s !important;
+    animation: none !important;
+  }
+  .hx-foto {
+    transition: opacity 0.4s ease !important;
   }
 }

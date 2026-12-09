@@ -44,6 +44,7 @@ import Footer from '../components/Footer.astro';
 import FloatingWhatsApp from '../components/FloatingWhatsApp.astro';
 import Preloader from '../components/Preloader.astro';
 import Transiciones from '../components/Transiciones.astro';
+import Cursor from '../components/Cursor.astro';
 
 interface Props {
   title: string;
@@ -76,6 +77,11 @@ const {
 // `js` marca que hay JS antes del primer paint: lo usa la columna gráfica de
 // "Quiénes somos", que trae su lámina con fetch y sin JS no tendría qué mostrar
 // (ver Axonometria.astro) — así la sección no reserva un hueco vacío.
+// El tema, antes del primer paint: el servidor escribe "oscuro" y, si el
+// visitante eligió el claro (botón del navbar), se cambia acá — sin un cuadro
+// del tema equivocado.
+const temaBoot = `(function(){try{var t=localStorage.getItem('e21-tema');if(t==='claro'||t==='oscuro')document.documentElement.setAttribute('data-tema',t)}catch(e){}})()`;
+
 const immersiveBoot = `(function(){var r=document.documentElement;r.classList.add('js');try{var m=window.matchMedia;if(m&&!m('(prefers-reduced-motion: reduce)').matches&&m('(pointer: fine)').matches&&m('(min-width: 900px)').matches){r.classList.add('is-immersive')}}catch(e){}})()`;
 
 // Precarga de fichas: cuando el mouse se apoya en un link a un proyecto (card,
@@ -96,8 +102,9 @@ const speculationRules = JSON.stringify({
 ---
 
 <!doctype html>
-<html lang="es" data-immersive-page={immersive ? '' : undefined}>
+<html lang="es" data-tema="oscuro" data-immersive-page={immersive ? '' : undefined}>
   <head>
+    <script is:inline set:html={temaBoot} />
     {/* fuentes: preload de cada woff2 (misma URL que su @font-face de abajo —
          el `crossorigin` es obligatorio en preloads de fuentes, aun same-origin,
          si no el navegador la baja DOS veces) + @font-face con font-display:block
@@ -135,6 +142,7 @@ const speculationRules = JSON.stringify({
     </main>
     <Footer />
     <FloatingWhatsApp />
+    <Cursor />
     {/* marca de "documento leído": al volver con "atrás" el primer cuadro espera
         hasta acá (ver Transiciones.astro) */}
     <span id="e21-fin" hidden></span>

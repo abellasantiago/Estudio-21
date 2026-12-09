@@ -100,7 +100,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
       <ul class="pr-lista" id="prLista">
         {items.map((it, i) => (
           <li class="pr-card" data-status={it.estado} data-index={i} data-slug={it.slug}>
-            <a class="pr-link" href={`${base}/proyectos/${it.slug}/`} aria-label={`${it.nombre} — ver proyecto`}>
+            <a class="pr-link" href={`${base}/proyectos/${it.slug}/`} data-cursor="ver" data-cursor-label="Ver obra" aria-label={`${it.nombre} — ver proyecto`}>
               <span class="pr-thumb">
                 {/* Va con <Picture> y no con <Image>: `<Image>` emite UN solo
                     formato y el default de Astro es webp, así que las diez

@@ -356,3 +356,71 @@ body.menu-open .burger span:nth-child(3){top:21px;transform:rotate(-45deg)}
   .nav-prev-foto img{transition:none}
   .nav-prev-foto img{transform:scale(var(--pz,1))}
 }
+
+/* ---------- acciones: tema + hamburguesa ---------- */
+.nav-acciones{display:flex;align-items:center;gap:.35rem;margin-left:1.8rem}
+/* el logo a la izquierda y links + acciones juntos a la derecha */
+.nav{justify-content:flex-start}
+.nav-links{margin-left:auto}
+.tema-btn{
+  position:relative;display:grid;place-items:center;
+  width:40px;height:40px;margin-right:-8px;
+  background:none;border:0;border-radius:50%;cursor:pointer;
+  color:var(--ink-soft);
+  transition:color .3s ease;
+}
+/* el aro de hover: un círculo de filete que aparece desde adentro */
+.tema-btn::before{
+  content:"";position:absolute;inset:4px;border-radius:50%;
+  border:1px solid currentColor;opacity:0;transform:scale(.6);
+  transition:opacity .35s ease,transform .5s cubic-bezier(.2,.8,.2,1);
+}
+@media(hover:hover){
+  .tema-btn:hover{color:var(--ink)}
+  .tema-btn:hover::before{opacity:.35;transform:none}
+}
+.tema-ico{width:18px;height:18px;overflow:visible}
+.tema-disco,.tema-sombra,.tema-rayos{transform-box:fill-box;transform-origin:center}
+/* Oscuro → el botón ofrece el claro, pero el dibujo muestra la LUNA: es el
+   estado en que estás, como en un interruptor. Al pasar al claro la sombra
+   se corre fuera del disco, el disco se achica y los rayos giran hasta su
+   lugar: el sol. */
+.tema-sombra{transition:transform .7s cubic-bezier(.7,0,.2,1)}
+.tema-disco{transition:transform .7s cubic-bezier(.7,0,.2,1)}
+.tema-rayos{opacity:0;transform:rotate(-70deg) scale(.5);transition:opacity .35s ease,transform .7s cubic-bezier(.2,.8,.2,1)}
+:root[data-tema="claro"] .tema-sombra{transform:translate(9px,-9px)}
+:root[data-tema="claro"] .tema-disco{transform:scale(.66)}
+:root[data-tema="claro"] .tema-rayos{opacity:1;transform:none;transition-delay:.15s}
+
+/* el logo es tinta sobre transparente: en el oscuro se da vuelta a papel
+   (el "21" va calado, así que el recuadro queda claro y el número del color
+   de la página, igual que en el claro) */
+:root[data-tema="oscuro"] .brand .mark-img{filter:invert(.93)}
+
+@media(max-width:760px){
+  .nav-acciones{margin-left:auto;gap:.15rem}
+}
+
+/* ---------- el header sobre el hero de la home ----------
+   El hero es de noche en los dos temas, así que mientras el header flota
+   sobre él (sin panel, sin logo: el hero ya dice "Estudio 21") lleva la
+   paleta oscura: links y botones en papel. Al pasar el hero (`.past-hero`)
+   vuelve la barra normal del tema. Va en TODOS los anchos: el hero va a
+   sangre bajo el header también en el teléfono. */
+html[data-immersive-page] #header{
+  position:fixed;top:0;left:0;right:0;
+  transition:background .45s ease,-webkit-backdrop-filter .45s ease,backdrop-filter .45s ease,border-color .35s ease;
+}
+html[data-immersive-page] #header:not(.past-hero){
+  --paper:#121110;--paper-2:#1A1917;--paper-deep:#0C0B0A;
+  --ink:#F2F0EA;--ink-soft:#C9C5BB;--concrete:#8E8A80;--concrete-soft:#57544D;
+  --line:#2C2A26;--line-soft:#211F1C;--petrol:#8CCBC1;--petrol-bright:#A6DCD3;--petrol-tint:#1C3330;
+  background:transparent;
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+  border-bottom-color:transparent;
+  pointer-events:none;
+}
+html[data-immersive-page] #header:not(.past-hero) .brand{opacity:0;pointer-events:none;transition:opacity .45s ease}
+html[data-immersive-page] #header:not(.past-hero) :is(.nav-links,.nav-acciones){pointer-events:auto}
+/* el logo invertido del oscuro no aplica acá (está oculto), pero sí al
+   volver: lo maneja la regla del tema */

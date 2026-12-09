@@ -273,3 +273,34 @@ html[data-vt]::view-transition-group(e21-whatsapp) {
     opacity: 0;
   }
 }
+
+/* ---------- cambio de tema ----------
+   El botón del navbar (Header.astro) arma una transición de la MISMA página:
+   la captura vieja queda quieta y el tema nuevo se abre encima como un
+   círculo que nace en el botón (`--tema-x/--tema-y`, radio final `--tema-r`).
+   Mientras dura, nada más tiene nombre: el navbar y el WhatsApp viajarían
+   aparte y se pintarían encima del círculo. Las reglas llevan `!important`
+   porque `data-vt` (de la última navegación) puede seguir puesto en <html>
+   y sus animaciones de fundido ganarían. */
+html.vt-tema * {
+  view-transition-name: none !important;
+}
+html.vt-tema::view-transition-group(root) {
+  animation: none !important;
+}
+html.vt-tema::view-transition-old(root) {
+  animation: none !important;
+  mix-blend-mode: normal !important;
+}
+html.vt-tema::view-transition-new(root) {
+  animation: vt-tema-abre 0.95s cubic-bezier(0.7, 0, 0.2, 1) both !important;
+  mix-blend-mode: normal !important;
+}
+@keyframes vt-tema-abre {
+  from {
+    clip-path: circle(0 at var(--tema-x, 100%) var(--tema-y, 0));
+  }
+  to {
+    clip-path: circle(var(--tema-r, 150vmax) at var(--tema-x, 100%) var(--tema-y, 0));
+  }
+}

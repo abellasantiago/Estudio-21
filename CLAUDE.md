@@ -13,23 +13,22 @@ transmitir la imagen de un estudio de arquitectura moderno y atraer inversores.
 
 La **fuente de verdad visual** es `design/estudio21-home.html`: hay que preservar
 esa estética (paleta hormigón cálido + tinta + acento petróleo; tipografías Space
-Grotesk / Inter / IBM Plex Mono; el "21" sobredimensionado de fondo; marcas de
-registro), no rediseñar. Todo el copy va en **español rioplatense**.
+Grotesk / Inter / IBM Plex Mono; marcas de registro; el "21" como marca), no
+rediseñar. Todo el copy va en **español rioplatense**.
 
-**El hero se queda como está** (decisión del 2026-12-05). Durante 2026-12-02 y
-2026-12-05 se exploraron tres tandas de maquetas de hero fuera del build
-(`design/heroes/`, `design/heroes-nuevos/` y `design/heroes-logo/`: 25 en
-total, las dos primeras dándole el hero a los proyectos y la tercera tratando
-el nombre como imagen) y una cuarta con el proyecto Chaná metido en el hero
-actual. **Se descartaron todas** y las carpetas se borraron del repo: el hero
-publicado sigue siendo el del "21" que se describe más abajo. Si alguna vez se
-quieren mirar, la primera tanda vive en el historial de git. **No hacer otra
-tanda de maquetas sin que el estudio dé referencias concretas de sitios que le
-gusten**: las 25 se rechazaron sin un criterio que permitiera iterar.
-Lo único que se le sumó después, a pedido del estudio (2026-12-06), es la
-**ventana al showroom 3D** abajo a la derecha, en el lugar de la nota mono
-"EST·21 — Arquitectura y desarrollo" — ver "Ventana al showroom" en "Home —
-secciones". El "21", el eyebrow y el resto siguen intactos.
+**El hero es el "Índice"** (decisión del estudio, 2026-12-09): a la izquierda
+la marca y a la derecha el índice de obras en tipografía grande, con la foto de
+la obra activa detrás. Salió de una quinta tanda de maquetas
+(`design/heroes-split/`, cinco opciones, ésta es la 4; **no se versiona**: 5 MB
+de fotos y fuentes copiadas que no son el sitio) que el
+estudio pidió con un brief concreto —la marca a un lado, los proyectos al otro,
+Chaná I primero y Terrazas de Cajal— después de rechazar las 25 anteriores. El
+hero viejo (el "21" extruido en 3D con su péndulo, los "21" fantasma del fondo,
+el wireframe y el corredor de marcos) **se eliminó entero**: vive en el historial
+de git (último commit con él: `656cea7`). Ver "Hero" en "Home — secciones".
+
+**El sitio arranca en modo oscuro** y un botón del navbar lo pasa al claro de
+siempre (2026-12-09, pedido del estudio). Ver "Temas — oscuro y claro".
 
 ## Stack
 
@@ -315,13 +314,13 @@ todas las demás.
 
 ## Peso de lo que se publica
 
-Tres recortes de build que **no cambian un píxel** y que conviene no deshacer a
-ojo. Los tres se midieron con el documento comprimido con gzip, que es lo que
+Dos recortes de build que **no cambian un píxel** y que conviene no deshacer a
+ojo. Los dos se midieron con el documento comprimido con gzip, que es lo que
 viaja, y se verificaron comparando el dibujo resultante.
 
 - **Las rutas de los SVG generados se escriben RELATIVAS**
-  (`src/lib/svg/ruta.ts`, `compacta()` / `compactaRutas()`). Los tres dibujos
-  del sitio —el mapa de la ficha, la axonometría y el wireframe del hero— se
+  (`src/lib/svg/ruta.ts`, `compacta()` / `compactaRutas()`). Los dibujos
+  generados del sitio —el mapa de la ficha y la axonometría— se
   serializaban con los puntos absolutos tal cual salen de la proyección, que es
   lo más claro de leer en el código y lo más caro en bytes: cada punto arrastra
   su parte entera de 3-4 dígitos aunque esté a media unidad del anterior, y
@@ -343,20 +342,6 @@ viaja, y se verificaron comparando el dibujo resultante.
     puntos), y un path con comandos que no sabe —curvas, arcos— vuelve intacto.
   Lo cubre `tests/unit/ruta.test.ts`; y una vez, a mano, se compararon los 1.206
   paths del build viejo contra el nuevo: idénticos a 0,0001 unidades.
-- **Los 332 trazos del wireframe del hero se agrupan por
-  `(stroke-opacity, stroke-width)`** en 29 `<g>`, en vez de llevar los dos
-  atributos cada uno: **22,8 → 11,9 KB en crudo** (0,5 KB con gzip) y, sobre
-  todo, la mitad de los nodos a parsear en la carga de la home. El
-  `stroke-width` sólo se escribe cuando **no** es 1, que es el valor por omisión
-  de SVG y el de los 213 trazos finos.
-  ⚠ Agrupar **reordena** el dibujo, y acá es seguro por un motivo concreto:
-  todos los trazos son del MISMO color (`currentColor`), y para un mismo color
-  el `source-over` de dos alfas da el mismo resultado en cualquier orden
-  (`a1 + a2 − a1·a2` es simétrico). Si algún día un trazo lleva otro color, el
-  orden vuelve a importar.
-  ⚠ Y sigue valiendo lo de siempre: `hero-wireframe.css` **no** puede fijar
-  `stroke-width`, porque una regla de CSS le gana al atributo (ahora al del
-  `<g>`) y pisaría la jerarquía de grosores.
 - **Los `<script is:inline>` y los JSON del HTML se minifican al publicar**
   (`scripts/lib/minificar-inline.mjs`, integración `e21:minificar-inline` en
   `astro.config.mjs`). Astro minifica lo que bundlea y comprime el HTML, pero un
@@ -430,7 +415,7 @@ continuo; las reglas se sacaron (y el helper con ellas) porque ahora el tono es 
 división. Las cards de proyecto son de papel claro: sobre la mesa se despegan
 solas, como láminas apoyadas en la mesa de trabajo.
 - ⚠ **La mesa es un TINTE translúcido** (`rgba(110,98,78,.07)`), no un color
-  plano: deja ver el fondo vivo (grano, "21" fantasma, marcas), así que sigue
+  plano: deja ver el fondo vivo (grano y marcas), así que sigue
   siendo el mismo espacio con la luz un punto más baja. Un plano opaco lo cortaría
   en seco y además el motor lo seguiría animando sin que se vea: `immersive.ts` lo
   apaga recién en la primera sección OPACA, que sigue siendo Equipo. El tinte es
@@ -442,7 +427,7 @@ solas, como láminas apoyadas en la mesa de trabajo.
   toman solos. Medido en el sitio.
 
 **Las tres primeras secciones no pintan fondo opaco** —Quiénes somos, Proyectos y
-Cómo operamos—, ni "21" fantasma, ni marcas de registro propias: todo eso lo pone
+Cómo operamos—, ni marcas de registro propias: todo eso lo pone
 el fondo vivo (`LivingBackground`), con el motor y sin él. Antes había parches en
 `immersive.css` que las volvían transparentes sólo en la home inmersiva; fuera de
 ella (celular, tablet) Proyectos tenía un `--paper` opaco y se armaba un sándwich
@@ -528,19 +513,21 @@ mismo orden editorial que la sección de proyectos. Detalles a respetar:
 El `.nav` **no** usa `.wrap` (el contenedor centrado a `--maxw`
 del resto del sitio): con esa centrado el margen crece mucho más rápido que el ancho
 de pantalla y en monitores anchos (1920+) el logo quedaba lejos del borde. En su
-lugar `padding-inline: 9vw 8vw` — mismo tipo de unidad que las anotaciones mono del
-fondo vivo (`.lbg-note-1`, home inmersiva), corrido 2vw hacia el centro desde el 7vw/6vw
-inicial (que dejaba el logo pegado a "Montevideo") — para que el logo quede a la
-derecha de esa nota y los links más adentro del borde derecho.
-En la home inmersiva el header es progresivo (`immersive.css`): **sobre el hero va
-"desnudo"** — SIN panel (fondo/blur/borde) ni logo, pero con los **links visibles y
-clickeables** (color `--ink-soft`, un toque más marcados) flotando arriba para
-orientar a un visitante despistado antes de scrollear, sin entorpecer; el panel
-transparente no capta clics (`pointer-events` sólo en los links). Al **pasar el hero**
-(`#header.past-hero`, ~0,7·vh) no se overridea nada → vuelve la **navbar final** tal
-cual (base + `.scrolled`: panel `--paper` 94% + blur + borde `--line`, logo visible,
-links `--concrete`). En fallback/mobile (sin `is-immersive`) es la navbar sticky normal
-de siempre.
+lugar `padding-inline: 9vw 8vw`, para que el logo y los links queden a una
+distancia del borde que crece con la pantalla pero sin despegarse.
+En la home el header **flota sobre el hero en todos los anchos**
+(`html[data-immersive-page] #header`, en `header.css`): `position:fixed`, sin
+panel ni logo (el hero ya dice "Estudio 21"), con los links, el botón de tema y
+la hamburguesa visibles. Como el hero es de noche en los dos temas, mientras
+flota sobre él el header **redeclara la paleta oscura** (links y botones en
+papel). Al **pasar el hero** (`#header.past-hero`, ~0,7·vh) vuelve la barra del
+tema: panel `--paper` + blur + borde, logo visible. Fuera de la home es la navbar
+sticky de siempre. El logo es tinta sobre transparente: en el oscuro va con
+`filter: invert(.93)`.
+
+**Acciones del navbar** (`.nav-acciones`): el **botón de tema** (ver "Temas") y la
+hamburguesa. Los links y las acciones van juntos a la derecha (`.nav-links`
+lleva `margin-left:auto`).
 
 ### Preloader (sólo home)
 `src/components/Preloader.astro` + `src/styles/preloader.css`, montado en `BaseLayout`
@@ -576,10 +563,8 @@ leería como "ya visto" y nunca dibujaría en la primera carga).
   una sola pieza, no como dos muros que se cruzan. Al completar el dibujo se mantiene
   **~0,35 s** y hace la **transición "barrida hacia arriba"** (lenta, ~1,2 s): **TODO el overlay** (papel + plano)
   se barre subiendo como un telón (`.preloader.is-transition` con `pl-wipe-up` — `clip-path`
-  `inset` que sube + leve empuje en Y) y deja ver **directamente el hero real**: el "21" que
-  **ya viene girando en 3D detrás** (`immersive.ts` lo gira desde el load) **junto con sus
-  "21" fantasma de fondo** (`.lbg-ghost`, que recién aparecen al levantarse el telón). **No
-  hay "21" intermedio** — no se percibe ningún cambio de un 21 a otro. Cierre en el script:
+  `inset` que sube + leve empuje en Y) y deja ver **directamente el hero**, que arranca su entrada al
+  recibir `e21:hero-ready` (ver "Hero"). Cierre en el script:
   `is-transition` (barrida) → `is-done` (quita el overlay ya invisible).
 - El script del componente asigna los delays escalonados por fase, bloquea el scroll
   (`html.pl-lock`) y cierra con `is-done`. Robustez: si la pestaña carga oculta espera a
@@ -587,7 +572,7 @@ leería como "ya visto" y nunca dibujaría en la primera carga).
   JS; con `prefers-reduced-motion` no se muestra; se saltea con cualquier interacción.
   Si la pestaña estuvo oculta **más de 8 s**, el salvavidas del boot ya ocultó el
   overlay: al hacerse visible el módulo no dibuja el plano invisible, cierra directo y
-  avisa `e21:hero-ready` en el acto (antes demoraba ~3 s el wireframe sin nada que ver).
+  avisa `e21:hero-ready` en el acto (antes demoraba ~3 s la entrada del hero sin nada que ver).
 - **Duración ~2,9 s** hasta ver el hero: 1,95 s de trazado (`--pl-load`, que el script
   calcula y mide la barra de carga) + `HOLD` 0,15 + `TRANS` 0,8 de barrida. Estaba en
   **6,07 s** y se recalibró a la mitad bajando todo en proporción (2026-11-05), para que
@@ -598,351 +583,83 @@ leería como "ya visto" y nunca dibujaría en la primera carga).
   La planta es genérica ("unidad tipo"), no un proyecto real: se puede cambiar por la
   planta de un proyecto cuando se quiera.
 
-### Hero (capa inmersiva)
-- Motor en `src/scripts/immersive.ts` (sólo en la home, `data-immersive-page`, y sólo
-  si no hay `prefers-reduced-motion`, con puntero fino y pantalla ≥900px). Progressive
-  enhancement: sin eso, queda estático y legible.
-- El "Estudio 21" hace un **péndulo** en 3D en reposo y, al bajar por el hero, **una
-  vuelta entera de salida** mientras retrocede en Z y se desvanece; además parallax
-  de mouse en las capas `[data-depth]`, corredor de marcos que avanza en Z y rail de
-  progreso. Ver "Péndulo y giro de salida" abajo.
-- **Péndulo y giro de salida — dos movimientos con reglas opuestas.**
-  - **En reposo (por reloj):** va y viene entre **±40°** (`SWING`) con un ciclo de
-    **10 s** (`SWING_PERIOD`), sin completar nunca la vuelta. El máximo real es
-    **~45°** (los 40 del péndulo + los 5 de la inclinación hacia el mouse, que sólo
-    actúa arriba del todo, con `rest` > 0). El seno da el arranque en **0° exacto**
-    —el mismo estado que pinta el CSS antes del primer frame, sin salto— y de yapa
-    la física correcta: rápido al cruzar el frente, frenando en los extremos.
-  - **Al irse (por scroll):** `Math.pow(introProgress, EXIT_EASE) * EXIT_SPIN` suma
-    **360°** a lo largo del tramo. Como sale de `introProgress` —función pura del
-    scroll— **subir lo desanda solo**: arriba de todo vuelve a 0°, Z 0 y opacidad 1,
-    sin ningún estado que resetear (verificado en el sitio andando).
-  - ⚠ **Por qué el reposo NO se ata al scroll pero la salida SÍ.** El problema de
-    siempre es la **espalda** (a 180° se ve la capa más lejana del extruido,
-    espejada y en gris claro — el navegador no oculta la cara trasera) y **el canto**
-    (cerca de 90° las 16 capas se separan y el "21" se lee como un peine). En reposo
-    eso arruina la marca, así que el péndulo se queda corto. En la salida no molesta,
-    porque para cuando llega la espalda el bloque ya está lejos y translúcido. Se
-    probaron además dos formas de atar el *vaivén* al scroll y ninguna quedó: sumarle
-    un ángulo chico no se percibía (0,02°/px, el hero se sentía estático), y meter el
-    scroll en la fase del seno lo sacudía con la rueda del mouse.
-  - ⚠ **`EXIT_EASE` (2.5) y el tramo del fade están calibrados juntos.** Con el
-    exponente el giro arranca lento y acelera, así que los 180° caen recién al **76%**
-    del tramo; y `heroFadeOut` va de **0.5→0.9** (no 0.65→1) para que en ese punto la
-    opacidad sea **0,35** en vez de 0,69. Medido en el sitio: a 76% el título está en
-    `rotateY(181°)`, `translateZ(-350px)`, opacidad 0,35 — la espalda pasa casi sin
-    verse. Con el fade viejo se leía clarísimo el "OIDUTSE" al revés. **Si se toca
-    uno de los dos, hay que rever el otro.**
-  - El corredor de marcos comparte `heroFadeOut`, así que también se va un poco antes
-    que antes — no molesta, era justamente para que no compita con la lectura.
-  - El fallback CSS (`hero-sway-y` en `hero.css`, para sin-JS / puntero grueso)
-    replica el vaivén con los tiempos de un seno (0/25/75/100%) y el **easing por
-    tramo** (`ease-out` / `ease-in-out` / `ease-in`). Si se cambia la amplitud o el
-    período hay que tocar **los dos lados** para que sigan siendo el mismo
-    movimiento.
-- **Presupuesto de trabajo por frame — el motor es lo más caro del sitio, así que
-  sólo trabaja cuando hace falta** (todo medido; el efecto se ve idéntico, verificado
-  con diff de píxeles: la diferencia antes/después queda POR DEBAJO del ruido natural
-  entre dos cargas del mismo código, porque la deriva del fondo arranca con fase
-  aleatoria). Cuatro reglas que hay que respetar si se toca `immersive.ts`:
-  - **Zonas.** Cada bloque corre sólo si lo que anima está a la vista. El bloque del
-    "21" (transform sobre un `preserve-3d` de 25 capas + la sombra) se saltea entero
-    fuera del tramo del hero, y el fondo vivo cuando la primera sección OPACA
-    (`#estudio`, Equipo, `section.alt`) llega al tope y lo tapa — es `position:fixed`, así que
-    el corte es `scrollY < opaqueTop`, no un rect. Medido: pasadas las secciones
-    opacas el motor hace **0 frames** (antes seguía a 60fps hasta el pie de página).
-  - **Escribir sólo si cambió** (`put`). Tocar el DOM dispara recálculo de estilo
-    aunque se escriba el mismo valor. Quieto en el hero eran ~120 escrituras por
-    segundo para dejar todo igual.
-  - **Los custom properties se HEREDAN — ojo dónde se escriben.** `--shadow-pulse` iba
-    en `.hero-title` e invalidaba el estilo de sus 26 descendientes (las 25 capas del
-    extruido) en cada frame; ahora va en `.ht-shadow`, su única consumidora.
-    Con `--hero-fade` se hizo el mismo camino dos veces: estaba en `:root`
-    (invalidaba el documento ENTERO, ~840 nodos), pasó a `.hero` + `.living-bg`
-    … que siguen siendo 379 y 18 nodos, y 342 de los 379 son los paths del
-    wireframe. **Hoy ya no se escribe ningún custom property heredado por
-    frame**: el motor le escribe la OPACIDAD a cada consumidor
-    (`.hero-light`, `.hero-wireframe`, la `.lbg-note`, la ventana al showroom), que no se hereda y
-    sólo invalida ese nodo. La única excepción es `--hero-fade` en
-    `.hero-eyebrow`, escrito sobre el eyebrow mismo —una hoja— porque ahí la
-    opacidad es el producto del fade por el reveal-on-scroll, que maneja otro
-    script. Medido a 1680×1050 retina con la CPU frenada 4×: el recálculo de
-    estilo era 10,3 ms por frame (el gasto más grande del hero) y quedó en 1,2.
-    ⚠ Si se agrega un consumidor nuevo, va con opacidad escrita, no con un
-    custom property en un contenedor.
-  - **Geometría cacheada** (`measure`): las posiciones son invariantes al scroll, así
-    que se miden al cargar, en `resize` y cuando cambia el alto del documento (un
-    `ResizeObserver` sobre el `body`: fuentes, imágenes, la lista de proyectos
-    al filtrar en celular).
-    Medirlas dentro del frame, además de costar, fuerza layout sincrónico.
-  Con eso el loop **se apaga solo** (`idle`) cuando no queda nada continuo que animar;
-  `kick()` lo despierta con cualquier scroll, movimiento de mouse o resize — el
-  paralaje de las secciones de abajo sigue respondiendo al mouse igual que antes.
-  El **rail de progreso** salió del rAF: sólo depende del scroll, así que se pinta en
-  el listener (`paintRail`) y sigue exacto aunque el motor esté dormido.
-- **Corredor de marcos** (`.depth-frame`, los cuadrados de registro en
-  `LivingBackground.astro`): avanzan hacia la cámara con el scroll durante todo el
-  descenso hero→cards (crecen por perspectiva) pero **se desvanecen con el mismo
-  fade que el título** (`heroFadeOut`, tramo 0.65→1 del scroll del hero) — sin eso
-  seguían creciendo y quedaban visibles sobre "Quiénes somos" y el resto,
-  compitiendo con la lectura. El motor multiplica por 0.6 (`corridor.style.opacity
-  = 0.6 * heroFadeOut`) para conservar la opacidad base tenue del corredor
-  (definida en `immersive.css`) en vez de pisarla a 1 mientras el fade vale 1 al
-  principio del hero.
-- **Arranque en continuidad (sin flash al cargar/recargar):** dos causas cubiertas.
-  (a) Fuentes: preload + `font-display: block` en `BaseLayout` (ver Stack) — el primer
-  paint nunca muestra un "21" en fuente fallback. (b) Motor: el primer frame del motor
-  es IDÉNTICO al estado que pinta el CSS antes de que corra el JS. El giro usa un
-  **reloj relativo** a `t0` (primer frame visible, no el reloj absoluto de la página →
-  arranca exacto en 0°) y una **rampa smoothstep** (`RAMP_MS` 1,1 s) hace entrar de a
-  poco el cabeceo del título y la deriva de las capas de fondo (los "21" fantasma parten
-  de su posición CSS de reposo). La sombra arranca igualada: `--shadow-pulse: 1` inicial
-  bajo `html.is-immersive` en `hero.css` (= 0,72 + 0,28·|cos 0°|, lo que escribe el
-  motor a 0°; el inline del motor lo pisa después). `t0` se resetea en cada `enable()` y
-  se fija dentro del guard `!document.hidden` (una pestaña que carga en background
-  arranca limpio al hacerse visible).
-- **Material grafito** (referencia: render de producto sobre papel): las capas del
-  extruido van de un gris cálido iluminado al fondo a casi negro al frente con
-  **oscurecimiento cuadrático** (la mayor parte del canto queda en el gris iluminado y
-  recién se funde a negro contra la cara → lateral liso y claro); la cara frontal
-  (`.ht-face`) lleva un degradé "sheen" cenital vía `background-clip:text` (fallback:
-  `--ink` plano). Dígitos casi tocándose (letter-spacing −0.045em), extrusión 38px /
-  16 capas. "Estudio" en peso 700, mismo material.
-- **Sombra proyectada** (`.ht-shadow`): plano acostado (`rotateX(90°)`) **sobre la
-  baseline real de los dígitos** (cae al **91,9% de la caja, medido** — métricas de
-  Space Grotesk × line-height 0.82, los dígitos no tienen descender; el plano va en
-  `top: 92%`: cualquier valor más abajo deja un gap y el "21" parece flotar),
-  **dentro del bloque preserve-3d** → gira en el piso junto con el "21", se
-  acorta/alarga con la perspectiva y retrocede/desvanece con él. Cuádruple degradé
-  radial: **oclusión de contacto muy angosta y casi negra pegada a la línea de
-  apoyo** (el "21" se lee APOYADO, sin aire entre glifo y sombra) + banda de
-  oclusión + núcleo + halo corridos **SÓLO hacia atrás: la sombra se proyecta
-  DETRÁS del "21"** (luz alta desde adelante; tras el `rotateX(90°)` la mitad
-  superior del plano es el lado lejano). Todos los degradés van **centrados en
-  x = 50%** (no se derraman a los costados de los dígitos) y **angostos** (anchos
-  ~43–53%); los centros en y < 50% (50/47,1/44,2/42,1%) los estiran hacia atrás.
-  Tupida: alfas altas (0,9/0,74/0,62/0,5) y caída tardía a transparente.
-  - ⚠ **A 90° la perspectiva aplasta la distancia hacia atrás**, así que para que
-    la sombra gane *recorrido* visible hay que exagerar mucho en las unidades del
-    plano: llevarla de 62% a **120% de alto** con los degradés reescalados sólo
-    corrió el borde lejano **27px** en pantalla. Si se quiere más, hay que seguir
-    agrandando el plano — no alcanza con mover los centros.
-  - ⚠ **Los radios verticales son % de la altura DEL PLANO**: al cambiar `height`
-    hay que reescalar los cuatro degradés o cambian de tamaño solos. La oclusión de
-    contacto se recalculó (3,6%) justamente para quedar **igual de fina** que antes:
-    es la que hace que el "21" se lea apoyado, y engordarla lo despega del piso.
-  - Al agrandar el plano los degradés se superponen más, así que la sombra **gana
-    densidad además de alcance**. Se probó bajarle las alfas exteriores para dejar
-    sólo el alcance, pero quedó demasiado tímida: la elección fue la versión densa
-    (decisión del 2026-09-09). Si alguna vez se quiere alcance sin peso, el ajuste
-    es bajar esas dos alfas (0,62 y 0,5), no achicar el plano.
-  `--shadow-pulse` (motor) la respira según el ángulo (cuanto más girado, menos
-  huella; con el péndulo es un latido sutil, porque el recorrido es corto).
-  Funciona también en el fallback (la rota la animación CSS
-  `hero-sway-y`). El bloque `.hero-title` entero lleva `user-select: none` (el
-  "Estudio 21" visible es decorativo, `aria-hidden`; el texto real va en
-  `.sr-only`): no se puede seleccionar ni arrastrar.
-- **Nave wireframe** (`HeroWireframe.astro` + `hero-wireframe.css`): pabellón vidriado
-  en wireframe de fondo del "21", con **proyección 3D real** calculada en build (cámara
-  pinhole — focal, altura de ojo — y nave girada 38° respecto del plano de cuadro → dos
-  puntos de fuga francos). **La ESQUINA de la nave (el vértice) queda detrás del "2"**
-  (viewBox ≈ x 705) y de ahí fuga hacia los dos lados: a la **derecha** la fachada
-  larga (36 vanos → VPR ≈ (1503, HOR), casi en el borde) con **mucho más recorrido**;
-  a la **izquierda** la fachada corta (5 vanos → VPL ≈ (−352, HOR), fuera de cuadro
-  pero cerca → pendiente visible), recorrido ~mitad. El dibujo se **dispersa contra
-  AMBAS fugas** con un fade propio del SVG (máscara `wf-fade` con degradé horizontal
-  simétrico: blanco entre x 496–1000, negro en ≤232 y ≥1400 — ningún extremo termina
-  seco). La nave está a **20 m** (esquina) → queda **baja, en la banda media de los
-  dígitos**, y su línea de piso sube hacia el **horizonte bajo** (≈60% de la altura
-  de los dígitos): mismo plano de suelo que el "21", más atrás — fondo, sin
-  protagonismo. Trazo denso: columnata a paso real con opacidad según distancia,
-  segunda fila de columnas, cubierta + fascia, cerchas a dos cordones con montantes
-  de alma en tramos cercanos, correas, rieles + montantes de vidriado (se rarifican
-  con la distancia), rieles del plano de fondo, zócalo, baldosado de piso delante
-  de la nave en las dos direcciones y prolongaciones de boceto (hacia
-  arriba-izquierda detrás de "ESTUDIO", y más allá del testero derecho). Hacia el
-  **VPL la fachada corta se alarga** más allá del testero (todos los rieles siguen
-  en dos tramos decrecientes + columnas extra desvaneciéndose): el dibujo **no
-  termina en seco a la izquierda — se disuelve** contra el fade.
-  Recursos de **boceto de edificio** (trazo 0.8 el rayado; el `stroke-width` va por
-  atributo, hoy en el `<g>` que agrupa los trazos de ese grosor — ver "Peso de lo
-  que se publica"; no ponerlo en la CSS, lo pisaría): columnas cercanas a
-  **doble línea** con arranque marcado al pie, **hatching** a lápiz en la banda de
-  fascia de ambas fachadas, sombra de la cubierta rayada sobre el piso interior,
-  diagonales de "vidrio" en paños cercanos y marcas de terreno al pie. Tenue
-  (`--concrete`, máscara radial en bordes; fallback 0.65, inmersivo tope 0.8). En
-  inmersivo **aparece SOLO, temporizado (no con el mouse)**: arranca a revelarse
-  `WF_DELAY` (~1 s) **después de que el hero queda a la vista** y sube de a poco
-  (smoothstep, `--wf-reveal`, ~1,6 s) — lo escribe el motor. El "hero a la vista"
-  lo dispara el **Preloader** con el evento `e21:hero-ready` (al levantar el telón
-  en la primera carga, o directo en reload/sin preloader) + un flag global
-  `window.__e21HeroReady` por si el evento se adelanta al listener; el motor ancla
-  el revelado en `max(heroReadyAt, t0)` (si la pestaña cargó en background, el
-  gradual empieza recién al hacerse visible). Se va con `--hero-fade`; en fallback
-  queda visible estático.
-  **En <900px es el visual del hero mobile** (2026-11-05). Antes iba `display:none`
-  porque el dibujo es 16:9 y, con el `slice` que pide el SVG, el navegador lo escalaba
-  para CUBRIR una caja alta y angosta: lo magnificaba ~3× y las líneas cruzaban los
-  textos. El arreglo no fue otro dibujo sino darle a la caja del `<svg>` la **misma
-  proporción que su viewBox** (`aspect-ratio:1600/900`): así `slice` no recorta nada y el
-  pabellón entra entero, como una franja de horizonte detrás del "21". Manda el **alto**
-  (`clamp(200px,40vh,420px)`) y el ancho sale de la proporción, así pesa lo mismo en un
-  teléfono chico que en una tablet en vez de crecer con el ancho; sangra a los costados a
-  propósito (`overflow:hidden` en el contenedor para no sumar ancho al documento) y los
-  extremos se disuelven contra el fade del propio SVG. **No costó un byte: el SVG ya
-  viajaba en el HTML, apagado.**
-  **Y el "21" PISA el suelo del pabellón** (2026-12-06): centrada a secas, la
-  franja dejaba la base de los dígitos flotando entre el horizonte y el piso de la
-  nave. Un script al pie de `HeroWireframe.astro` mide dónde cae la base del "21"
-  (el 91,9% de la caja, la misma línea de `.ht-shadow`) y corre el `<svg>` con un
-  `translateY(var(--wf-y))` hasta que esa línea caiga en `y = 594` del viewBox —
-  el suelo de delante de la nave, entre la línea de piso de la esquina (584) y el
-  borde del baldosado (~601). Se mide y no se calcula porque dónde cae el "21"
-  depende del eyebrow y del cartel de abajo; un `ResizeObserver` lo rehace con la
-  ventana y con las fuentes. Sólo en ≤900px y sin motor: en escritorio el
-  wireframe cubre el escenario y su encuadre es otro.
-- **Textura técnica**: grano de papel (feTurbulence en data-URI, opacidad 0.07,
-  `.lbg-grain`) en el fondo vivo. ⚠ **El grano NO lleva `mix-blend-mode`** y no
-  es un olvido: es negro puro con alfa (el `feColorMatrix` deja R=G=B=0 y sólo
-  modula el alfa), así que multiplicar por él da exactamente el mismo color que
-  apoyarlo encima —verificado píxel a píxel: la diferencia es menor que el ruido
-  de sacar dos veces la misma captura—, pero un `mix-blend-mode` obliga al
-  compositor a juntar todo lo que hay detrás (el fondo vivo entero, con el
-  corredor de marcos en 3D y su máscara) en una textura aparte en CADA frame.
-  Medido en retina: la espera de la GPU por frame pasó de 8,3 ms a 1,6.
-  Luz de estudio en el stage (`.hero-light`: centro apenas más claro + viñeta
-  sutil). ⚠ Es un **elemento** y no el `::before` del escenario, que es lo que
-  era: el motor le escribe la opacidad al scrollear, y a un pseudo-elemento sólo
-  se le puede llegar con un custom property —que se hereda, y ahí vuelve el
-  problema de arriba (un `@property` con `inherits: false` tampoco sirve:
-  probado, el `::before` no ve el valor que se le pone a su elemento)—. Lleva
-  además `will-change: opacity` **sólo en inmersivo**: sin capa propia, cambiarle
-  la opacidad cada frame es volver a rasterizar sus dos degradés a pantalla
-  completa (las tareas de rasterizado del tramo pasaron de 199 a 56). Los parches de
-  puntos matriz que hubo acá se sacaron (no gustaron).
-- **Ventana al showroom 3D** (`HeroShowroom.astro` + `hero-showroom.css`,
-  2026-12-06): un rótulo chico abajo a la derecha —donde estaba la nota mono
-  "EST·21 — Arquitectura y desarrollo", que se sacó— con un punto petróleo que
-  respira, "SHOWROOM 3D", el nombre del proyecto y `barrio · N unidades · año`
-  (todo del frontmatter: toma el primer proyecto con `showroom: true` y
-  portada de showroom; sin ninguno, no se monta). En reposo el cartel
-  "duerme": es sólo ese rótulo, bajo un filete de tinta. **Al pasar el mouse
-  (o con foco de teclado) el cartel se expande hacia arriba desde el filete**
-  y deja ver el render de la obra, **recortado con borde rasgado** como un
-  trozo de papel, sin margen ni giro. **La foto sale de una ranura**: sube
-  desde el filete como una lámina que se cincha desde arriba, así que lo
-  primero que aparece es la parte de ARRIBA de la imagen (cielo y azotea) y
-  lo último la vereda. El recorte queda fijo y corta en el borde de abajo
-  —la ranura— y lo que se mueve es la foto (`.hsw-sube`, un transform). En
-  el teléfono es otra cosa, una pantalla que se enciende (ver ≤900px
-  abajo). La foto pasa de apagada a color mientras sale.
-  Al hacer click el showroom carga DENTRO de esa foto y crece a la ventana:
-  es el mismo `ShowroomMarco` de la ficha. Lo que hay que saber:
-  · **Llega como segundo acto**: aparece 1,8 s después de `e21:hero-ready`
-    (con el wireframe ya dibujado). La foto se pide recién ahí
-    (`display:none` hasta `.is-lista`): no entra en la carga ni en el LCP.
-  · **Si el visitante se queda quieto en el hero, el cartel se asoma solo**
-    (`.is-asoma`): asoma el tercio de ARRIBA de la foto, ya a color, y se vuelve a guardar a
-    los 1,3 s. La primera vez a los 2,5 s de aparecer; después cada 9 s
-    mientras siga quieto, con un tope de 4 por rato de quietud. Cualquier
-    gesto (mouse, scroll, toque, tecla) reinicia la cuenta a 6 s: a quien
-    está usando la página no se le mueve nada debajo del cursor. No corre
-    fuera del hero, con la pestaña oculta ni con reduced-motion.
-  · **En touch, el cartel abre y cierra la foto, y para entrar se toca la
-    FOTO** (2026-12-06; capturado en el script del componente, ANTES que el
-    click del marco). Antes el segundo toque entraba toque donde toque, y
-    quien volvía a tocar el cartel para guardar la foto terminaba adentro
-    del showroom. Tocar la foto mientras sólo se asoma la abre, no entra.
-    Tocar afuera o Escape también la guarda.
-  · **Antes de entrar el borde rasgado se alisa** (200 ms, `.is-entrando`):
-    el marco crece desde un rectángulo y sobre el recorte quedaban asomando
-    sus esquinas. El borde es un `polygon()` que arma el build con semilla
-    fija, con los vértices a PX del borde, y sale en DOS versiones con los
-    mismos vértices —la rota y la lisa— porque clip-path sólo interpola
-    entre polígonos con la misma cantidad de puntos. El click se re-despacha
-    al marco después.
-  · **≤900px el cartel es una PANTALLA que se enciende en su lugar**
-    (2026-12-06, elegida sobre un boceto).
-    Entra en el flujo bajo el "21", **contra la izquierda** (alineado con el
-    margen). En reposo es una pantalla apagada: un recuadro fino con
-    "● Showroom 3D" y el nombre, nada más —sin `barrio · unidades · año` ni
-    la flecha—. Al tocarlo crece EN EL MISMO LUGAR: la esquina de arriba a
-    la izquierda queda quieta y el recorte (`clip-path`) va del rectángulo
-    del rótulo al ancho del contenido en 16/9, sin borde rasgado. La foto no
-    se escala: está a su tamaño final y el recorte la descubre. "Showroom
-    3D" se queda arriba a la izquierda, ya sobre la foto, y el nombre baja
-    al pie (`--baja`); los dos pasan a papel y "Entrar →" aparece abajo a
-    la derecha. `--cw` / `--ch` (el rótulo) y `--baja` los mide el script,
-    porque salen del texto y del ancho de la página. ⚠ Abierta, el nombre
-    va con `pointer-events: none`: queda sobre la foto, y tocarlo tiene que
-    ser tocar la foto (entrar), no el cartel (apagarla).
-    No crece hacia arriba porque taparía el "21" entero en el teléfono, y
-    en una tablet vertical se le montaba al "1". En escritorio el rótulo
-    sigue completo.
-  · En inmersivo el motor le escribe la opacidad con el resto del hero y lo
-    pone en `visibility:hidden` al desvanecerse (si no, un hover invisible
-    lo abría debajo de "Quiénes somos").
-  · ⚠ **La zona del mouse y lo que se despliega son dos cajas**
-    (`.hsw-ventana` sin recortar, `.hsw-despliegue` con el clip-path). El
-    navegador no le da el puntero a la parte recortada de un elemento: con
-    una sola caja, poner el mouse sobre la foto a mitad de despliegue (o
-    durante la invitación) era ponerlo en "nada" y el cartel se volvía a
-    guardar. La zona la prende `visibility` y no `pointer-events`, así sigue
-    tomando el mouse mientras se cierra: volver a la foto antes de que
-    termine de guardarse la abre otra vez.
-  · La sombra de la foto es un elemento aparte, quieto y desenfocado, no un
-    `drop-shadow`: ése se recalcularía en cada cuadro del paralaje.
-  · Se probaron (2026-12-06) un papel que se despegaba y se levantaba sobre
-    el filete como una solapa, y cuatro formas de papel (con margen blanco,
-    tira, con cinta, hueco recto): el estudio eligió la foto sola, rasgada,
-    expandiéndose desde el cartel.
-- Easter egg de blueprint "linterna" (`HeroBlueprints.astro`): **eliminado**. Estuvo
-  desactivado un tiempo (import y uso comentados en `Hero.astro`) y se sacó en la
-  limpieza junto con `hero-blueprints.css`. Era un plano a la izquierda del "21" que se
-  descubría con el mouse. Si se quiere retomar, está entero en git: los archivos viven
-  en el commit `51a539c` (`git show 51a539c:src/components/HeroBlueprints.astro`).
-- **En el hero NO va la dirección del estudio.** Hubo una línea mono
-  **"21 de Setiembre 3024"** bajo el "21" (`.hero-dim`) y se sacó (2026-11-09):
-  arriba de todo el visitante no está ubicando el estudio en un mapa, está
-  tratando de entender qué hace. La dirección sigue donde sirve, en Contacto y
-  en el JSON-LD.
-- **Debajo del "21" no va ninguna frase.** Se probó subir el claim al hero —el
-  propio "Desarrollamos, no solo proyectamos." de "Cómo operamos"— en una línea
-  display bajo el lockup, y se descartó (2026-11-09, decisión del estudio): el
-  hero se queda con el eyebrow, el "21" y nada más. Si alguna vez se retoma,
-  dos cosas que ya se aprendieron: el claim tiene que ir FUERA del elemento con
-  `data-immersive-title` (es el que gira en 3D) y va en el `<h1>` real.
-- **El bloque que gira (`.hero-title`) es un `<div>`, no el `<h1>`** (2026-12-03).
-  Adentro van las 25 capas del extruido con el mismo texto, y `aria-hidden` las
-  saca del árbol de accesibilidad pero **no del texto que lee un buscador**: con
-  el `<h1>` afuera, el título de la home le llegaba a Google como
-  "EstudioEstudio…212121". El `<h1>` es el `.sr-only` de adentro, con el texto
-  que se ve ("Estudio 21"). ⚠ `.hero-title` lleva `font-size: 2em` y
-  `font-weight: 700` —lo que le daba el navegador al `<h1>`—: las capas declaran
-  su propia letra, pero el renglón del contenedor sale de ahí, y sin eso el
-  bloque medía 8,6px menos y el lockup subía 4px. Verificado con diferencia de
-  píxeles contra el hero anterior: idéntico.
-- **El fade al dejar el hero** (lo calcula `immersive.ts` según el scroll y lo
-  escribe como opacidad en cada elemento, ver "Presupuesto de trabajo por
-  frame") desvanece y trae de vuelta al subir: la luz del escenario, el
-  wireframe y las notas mono del fondo vivo. ⚠ **El eyebrow "Arquitectura que
-  trasciende" NO se desvanece**, aunque su regla lo pida
-  (`.hero-eyebrow.reveal{opacity:calc(var(--reveal) * var(--hero-fade,1))}`):
-  `.reveal.in{opacity:1}` de `global.css` tiene la misma especificidad y va
-  después en la hoja, así que gana. Es así desde que existe el fade (no es algo
-  que se haya roto después); si alguna vez se quiere que acompañe al resto,
-  alcanza con subirle la especificidad a la regla del eyebrow — pero es un
-  cambio visual, no un arreglo invisible.
-  **Sin motor** (touch, reduced-motion, sin JS) nadie escribe `--hero-fade`, y las
-  notas mono —que son `position:fixed`— quedaban a 0,5 sobre toda la página: pasaban
-  por detrás de la axonometría de "Quiénes somos", que va sin recuadro. Ahí las
-  desvanece una scroll-driven animation (`html:not(.is-immersive) .lbg-note`, en
-  `immersive.css`) en el mismo tramo que usa el motor: el primer 70% de pantalla.
-- **Después del hero NO va texto suelto**: se entra directo a "El estudio". El bloque
-  `.hero-intro` que había ahí (claim "De la idea a la escritura, un solo estudio" +
-  una frase de contexto + las cifras) se desarmó: repetía lo que ya decía Nosotros y
-  demoraba la llegada a los proyectos. El claim y la frase se reemplazaron por la
-  sección de presentación; las cifras pasaron a la cabecera de "Cómo operamos".
+### Hero — "Índice"
+`src/components/sections/Hero.astro` + `src/styles/hero.css` + `src/scripts/hero.ts`
+(2026-12-09). Ocupa la pantalla entera (`100svh`, piso 620px) y es **de noche en
+los dos temas**: lleva `.noche`, que dentro del oscuro le devuelve la paleta
+clara (ver "Temas"), y su propio fondo `#0E0D0C`.
+
+- **Izquierda, la marca**: "Estudio" sobre un "21" enorme, con
+  "Arquitectura / y desarrollo" en mono al costado, el lema "Arquitectura que
+  trasciende" con su filete petróleo, y la **entrada al showroom 3D** (ver abajo).
+  - El "21" es **metal mate con un brillo que sigue al cursor**: un degradé
+    radial con `background-clip:text` cuyo centro (`--sx/--sy`) escribe el
+    script **en la cara misma**, que no tiene hijos — nada más se invalida.
+  - Detrás de la cara va su **eco**: el mismo "21" en filete petróleo, un plano
+    atrás, que el cursor separa en sentido contrario. Y el bloque entero se
+    **inclina** hacia el mouse (`rotateY/X`, ±9°/±7°).
+  - Son **tres cajas** porque son tres movimientos que no se pueden pisar: la
+    entrada (`.hx-21-sube`, un `clip-path` que sube), la inclinación
+    (`.hx-21`, la escribe el script) y la cara con su eco.
+  - ⚠ **El `<h1>` es sólo texto (`.sr-only`)** y el lockup visible es un `<div
+    aria-hidden>`. Es la lección del hero viejo: `aria-hidden` saca las letras
+    del árbol de accesibilidad pero NO del texto que lee un buscador, y el
+    lockup va partido en letras y con el "21" dos veces.
+- **Derecha, el índice**: las siete obras destacadas (`DESTACADOS` en el
+  componente: Chaná I y Terrazas de Cajal primero, pedido del estudio; no es
+  el orden editorial a propósito — acá se elige la vidriera). Cada nombre es un
+  link a su ficha.
+  - **Pasar por un nombre (o enfocarlo) activa esa obra**: cambia la foto, el
+    número y aparece a la izquierda el dato (`estado · barrio · año`).
+  - **El rodillo**: cada letra del nombre tiene dos copias apiladas; al
+    activarse suben escalonadas (16 ms por letra) y queda a la vista la clara.
+  - El dato va en una **caja de ancho cero en `rtl`** para que se derrame hacia
+    la izquierda sin correr el nombre; ⚠ el texto va adentro en `ltr`, si no
+    "Próximamente · Cordón · 2028" se lee al revés.
+  - **Quieto, avanza solo** cada 6,5 s. ⚠ **El reloj es la animación CSS** de la
+    barrita del número activo (`hx-avance`): en su `animationend` se pasa a la
+    siguiente. Pausar (mouse sobre el índice o la foto, foco adentro, pestaña
+    oculta, hero fuera de cuadro) es pausar esa animación (`.is-pausa`), así
+    que no hay temporizador que se desincronice de lo que se ve.
+- **La foto, en un lienzo WebGL** (`crearLienzo` en `hero.ts`): un solo
+  triángulo que pinta la foto con `cover` y el foco de `portadaFoco` (el mismo
+  de las cards). El pase entre obras es un **borde de ruido que entra desde la
+  derecha** (1,5 s), con la foto nueva llegando desde más cerca, un corrimiento
+  de color en el borde y un brillo frío. Encima, un **lente líquido que sigue al
+  cursor** y crece con su velocidad, un paralaje leve y el acercamiento lento de
+  la foto quieta. Al bajar, la foto se apaga.
+  - **Las texturas son los mismos `<img>` de las `<Picture>`** apiladas: no se
+    baja nada dos veces. Esas `<Picture>` son además el respaldo: sin WebGL,
+    con menos movimiento o sin JS se funden con CSS y no falta nada. Se
+    esconden (`.gl-on`) recién cuando el lienzo pintó su primer cuadro.
+  - **La primera foto (Chaná I) va `eager` + `fetchpriority=high`** — es la
+    imagen grande de la carga; las otras seis bajan recién cuando el hero quedó
+    a la vista (el script les cambia `loading`).
+  - El `sizes` multiplica por la proporción de cada foto contra su caja (~1 en
+    escritorio, ~0,46 en el teléfono), igual que las cards.
+  - El lienzo se dibuja a `devicePixelRatio` **topado en 1,5** y sólo con el hero
+    a la vista y la pestaña visible.
+- **La luz que sigue al cursor** es un disco de 1100px que se MUEVE con
+  `transform`, no un degradé cuyo centro cambia: así no se repinta media
+  pantalla por cuadro. Y **la salida**: al bajar, la marca y el índice se
+  quedan atrás (escrito como `translate`, que no pisa el `transform` que los
+  centra) y se apagan.
+- **La entrada** arranca con `e21:hero-ready` (el telón del preloader; con un
+  salvavidas de 4,5 s): letras de "Estudio" escalonadas, el "21" que sube
+  recortado, el índice entrando obra por obra, la foto asentándose. Todo bajo
+  `html.js .hx:not(.hx--in)`: sin JS se ve todo, quieto.
+- **La entrada al showroom 3D** (`.hx-sw`, heredera de la "ventana" del hero
+  viejo que pidió el estudio el 2026-12-06): miniatura del render + "Showroom 3D
+  · Recorrer Chaná I". Es un `a[data-sre][data-sre-chico]` con el contrato de
+  siempre de `ShowroomMarco` (`[data-sre-rect]` la miniatura, desde donde
+  crece el marco; `[data-sre-foto]`, `[data-sre-velo]`, `[data-sre-cuerpo]`).
+  Toma el primer proyecto con `showroom: true` y portada de showroom.
+- **Pie**: coordenadas, "Desplazá" con su gota, el contador `01 / 07` (rueda al
+  cambiar) y "Todos los proyectos →".
+- **≤900px**: la foto va a sangre detrás de todo, la marca arriba y el índice
+  abajo, sin el dato de cada obra ni coordenadas; el pie va a la izquierda
+  (abajo a la derecha está el WhatsApp). En pantallas de ≤720px de alto se
+  esconde la entrada al showroom, que no entra.
 
 ### Quiénes somos — presentación (`#nosotros`)
 `src/components/sections/Presentacion.astro` + `src/styles/presentacion.css`.
@@ -1266,7 +983,7 @@ sin una decisión nueva del estudio**.
   no cambia nada: ahí la celda se llama "Unidades" y la respuesta correcta sigue
   siendo "No aplica" (ver "Página de proyecto").
 - **Cards limpias:** sin cartelito `E21·NN`, sin nombre gigante de fondo, sin
-  grilla blueprint, y **sin "21" fantasma ni marcas de registro propias**: esas
+  grilla blueprint, y **sin marcas de registro propias**: esas
   capas las pone el fondo vivo de la home (`LivingBackground`), vistas a través
   del tinte de la **mesa** (`section.mesa`, ver "Home — secciones") — las cards
   de papel claro se despegan del fondo un punto más hondo.
@@ -2255,8 +1972,8 @@ para siempre, sin un solo error en la consola**. Lo arregla la integración
 (`scripts/lib/subsitios-dev.mjs`, middleware de desarrollo, no toca el build) y
 lo cuida una prueba que levanta su propio `astro dev`.
 
-**Desde el sitio se entra por la ficha de Chaná I y por la ventana del hero
-de la home** (`HeroShowroom.astro`, 2026-12-06, pedida por el estudio — ver
+**Desde el sitio se entra por la ficha de Chaná I y por la entrada del hero
+de la home** (`.hx-sw` en `Hero.astro`; la pidió el estudio el 2026-12-06 — ver
 "Hero"). El marco es el mismo: `ShowroomMarco` lee del disparador sólo
 atributos (`[data-sre-rect]` el rectángulo desde el que crece, `[data-sre-foto]`
 la foto que clona, `[data-sre-velo]`, `[data-sre-cuerpo]` dónde va el progreso,
@@ -2445,6 +2162,69 @@ Dos detalles que hay que respetar si se toca el script:
   una rampa (`repintar(..., { calado:true })`), si no queda un velo de 1/255 y se ve
   un rectángulo fantasma alrededor del "21".
 
+## Temas — oscuro y claro
+
+**El sitio arranca en oscuro** y el botón del navbar (`.tema-btn`, un sol que se
+vuelve luna) lo pasa al claro de siempre (2026-12-09, pedido del estudio). La
+elección se guarda en `localStorage['e21-tema']`.
+
+- **El tema vive en `data-tema` del `<html>`.** El servidor escribe `oscuro` y un
+  script inline, el primero del `<head>` (`temaBoot` en `BaseLayout`), lo pisa
+  con lo guardado **antes del primer paint**: no hay destello del tema
+  equivocado. El `meta[name=theme-color]` lo acompaña (`#121110` / `#EAE8E2`).
+- **Los tokens conservan su significado en los dos temas**: `--paper` es siempre
+  el fondo de la página y `--ink` el texto. El oscuro sólo los redefine
+  (`:root[data-tema="oscuro"]` en `global.css`), así que ningún componente tiene
+  que saber en qué tema está. ⚠ **Por eso un color nuevo va como token, no
+  escrito a mano**: un `#EAE8E2` suelto queda claro en el oscuro.
+- **Las piezas que ya eran de noche siguen de noche** —el hero, Contacto, el
+  pie, la lámina del showroom, su telón y su marco—: en el oscuro esas piezas
+  **re-declaran la paleta clara** (`:is(.noche,.contact,footer,.sre-lamina,…)`
+  en `global.css`), porque su CSS está escrito como "tinta de fondo, papel de
+  letra". Contacto y el pie, además, se hunden un escalón por debajo de la
+  página (`--ink: #0B0A09`) para seguir leyéndose como el pozo del final.
+- **La mesa de Proyectos en el oscuro es una sombra** (`rgba(0,0,0,.26)`) en
+  vez del tinte marrón, y devuelve `--concrete` a su valor del tema.
+- **La axonometría tiene su paleta de noche** (al final de `axonometria.css`),
+  **generada de la clara con una regla fija**, no a ojo: los rellenos bajan a
+  papel oscuro conservando el orden de luces (la cubierta sigue siendo la cara
+  más clara) y las líneas se dan vuelta (la más negra pasa a ser la más clara),
+  así la jerarquía de línea del motor se lee igual. ⚠ Si se toca un color de la
+  paleta clara, hay que regenerar la de noche.
+- **El logo es tinta sobre transparente**: en el oscuro va con
+  `filter: invert(.93)`. El grano del fondo vivo es un ruido blanco al 5%.
+- **El cambio de tema es un círculo que se abre desde el botón**: una view
+  transition de la misma página (`html.vt-tema`, `transiciones.css`) que recorta
+  la página nueva con un `clip-path: circle()` centrado en el botón. Mientras
+  dura, ningún elemento lleva `view-transition-name` (si no, el navbar y el
+  WhatsApp saltarían por encima del círculo). Sin View Transitions o con menos
+  movimiento, los colores se funden 650 ms (`html.tema-cambiando`).
+
+## Cursor
+
+`src/components/Cursor.astro` + `src/styles/cursor.css`, montado en todas las
+páginas. **Sólo con mouse de verdad** (`(hover:hover) and (pointer:fine)`) y sin
+`prefers-reduced-motion`; ahí pone `html.cur-on` y esconde el cursor del sistema.
+En touch no existe.
+
+- Un **punto** que va pegado al puntero y un **aro** que lo sigue con inercia.
+  Sobre un link o botón el aro crece; sobre una foto u obra
+  (`[data-cursor="ver"]`) se vuelve un **disco de papel con un rótulo**
+  (`data-cursor-label`: "Ver obra" en las cards y la foto del hero, "Ampliar"
+  en la galería). Sobre campos de texto, iframes y `[data-cursor="no"]` se
+  esconde y vuelve el cursor del sistema — escribir con un círculo encima del
+  caret es peor que no tener cursor propio.
+- Sobre las piezas de noche (`.noche`, Contacto, el pie, la lámina del showroom,
+  el visor) pasa a papel para no perderse.
+- **Los `[data-magnet]` se dejan atraer** un poco hacia el puntero (el botón de
+  tema, la entrada al showroom, "Todos los proyectos"). Se escribe en la
+  propiedad `translate`, no en `transform`, para no pisar el `transform` propio
+  del elemento.
+- Con el marco del showroom abierto (`html.sx-abierto`) se apaga: adentro del
+  iframe el showroom tiene su propio puntero.
+- ⚠ En el índice del hero los nombres llevan `data-cursor="link"` y no `ver`: el
+  disco tapaba el nombre que uno estaba mirando.
+
 ## Botón
 
 Primitivo único en `global.css` (`.btn`). Antes había cuatro botones escritos por
@@ -2483,11 +2263,11 @@ de ancho (y en alturas de 390 a 1440), en la home y en la ficha de proyecto.
 
 **Los tres cortes que mandan** (no son estéticos, cada uno tiene su geometría):
 - **900px** → capa inmersiva (`immersive.ts`: además pide `pointer: fine` y no
-  `prefers-reduced-motion`). Debajo, el hero es estático y el `<html>` no lleva
-  `is-immersive`. También es donde "Quiénes somos" pasa a una columna y **la axonometría
-  ni siquiera se descarga** (se pide con `fetch` a partir de 901px, ver su sección), y
-  donde el **wireframe del hero cambia de encuadre** y pasa a ser el visual del hero
-  mobile en vez de ocultarse.
+  `prefers-reduced-motion`; debajo, el `<html>` no lleva `is-immersive`). Es
+  también donde el hero pasa de dos columnas a la foto a sangre con la marca
+  arriba y el índice abajo, donde "Quiénes somos" pasa a una columna y donde **la
+  axonometría ni siquiera se descarga** (se pide con `fetch` a partir de 901px,
+  ver su sección).
 - **760px** → navbar horizontal ⇄ menú hamburguesa (`header.css`): sale del
   ancho del wordmark + los 5 links.
 - **600px** → la grilla de proyectos pasa a CARRUSEL (`proyectos.css`); es
@@ -2513,33 +2293,6 @@ de ancho (y en alturas de 390 a 1440), en la home y en la ficha de proyecto.
   panel abierto no tape media ficha.
 
 **Cosas que ya se rompieron una vez y no hay que volver a romper:**
-- **El "Estudio 21" del hero no da la vuelta entera, y sólo se mueve en ≥900px.**
-  Las dos cosas por separado. (a) El **péndulo** (ver arriba) existe porque pasados
-  los ~90° se veía la **espalda** del bloque, que no es una cara diseñada sino la capa
-  más lejana del extruido espejada por el navegador (`backface-visibility: visible`
-  → el "21" al revés, y en el gris claro del fondo del degradé), y cerca del canto las
-  16 capas se separan y se lee como un peine. (b) Debajo de **900px** el título va
-  quieto y de frente igual: el 3D a 60fps de fondo no paga lo que gasta de batería en
-  un celular. Ojo: el peine ya no es motivo del corte de 900px —el péndulo no llega
-  nunca a ese ángulo—, pero la batería sí.
-- **La nota mono del fondo vivo (`.lbg-note`, hoy sólo la de las coordenadas) se
-  oculta en ≤760px y en ≤500px de ALTO.** Va con `white-space: nowrap`; la que había
-  abajo a la derecha ("EST·21 — ARQUITECTURA Y DESARROLLO", ~305px) se salía de
-  pantalla en un teléfono y en un celular acostado caía encima del "21". Su lugar lo
-  ocupa hoy la ventana al showroom.
-- **El "21" del hero se topa también por el alto** (`min(28.5vw, 55vh)` en
-  `.ht-num-layer`, `min(5vw, 9vh)` en la palabra, y el piso del padding del stage en
-  2rem). Sólo con el ancho, en un celular acostado (844×390) los dígitos terminaban
-  25px por debajo del borde: la primera imagen del sitio, cortada. Desde ~640px de
-  alto el 55vh ya pasa el tope de 22rem, así que en escritorio no cambia nada.
-- **El "21" fantasma grande del fondo (`.lbg-ghost-1`) sube `max(-8vh, -10vw)`, no
-  `-8vh`.** El tamaño sale del ancho y el corrimiento salía del alto: en un teléfono
-  vertical los −8vh lo subían tanto que sólo asomaba el pie de los dígitos bajo el
-  navbar, como dos rectángulos grises sueltos. En pantallas apaisadas sigue en −8vh.
-  **Y en ≤760px los dos "21" fantasma no se muestran** (`.lbg-ghost`,
-  2026-12-06): aun con ese tope, en un teléfono los dos sangran tanto que se
-  leían cortados —el grande bajo el navbar, el chico en la esquina de abajo—.
-  Ahí el único "21" que se ve es el del hero.
 - **Ningún elemento oculto puede quedar posicionado fuera de pantalla.** Un
   navegador táctil ensancha el viewport de layout para incluirlo aunque el `body`
   lleve `overflow-x: hidden` (el escritorio no: por eso no se ve con el mouse). Fue
@@ -2575,8 +2328,8 @@ de ancho (y en alturas de 390 a 1440), en la home y en la ficha de proyecto.
 - El arrastre de la tira de galería está limitado a `pointerType === 'mouse'`: en
   touch manda el scroll nativo.
 
-**Sin scroll horizontal en ningún ancho.** `body` lleva `overflow-x: hidden` y los
-fantasmas "21" sangran a propósito; verificado que no se pueda scrollear en x de
+**Sin scroll horizontal en ningún ancho.** `body` lleva `overflow-x: hidden`;
+verificado que no se pueda scrollear en x de
 320 a 2560 — y, desde el 2026-12-03, también con emulación táctil en 320, 375, 390,
 768, 844×390 y 1024 (ver arriba por qué el escritorio no alcanza).
 
@@ -2857,6 +2610,13 @@ de la lámina bajó de **~110 a ~54 ms**.
 ⚠ Los totales de esta medida derivan mucho entre corridas (se vieron 535 y 1107
 ms sin cambiar una línea): lo que sirve comparar es el frame de la pieza que se
 está tocando, A/B intercalado, no el total.
+
+⚠ **Todo lo de "la zona del hero" y "el tirón del hero" es del hero VIEJO** (el
+"21" en 3D, el corredor de marcos, los fantasmas), que se eliminó el 2026-12-09.
+El hero "Índice" **no se volvió a medir con trazas**; queda como método y como
+lección: el corredor era una capa 3D a pantalla completa con máscara y opacidad
+de grupo, y eso se rasteriza entero en cada frame. El hero nuevo evita a
+propósito esa combinación (la foto va en un solo `<canvas>`).
 
 **El tirón del hero al bajar la primera vez** (2026-12-05). Hay que medirlo con
 **Chrome CON GPU, no headless** —headless rasteriza por software y el problema

@@ -1,0 +1,141 @@
+/* ---------- CURSOR (ver Cursor.astro) ---------- */
+.cur {
+  display: none;
+}
+html.cur-on .cur {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  pointer-events: none;
+  --cur-c: var(--ink);
+  --cur-fondo: var(--paper-2);
+}
+/* sobre las piezas de noche el cursor va en papel, en los dos temas */
+html.cur-on .cur.cur--noche {
+  --cur-c: #f2f1ec;
+  --cur-fondo: #f2f1ec;
+}
+
+/* el cursor del sistema se esconde donde está el nuestro; vuelve en los
+   campos de texto (y en los iframes, que no son de esta página) */
+html.cur-on,
+html.cur-on * {
+  cursor: none !important;
+}
+html.cur-on :is(input:not([type='radio']):not([type='checkbox']):not([type='submit']), textarea, select, iframe, [data-cursor='no']),
+html.cur-on :is(input:not([type='radio']):not([type='checkbox']):not([type='submit']), textarea, select, [data-cursor='no']) * {
+  cursor: auto !important;
+}
+html.cur-on :is(input[type='text'], input[type='email'], input[type='tel'], input:not([type]), textarea) {
+  cursor: text !important;
+}
+/* con el marco del showroom abierto, el cursor es el del sistema: la escena
+   3D tiene su propia interacción */
+html.sx-abierto .cur {
+  display: none;
+}
+html.cur-on.sx-abierto,
+html.cur-on.sx-abierto * {
+  cursor: auto !important;
+}
+
+.cur-punto,
+.cur-aro {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.cur--visto .cur-punto,
+.cur--visto .cur-aro {
+  opacity: 1;
+}
+.cur-punto {
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  background: var(--cur-c);
+  transition:
+    opacity 0.3s ease,
+    width 0.3s ease,
+    height 0.3s ease,
+    margin 0.3s ease;
+}
+.cur-aro {
+  width: 0;
+  height: 0;
+}
+/* el aro dibujado: va en un pseudo-elemento centrado para poder cambiarle el
+   tamaño con transform (barato) en vez de con width/height */
+.cur-aro::before {
+  content: '';
+  position: absolute;
+  left: -19px;
+  top: -19px;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid var(--cur-c);
+  opacity: 0.45;
+  transition:
+    transform 0.5s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.35s ease,
+    background-color 0.35s ease,
+    border-color 0.35s ease;
+}
+.cur-txt {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -50%) scale(0.6);
+  font-family: var(--font-mono);
+  font-size: var(--mono-fino);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--ink);
+  opacity: 0;
+  transition:
+    opacity 0.3s ease,
+    transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.cur--noche .cur-txt {
+  color: #1a1916;
+}
+
+/* sobre un link: el aro crece y se cierra un poco */
+.cur[data-estado='link'] .cur-aro::before {
+  transform: scale(1.55);
+  opacity: 0.8;
+}
+.cur[data-estado='link'] .cur-punto {
+  width: 4px;
+  height: 4px;
+  margin: -2px 0 0 -2px;
+}
+/* sobre una obra: disco lleno con su rótulo */
+.cur[data-estado='ver'] .cur-aro::before {
+  transform: scale(2.55);
+  background-color: var(--cur-fondo);
+  border-color: transparent;
+  opacity: 0.94;
+}
+.cur[data-estado='ver'] .cur-txt {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+.cur[data-estado='ver'] .cur-punto,
+.cur[data-estado='oculto'] .cur-punto,
+.cur[data-estado='oculto'] .cur-aro {
+  opacity: 0;
+}
+/* el clic se siente: el aro se cierra un instante */
+.cur.cur--clic .cur-aro::before {
+  transform: scale(0.8);
+}
+.cur.cur--clic[data-estado='ver'] .cur-aro::before {
+  transform: scale(2.3);
+}

@@ -1,0 +1,502 @@
+/**
+ * Hero "Índice" de la home (Hero.astro + hero.css).
+ *
+ * Tres piezas:
+ *   1. EL ÍNDICE. Pasar por un nombre (o enfocarlo) activa esa obra; quieto,
+ *      avanza solo. El reloj del avance es la animación CSS de la barra del
+ *      número activo (`hx-avance`): en su `animationend` se pasa a la
+ *      siguiente. Así pausar es pausar una animación (`.is-pausa`) y no hay un
+ *      temporizador que se desincronice de lo que se ve.
+ *   2. EL LIENZO. Un WebGL de un solo triángulo que pinta la foto activa con
+ *      `cover` (y el foco de `portadaFoco`, el mismo que usan las cards), y
+ *      hace el pase entre dos fotos con un borde de ruido que entra desde la
+ *      derecha, un leve corrimiento de color en el borde, el acercamiento
+ *      lento y un lente líquido que sigue al cursor y crece con su velocidad.
+ *      Las texturas son los mismos <img> de las <picture>: no se baja nada dos
+ *      veces. Sin WebGL, o con menos movimiento, las <picture> se funden con
+ *      CSS y no falta nada.
+ *   3. EL CURSOR sobre el hero: la luz que lo sigue, el "21" que se inclina
+ *      hacia él con el brillo corriéndose por la cara y su eco separándose, y
+ *      el paralaje de salida al bajar.
+ *
+ * Presupuesto: un solo rAF, que corre sólo con el hero a la vista y la
+ * pestaña visible; las escrituras al DOM pasan por `put` (sólo si cambió) y
+ * van a hojas o a elementos con pocos hijos — ningún custom property heredado
+ * en un contenedor (ver "Presupuesto de trabajo por frame" en CLAUDE.md).
+ */
+
+const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const pad = (n: number) => String(n).padStart(2, '0');
+const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+const VERT = `attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}`;
+
+const FRAG = `precision highp float;
+varying vec2 v;
+uniform sampler2D t0,t1;
+uniform vec2 res,s0,s1,f0,f1,m;
+uniform float p,z0,z1,time,vel,sc,la,has1;
+float h(vec2 q){return fract(sin(dot(q,vec2(127.1,311.7)))*43758.5453);}
+float n(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);
+  return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}
+float fbm(vec2 q){float a=.5,r=0.;for(int i=0;i<4;i++){r+=a*n(q);q*=2.03;a*=.5;}return r;}
+vec2 cover(vec2 uv,vec2 img,vec2 foco,float z){
+  float rs=res.x/res.y,ri=img.x/img.y;
+  vec2 k=rs<ri?vec2(rs/ri,1.):vec2(1.,ri/rs);
+  k/=z;
+  return uv*k+(1.-k)*foco;
+}
+void main(){
+  vec2 uv=v;
+  vec2 asp=vec2(res.x/res.y,1.);
+  vec2 par=(m-.5)*.016*la;
+  vec2 d=(uv-m)*asp;float r=length(d);
+  float lens=smoothstep(.36,0.,r)*la;
+  vec2 dir=d/(r+1e-4);
+  float onda=sin(r*30.-time*2.6)*.5+.5;
+  vec2 desp=-dir/asp*lens*lens*(.010+vel*.09)+dir/asp*lens*onda*vel*.018;
+  vec2 q=uv+desp-par;
+  float nz=fbm(uv*vec2(2.2,3.)+vec2(time*.035,0.));
+  float f=.6*(1.-uv.x)+.4*nz;
+  float e=p*1.32-.16;
+  float mk=smoothstep(f-.16,f+.16,e)*has1;
+  float borde=mk*(1.-mk)*4.;
+  vec2 a=cover(q+vec2((.07*borde+.05*mk)*(nz-.25),0.),s0,f0,z0);
+  vec2 b=cover(q-vec2(.09*(1.-mk)*nz,0.),s1,f1,z1);
+  float ca=borde*.010+lens*vel*.025;
+  vec3 c0=vec3(texture2D(t0,a+vec2(ca,0.)).r,texture2D(t0,a).g,texture2D(t0,a-vec2(ca,0.)).b);
+  vec3 c=c0;
+  if(has1>.5){
+    vec3 c1=vec3(texture2D(t1,b+vec2(ca,0.)).r,texture2D(t1,b).g,texture2D(t1,b-vec2(ca,0.)).b);
+    c=mix(c0,c1,mk);
+  }
+  c+=vec3(.55,.82,.77)*borde*.06;
+  c*=1.-sc*.6;
+  c+=lens*.022;
+  gl_FragColor=vec4(c,1.);
+}`;
+
+type Lienzo = {
+  ir: (i: number) => void;
+  pintar: (now: number, mouse: { x: number; y: number }, vel: number, la: number, sc: number) => void;
+  medir: () => void;
+  vivo: () => boolean;
+};
+
+/** El lienzo WebGL. Devuelve null si no hay WebGL o si el programa no compila. */
+function crearLienzo(
+  canvas: HTMLCanvasElement,
+  imgs: HTMLImageElement[],
+  alPrimerCuadro: () => void,
+): Lienzo | null {
+  let gl: WebGLRenderingContext | null = null;
+  try {
+    gl = canvas.getContext('webgl', {
+      antialias: false,
+      alpha: false,
+      depth: false,
+      stencil: false,
+      premultipliedAlpha: false,
+      powerPreference: 'high-performance',
+    }) as WebGLRenderingContext | null;
+  } catch (e) {
+    gl = null;
+  }
+  if (!gl) return null;
+  const g = gl;
+
+  const sh = (tipo: number, src: string) => {
+    const s = g.createShader(tipo)!;
+    g.shaderSource(s, src);
+    g.compileShader(s);
+    return g.getShaderParameter(s, g.COMPILE_STATUS) ? s : null;
+  };
+  const vs = sh(g.VERTEX_SHADER, VERT);
+  const fs = sh(g.FRAGMENT_SHADER, FRAG);
+  if (!vs || !fs) return null;
+  const prog = g.createProgram()!;
+  g.attachShader(prog, vs);
+  g.attachShader(prog, fs);
+  g.linkProgram(prog);
+  if (!g.getProgramParameter(prog, g.LINK_STATUS)) return null;
+  g.useProgram(prog);
+
+  // un solo triángulo que cubre la pantalla
+  const buf = g.createBuffer();
+  g.bindBuffer(g.ARRAY_BUFFER, buf);
+  g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW);
+  const loc = g.getAttribLocation(prog, 'p');
+  g.enableVertexAttribArray(loc);
+  g.vertexAttribPointer(loc, 2, g.FLOAT, false, 0, 0);
+
+  const U: Record<string, WebGLUniformLocation | null> = {};
+  for (const n of ['t0', 't1', 'res', 's0', 's1', 'f0', 'f1', 'm', 'p', 'z0', 'z1', 'time', 'vel', 'sc', 'la', 'has1'])
+    U[n] = g.getUniformLocation(prog, n);
+  g.uniform1i(U.t0, 0);
+  g.uniform1i(U.t1, 1);
+
+  // el foco de cada foto, igual que su `object-position` (y en GL la y crece
+  // hacia arriba: se da vuelta)
+  const focos = imgs.map((img) => {
+    const [x = '50%', y = '50%'] = (img.dataset.foco || '50% 50%').split(/\s+/);
+    return [parseFloat(x) / 100, 1 - parseFloat(y) / 100] as [number, number];
+  });
+
+  const tex: (WebGLTexture | null)[] = imgs.map(() => null);
+  const tam: [number, number][] = imgs.map(() => [1, 1]);
+  const desde: number[] = imgs.map(() => 0);
+
+  let cur = 0;
+  let sig = -1;
+  let p = 0;
+  let t0anim = 0;
+  let pendiente = -1;
+  let primero = false;
+  let perdido = false;
+  const DUR = 1500;
+
+  function subir(i: number): void {
+    const img = imgs[i];
+    if (!img || !img.complete || !img.naturalWidth || perdido) return;
+    if (!tex[i]) tex[i] = g.createTexture();
+    g.activeTexture(g.TEXTURE2);
+    g.bindTexture(g.TEXTURE_2D, tex[i]);
+    g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, true);
+    try {
+      g.texImage2D(g.TEXTURE_2D, 0, g.RGB, g.RGB, g.UNSIGNED_BYTE, img);
+    } catch (e) {
+      tex[i] = null;
+      return;
+    }
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.LINEAR);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE);
+    tam[i] = [img.naturalWidth, img.naturalHeight];
+    if (pendiente === i) {
+      pendiente = -1;
+      ir(i);
+    }
+  }
+  imgs.forEach((img, i) => {
+    img.addEventListener('load', () => subir(i));
+    subir(i);
+  });
+
+  canvas.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault();
+    perdido = true;
+  });
+
+  function medir(): void {
+    const r = canvas.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    const w = Math.max(1, Math.round(r.width * dpr));
+    const h = Math.max(1, Math.round(r.height * dpr));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+    g.viewport(0, 0, w, h);
+  }
+  medir();
+
+  function ir(i: number): void {
+    if (i === (sig >= 0 ? sig : cur)) return;
+    if (!tex[i]) {
+      pendiente = i;
+      return;
+    }
+    // en medio de un pase: se sigue desde la foto que más se ve
+    if (sig >= 0) {
+      if (p > 0.5) cur = sig;
+    }
+    sig = i;
+    p = 0;
+    t0anim = performance.now();
+    desde[i] = t0anim;
+  }
+
+  const zoom = (i: number, now: number) => 1.05 + 0.07 * (1 - Math.exp(-(now - desde[i]!) / 14000));
+
+  function pintar(now: number, mouse: { x: number; y: number }, vel: number, la: number, sc: number): void {
+    if (perdido || !tex[cur]) return;
+    if (sig >= 0) {
+      p = clamp((now - t0anim) / DUR, 0, 1);
+      if (p >= 1) {
+        cur = sig;
+        sig = -1;
+        p = 0;
+      }
+    }
+    const pe = easeInOut(p);
+    g.activeTexture(g.TEXTURE0);
+    g.bindTexture(g.TEXTURE_2D, tex[cur]);
+    g.uniform2f(U.s0, tam[cur]![0], tam[cur]![1]);
+    g.uniform2f(U.f0, focos[cur]![0], focos[cur]![1]);
+    g.uniform1f(U.z0, zoom(cur, now));
+    if (sig >= 0 && tex[sig]) {
+      g.activeTexture(g.TEXTURE1);
+      g.bindTexture(g.TEXTURE_2D, tex[sig]);
+      g.uniform2f(U.s1, tam[sig]![0], tam[sig]![1]);
+      g.uniform2f(U.f1, focos[sig]![0], focos[sig]![1]);
+      // la que entra llega desde más cerca y se asienta
+      g.uniform1f(U.z1, zoom(sig, now) + 0.12 * (1 - pe));
+      g.uniform1f(U.has1, 1);
+    } else {
+      g.uniform1f(U.has1, 0);
+    }
+    g.uniform2f(U.res, canvas.width, canvas.height);
+    g.uniform2f(U.m, mouse.x, mouse.y);
+    g.uniform1f(U.p, pe);
+    g.uniform1f(U.time, now / 1000);
+    g.uniform1f(U.vel, vel);
+    g.uniform1f(U.la, la);
+    g.uniform1f(U.sc, sc);
+    g.drawArrays(g.TRIANGLES, 0, 3);
+    if (!primero) {
+      primero = true;
+      alPrimerCuadro();
+    }
+  }
+
+  return { ir, pintar, medir, vivo: () => !perdido };
+}
+
+export function initHero(): void {
+  const hx = document.querySelector<HTMLElement>('[data-hx]');
+  if (!hx) return;
+  const items = Array.from(hx.querySelectorAll<HTMLAnchorElement>('.hx-item'));
+  const fotos = Array.from(hx.querySelectorAll<HTMLElement>('.hx-foto'));
+  const imgs = fotos.map((f) => f.querySelector('img')).filter((x): x is HTMLImageElement => !!x);
+  const ver = hx.querySelector<HTMLAnchorElement>('[data-hx-ver]');
+  const cuenta = hx.querySelector<HTMLElement>('[data-hx-cuenta]');
+  const indice = hx.querySelector<HTMLElement>('[data-hx-indice]');
+  const canvas = hx.querySelector<HTMLCanvasElement>('[data-hx-gl]');
+  const luz = hx.querySelector<HTMLElement>('[data-hx-luz]');
+  const d21 = hx.querySelector<HTMLElement>('[data-hx-21]');
+  const eco = hx.querySelector<HTMLElement>('[data-hx-eco]');
+  const cara = hx.querySelector<HTMLElement>('[data-hx-cara]');
+  const idEl = hx.querySelector<HTMLElement>('[data-hx-id]');
+  const N = items.length;
+  if (!N) return;
+
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const fino = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  let act = 0;
+
+  /* ---------- la entrada ---------- */
+  let entro = false;
+  function entrar(): void {
+    if (entro) return;
+    entro = true;
+    hx!.classList.add('hx--in');
+    window.setTimeout(() => hx!.classList.add('hx--listo'), 2800);
+    // las demás fotos bajan recién ahora: no compiten con la carga
+    for (const img of imgs) if (img.loading === 'lazy') img.loading = 'eager';
+    if (!reduce) hx!.classList.add('is-auto');
+  }
+  const w = window as unknown as { __e21HeroReady?: boolean };
+  if (w.__e21HeroReady) entrar();
+  else document.addEventListener('e21:hero-ready', entrar, { once: true });
+  window.setTimeout(entrar, 4500); // por si el aviso no llega nunca
+
+  /* ---------- el índice ---------- */
+  function rodarCuenta(i: number): void {
+    if (!cuenta) return;
+    const viejo = cuenta.lastElementChild as HTMLElement | null;
+    const nuevo = document.createElement('span');
+    nuevo.textContent = pad(i + 1);
+    cuenta.replaceChildren(...(viejo ? [viejo] : []), nuevo);
+    if (reduce || !viejo || !nuevo.animate) {
+      viejo?.remove();
+      return;
+    }
+    const k = [{ transform: 'translateY(0)' }, { transform: 'translateY(-100%)' }];
+    const o = { duration: 700, easing: 'cubic-bezier(.7,0,.2,1)' };
+    viejo.animate(k, o);
+    nuevo.animate(k, o).finished.then(() => viejo.remove(), () => viejo.remove());
+  }
+
+  function activar(i: number): void {
+    i = ((i % N) + N) % N;
+    if (i === act) return;
+    act = i;
+    items.forEach((it, k) => it.classList.toggle('is-act', k === i));
+    fotos.forEach((f, k) => f.classList.toggle('is-act', k === i));
+    if (ver) ver.href = items[i]!.href;
+    rodarCuenta(i);
+    lienzo?.ir(i);
+  }
+
+  items.forEach((it, k) => {
+    it.addEventListener('mouseenter', () => activar(k));
+    it.addEventListener('focus', () => activar(k));
+  });
+  hx.addEventListener('animationend', (e) => {
+    if ((e as AnimationEvent).animationName === 'hx-avance') activar(act + 1);
+  });
+
+  // pausas: el mouse sobre el índice o sobre la foto, el foco adentro, o el
+  // hero fuera de cuadro
+  const pausas = new Set<string>();
+  const pausa = (motivo: string, si: boolean) => {
+    if (si) pausas.add(motivo);
+    else pausas.delete(motivo);
+    hx.classList.toggle('is-pausa', pausas.size > 0);
+  };
+  indice?.addEventListener('mouseenter', () => pausa('indice', true));
+  indice?.addEventListener('mouseleave', () => pausa('indice', false));
+  ver?.addEventListener('mouseenter', () => pausa('foto', true));
+  ver?.addEventListener('mouseleave', () => pausa('foto', false));
+  hx.addEventListener('focusin', () => pausa('foco', true));
+  hx.addEventListener('focusout', (e) => {
+    if (!hx.contains((e as FocusEvent).relatedTarget as Node)) pausa('foco', false);
+  });
+
+  /* ---------- el lienzo ---------- */
+  let lienzo: Lienzo | null = null;
+  if (canvas && !reduce) {
+    lienzo = crearLienzo(canvas, imgs, () => hx.classList.add('gl-on'));
+  }
+
+  /* ---------- el cursor y el scroll ---------- */
+  const memo = new WeakMap<HTMLElement, Record<string, string>>();
+  const put = (el: HTMLElement | null, prop: string, val: string) => {
+    if (!el) return;
+    let m = memo.get(el);
+    if (!m) memo.set(el, (m = {}));
+    if (m[prop] === val) return;
+    m[prop] = val;
+    if (prop.startsWith('--')) el.style.setProperty(prop, val);
+    else (el.style as unknown as Record<string, string>)[prop] = val;
+  };
+
+  let rect = hx.getBoundingClientRect();
+  let glRect = canvas?.getBoundingClientRect() ?? rect;
+  let r21 = d21?.getBoundingClientRect() ?? rect;
+  const medir = () => {
+    const y = window.scrollY;
+    const fix = (r: DOMRect) => new DOMRect(r.left, r.top + y, r.width, r.height);
+    rect = fix(hx.getBoundingClientRect());
+    if (canvas) glRect = fix(canvas.getBoundingClientRect());
+    if (d21) r21 = fix(d21.getBoundingClientRect());
+    lienzo?.medir();
+  };
+  medir();
+  window.addEventListener('resize', medir, { passive: true });
+  document.fonts?.ready.then(medir);
+
+  // posición del mouse en coordenadas de página (así no hay que re-medir al
+  // scrollear) y su versión suavizada
+  let px = rect.width * 0.55;
+  let py = rect.height * 0.5;
+  let sx = px;
+  let sy = py;
+  let vel = 0;
+  let lensAmt = 0;
+  let adentro = false;
+  if (fino) {
+    hx.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      px = e.clientX;
+      py = e.clientY + window.scrollY;
+      if (!adentro) {
+        adentro = true;
+        hx.classList.add('is-mouse');
+      }
+      despertar();
+    });
+    hx.addEventListener('pointerleave', () => {
+      adentro = false;
+      hx.classList.remove('is-mouse');
+    });
+  }
+
+  let visible = true;
+  let raf = 0;
+  let corriendo = false;
+  let ultimo = performance.now();
+
+  function cuadro(now: number): void {
+    corriendo = false;
+    if (!visible || document.hidden) return;
+    const dt = Math.min(64, now - ultimo);
+    ultimo = now;
+    const k = 1 - Math.pow(0.0025, dt / 1000); // suavizado independiente del fps
+    const ox = sx;
+    const oy = sy;
+    sx = lerp(sx, px, k);
+    sy = lerp(sy, py, k);
+    const v = Math.hypot(sx - ox, sy - oy) / Math.max(1, dt);
+    vel = lerp(vel, clamp(v * 0.9, 0, 1), 0.12);
+    lensAmt = lerp(lensAmt, adentro ? 1 : 0, 0.06);
+
+    const y = window.scrollY;
+    const vh = window.innerHeight;
+    const sc = clamp(y / vh, 0, 1);
+
+    if (fino && !reduce) {
+      const vx = sx;
+      const vy = sy - y; // a coordenadas de pantalla
+      put(luz, 'transform', `translate3d(${vx.toFixed(1)}px, ${(vy - rect.top + y).toFixed(1)}px, 0)`);
+      // el "21": se inclina hacia el cursor, la luz corre por la cara y el eco
+      // se separa en sentido contrario
+      const cx = r21.left + r21.width / 2;
+      const cy = r21.top - y + r21.height / 2;
+      const nx = clamp((vx - cx) / (rect.width * 0.5), -1, 1);
+      const ny = clamp((vy - cy) / (rect.height * 0.5), -1, 1);
+      put(d21, 'transform', `rotateY(${(nx * 9).toFixed(2)}deg) rotateX(${(-ny * 7).toFixed(2)}deg)`);
+      put(eco, 'transform', `translate3d(calc(0.035em + ${(-nx * 16).toFixed(1)}px), calc(0.03em + ${(-ny * 12).toFixed(1)}px), -40px)`);
+      put(cara, '--sx', `${clamp(((vx - r21.left) / r21.width) * 100, -40, 140).toFixed(1)}%`);
+      put(cara, '--sy', `${clamp(((vy - (r21.top - y)) / r21.height) * 100, -40, 140).toFixed(1)}%`);
+    }
+
+    // la salida: la marca y el índice se quedan un poco atrás y se apagan
+    if (!reduce) {
+      put(idEl, 'translate', `0 ${(y * 0.34).toFixed(1)}px`);
+      put(idEl, 'opacity', clamp(1 - y / (vh * 0.75), 0, 1).toFixed(3));
+      put(indice, 'translate', `0 ${(y * 0.2).toFixed(1)}px`);
+      put(indice, 'opacity', clamp(1 - y / (vh * 0.85), 0, 1).toFixed(3));
+    }
+
+    if (lienzo?.vivo()) {
+      const mx = (sx - glRect.left) / glRect.width;
+      const my = 1 - (sy - glRect.top) / glRect.height;
+      lienzo.pintar(now, { x: mx, y: my }, vel, lensAmt, sc);
+      despertar(); // el lienzo siempre se mueve (el acercamiento lento)
+    } else if (Math.abs(sx - px) > 0.3 || Math.abs(sy - py) > 0.3) {
+      despertar();
+    }
+  }
+  function despertar(): void {
+    if (corriendo || !visible) return;
+    corriendo = true;
+    raf = requestAnimationFrame(cuadro);
+  }
+  void raf;
+
+  window.addEventListener('scroll', despertar, { passive: true });
+  document.addEventListener('visibilitychange', () => {
+    pausa('oculta', document.hidden);
+    if (!document.hidden) {
+      ultimo = performance.now();
+      despertar();
+    }
+  });
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(
+      ([e]) => {
+        visible = !!e?.isIntersecting;
+        pausa('fuera', !visible);
+        if (visible) {
+          ultimo = performance.now();
+          despertar();
+        }
+      },
+      { threshold: 0 },
+    ).observe(hx);
+  }
+  despertar();
+}

@@ -1,108 +1,246 @@
 ---
+/*
+ * Hero de la home — "Índice" (2026-12-09, elegido por el estudio entre cinco
+ * maquetas de design/heroes-split/).
+ *
+ * Una pieza de noche en los dos temas: a la izquierda la marca ("Estudio" sobre
+ * un "21" enorme, el lema y la entrada al showroom 3D); a la derecha, el índice
+ * de obras en tipografía grande. Pasar por un nombre cambia la foto de fondo;
+ * quieto, el índice avanza solo.
+ *
+ * Las fotos van dos veces, a propósito:
+ *   · como <Picture> apiladas (.hx-foto), que es lo que se ve sin JS, con
+ *     menos movimiento o sin WebGL — se funden con CSS;
+ *   · como texturas de un lienzo WebGL (.hx-gl) que las usa de fuente: el
+ *     mismo <img> ya descargado sube a la GPU, no se baja nada dos veces. El
+ *     lienzo hace el pase con un borde orgánico de ruido, el lente que sigue
+ *     al cursor y el acercamiento lento. Ver el script de abajo.
+ *
+ * La primera foto (Chaná I) es la imagen grande de la carga: va eager y con
+ * prioridad alta. Las demás bajan recién cuando el hero quedó a la vista.
+ */
+import { getCollection } from 'astro:content';
+import { Picture } from 'astro:assets';
+import { getPortada, getPortadaShowroom } from '../../lib/images';
+import ShowroomMarco from '../ShowroomMarco.astro';
 import '../../styles/hero.css';
-import HeroWireframe from '../HeroWireframe.astro';
-import HeroShowroom from '../HeroShowroom.astro';
 
-// "21" extruido: capas apiladas en Z (de lejos → al frente). El giro (rotateY)
-// las muestra como un bloque con grosor en vez de texto plano. Material grafito
-// mate: el canto (las capas de atrás, visibles al girar) va de un gris cálido
-// iluminado en el fondo a casi negro contra la cara frontal → lee como un
-// lateral sombreado con luz cenital. La cara del frente (`face`) no lleva color
-// inline: lo pone el CSS (.ht-face), con un degradé tipo sheen si el navegador
-// soporta background-clip:text.
-const NUM_LAYERS = 16;
-const numLayers = Array.from({ length: NUM_LAYERS }, (_, i) => {
-  const t = i / (NUM_LAYERS - 1); // 0 = capa más lejana, 1 = cara al frente
-  const z = -(1 - t) * 38; // px de profundidad (lejos: -38 → frente: 0)
-  // oscurecimiento CUADRÁTICO (t²): la mayor parte del canto queda en el gris
-  // iluminado y recién se funde a negro contra la cara → lateral liso y claro
-  // como en la referencia, no un degradé parejo.
-  const tt = t * t;
-  const mix = (a: number, b: number) => Math.round(a + (b - a) * tt);
-  // canto: rgb(122,118,109) (grafito iluminado) lejos → rgb(30,29,25) al frente
-  const col = `rgb(${mix(122, 30)}, ${mix(118, 29)}, ${mix(109, 25)})`;
-  return { z, col, face: i === NUM_LAYERS - 1 };
-});
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
-// "Estudio" también extruido (mismo efecto que el "21", pero más chato porque
-// la palabra es más pequeña): mismo material grafito.
-const WORD_LAYERS = 9;
-const wordLayers = Array.from({ length: WORD_LAYERS }, (_, i) => {
-  const t = i / (WORD_LAYERS - 1);
-  const z = -(1 - t) * 14; // menos profundidad que el "21"
-  const tt = t * t; // mismo material grafito que el "21"
-  const mix = (a: number, b: number) => Math.round(a + (b - a) * tt);
-  const col = `rgb(${mix(122, 34)}, ${mix(118, 33)}, ${mix(109, 28)})`;
-  return { z, col, face: i === WORD_LAYERS - 1 };
-});
+// El orden del índice: Chaná I primero y Terrazas de Cajal segunda (pedido del
+// estudio), después las que tienen la mejor foto de portada. No es el orden
+// editorial de la sección Proyectos a propósito: acá se elige la vidriera.
+const DESTACADOS = [
+  'chana-i',
+  'terrazas-de-cajal',
+  'villa-platero',
+  'vila-rodona',
+  'terrazas-de-italia',
+  'cavas-de-haedo',
+  'patios-del-regimiento',
+];
+
+const estadoLabels = {
+  proximamente: 'Próximamente',
+  'en-proceso': 'En obra',
+  terminado: 'Terminado',
+} as const;
+
+const proyectos = await getCollection('proyectos');
+const slides = DESTACADOS.map((slug) => proyectos.find((p) => p.data.slug === slug))
+  .filter((p): p is NonNullable<typeof p> => !!p)
+  .map((p) => ({ data: p.data, portada: getPortada(p.data.slug) }))
+  .filter((s): s is typeof s & { portada: ImageMetadata } => !!s.portada);
+
+const pad = (n: number) => String(n).padStart(2, '0');
+// Cada nombre se parte en letras para el "rodillo" del índice (dos copias de
+// cada letra que suben escalonadas al activarse). El espacio va como espacio
+// duro: una letra vacía colapsaría.
+const letras = (t: string) => Array.from(t).map((c) => (c === ' ' ? ' ' : c));
+
+// Lo que pide el navegador: la foto va con `cover` en una caja de ~62vw × 100vh
+// en escritorio (casi cuadrada) y de 100vw × 100svh en el teléfono (≈ 0,46).
+// Una foto más ancha que su caja llena el ALTO y se pasa de ancho, así que el
+// `sizes` se multiplica por esa proporción, como en las cards (ver "Fotos" en
+// CLAUDE.md). El 1,08 es el acercamiento del lienzo.
+const sizesDe = (img: ImageMetadata) => {
+  const ar = img.width / img.height;
+  const fM = Math.max(1, ar / 0.46) * 1.08;
+  const fD = Math.max(1, ar / 1) * 1.08;
+  return `(max-width: 900px) ${Math.round(100 * fM)}vw, ${Math.round(62 * fD)}vw`;
+};
+
+// la entrada al showroom 3D (la ventana del hero viejo, 2026-12-06): el primer
+// proyecto con showroom y portada de showroom
+const conShowroom = proyectos.find((x) => x.data.showroom && getPortadaShowroom(x.data.slug));
+const swPortada = conShowroom ? getPortadaShowroom(conShowroom.data.slug) : undefined;
+const swHref = conShowroom ? `${base}/showroom/${conShowroom.data.slug}/` : '';
 ---
 
-<section class="hero" id="inicio">
-  {/* Tramo inicial: en modo inmersivo se vuelve alto y su progreso de scroll
-       hace girar "Estudio 21". En fallback es un hero centrado normal. */}
-  <div class="hero-track" data-immersive-intro>
-    <div class="hero-stage">
-      {/* La luz de estudio. Es un elemento y no el `::before` del escenario
-          —que es lo que era— porque el motor le escribe la opacidad al
-          scrollear: a un pseudo-elemento sólo se le puede llegar por una
-          custom property, y ésa se HEREDA, así que escribirla en el escenario
-          le invalidaba el estilo a sus ~380 descendientes (los 342 paths del
-          wireframe, entre ellos) 60 veces por segundo. Va primera, como iba el
-          `::before`: así queda detrás del wireframe y del lockup. */}
-      <div class="hero-light" aria-hidden="true"></div>
-      {/* pabellón wireframe a dos puntos de fuga, detrás del título */}
-      <HeroWireframe />
-
-      <span class="eyebrow hero-eyebrow reveal">Arquitectura que trasciende</span>
-
-      <div class="hero-title-wrap" data-depth="0.12">
-        {/* El bloque que gira es un <div>, no el <h1>: adentro van las 25 capas
-            del extruido con el mismo texto, y `aria-hidden` las saca del árbol
-            de accesibilidad pero NO del texto que lee un buscador. Cuando el
-            <h1> envolvía el bloque, el título de la home le llegaba a Google como
-            "EstudioEstudioEstudio…212121" (medido en dist/index.html). El <h1>
-            real es el `.sr-only` de abajo, con el texto que se ve. El 2em/700
-            que el navegador le daba al <h1> lo repone hero.css en
-            `.hero-title`: sin eso el renglón del bloque cambia y el lockup se
-            corre 4px. */}
-        <div class="hero-title" data-immersive-title>
-          <span class="ht-word" aria-hidden="true">
-            <span class="ht-word-3d">
-              {wordLayers.map((l) =>
-                l.face ? (
-                  <span class="ht-word-layer ht-face" style={`--z:${l.z}px`}>Estudio</span>
-                ) : (
-                  <span class="ht-word-layer" style={`--z:${l.z}px; color:${l.col}`}>Estudio</span>
-                ),
-              )}
-            </span>
-          </span>
-          <span class="ht-num" aria-hidden="true">
-            <span class="ht-num-3d">
-              {numLayers.map((l) =>
-                l.face ? (
-                  <span class="ht-num-layer ht-face" style={`--z:${l.z}px`}>21</span>
-                ) : (
-                  <span class="ht-num-layer" style={`--z:${l.z}px; color:${l.col}`}>21</span>
-                ),
-              )}
-              {/* sombra proyectada: plano horizontal bajo los dígitos, DENTRO
-                   del bloque preserve-3d → rota en el piso junto con el "21" */}
-              <span class="ht-shadow"></span>
-            </span>
-          </span>
-          <h1 class="sr-only">Estudio 21</h1>
-        </div>
-      </div>
-
-      {/* La ventana al showroom 3D, abajo a la derecha (ver
-          HeroShowroom.astro). Va dentro del escenario —que en inmersivo es
-          sticky— y el motor la desvanece con el resto del hero. */}
-      <HeroShowroom />
+<section class="hx noche" id="inicio" data-hx aria-labelledby="hx-titulo">
+  {/* ---------- la escena: fotos + lienzo ---------- */}
+  <div class="hx-escena" aria-hidden="true">
+    <div class="hx-fotos" data-hx-fotos>
+      {
+        slides.map((s, i) => (
+          <div class={`hx-foto${i === 0 ? ' is-act' : ''}`} data-i={i}>
+            <Picture
+              src={s.portada}
+              formats={['avif', 'webp']}
+              fallbackFormat="webp"
+              alt=""
+              widths={[640, 960, 1280, 1600, 2000]}
+              sizes={sizesDe(s.portada)}
+              quality={72}
+              loading={i === 0 ? 'eager' : 'lazy'}
+              fetchpriority={i === 0 ? 'high' : 'auto'}
+              decoding="async"
+              data-foco={s.data.portadaFoco ?? '50% 50%'}
+              style={`object-position:${s.data.portadaFoco ?? '50% 50%'}`}
+            />
+          </div>
+        ))
+      }
+      <canvas class="hx-gl" data-hx-gl></canvas>
+      <div class="hx-velo"></div>
     </div>
+    <div class="hx-luz" data-hx-luz></div>
+    <div class="hx-grano"></div>
+    <div class="hx-marcas"><i></i><i></i><i></i><i></i></div>
   </div>
 
-  {/* Después del hero NO va texto suelto: se entra directo a la sección de
-       presentación (Presentacion.astro). El claim y las cifras que vivían acá
-       se fueron a "El estudio" y a "Cómo operamos" respectivamente. */}
+  {/* la foto entera es un link al proyecto activo (el script le cambia el
+      destino). Fuera del orden de tabulación y del árbol: los mismos links
+      están en el índice, con su nombre. */}
+  <a class="hx-ver" href={`${base}/proyectos/${slides[0]?.data.slug}/`} data-hx-ver data-cursor="ver" data-cursor-label="Ver obra" tabindex="-1" aria-hidden="true"></a>
+
+  {/* ---------- izquierda: la marca ---------- */}
+  <div class="hx-id" data-hx-id>
+    {/* El <h1> es sólo el texto: el lockup visible va partido en letras y con
+        el "21" dos veces (cara y eco), y aunque lleve `aria-hidden`, un
+        buscador lee el texto igual — el título de la home le llegaría como
+        "EstudioEstudio2121…" (pasó con el hero viejo, ver CLAUDE.md). */}
+    <h1 class="sr-only" id="hx-titulo">Estudio 21 — Arquitectura y desarrollo</h1>
+    <div class="hx-marca" aria-hidden="true">
+      <span class="hx-l1">
+        {letras('Estudio').map((c, i) => <span class="hx-c" style={`--c:${i}`}><span>{c}</span></span>)}
+      </span>
+      <span class="hx-l2">
+        {/* Tres cajas para tres movimientos que no se pueden pisar: la
+            entrada (.hx-21-sube, un recorte que sube), la inclinación hacia
+            el cursor (.hx-21, la escribe el script) y, adentro, la cara con
+            el brillo que sigue al mouse y su eco en filete un plano atrás. */}
+        <span class="hx-21-sube">
+          <span class="hx-21" data-hx-21>
+            <span class="hx-21-eco" data-hx-eco>21</span>
+            <span class="hx-21-cara" data-hx-cara>21</span>
+          </span>
+        </span>
+        <small class="hx-sub">Arquitectura<br />y desarrollo</small>
+      </span>
+    </div>
+    <p class="hx-lema"><b></b>Arquitectura que trasciende</p>
+
+    {
+      conShowroom && swPortada && (
+        <a
+          class="hx-sw"
+          href={swHref}
+          data-sre
+          data-sre-chico
+          data-magnet
+          data-cursor="link"
+          aria-label={`Entrar al showroom 3D de ${conShowroom.data.nombre}`}
+        >
+          <span class="hx-sw-vista" data-sre-rect aria-hidden="true">
+            <span class="hx-sw-foto" data-sre-foto>
+              <Picture
+                src={swPortada}
+                formats={['avif', 'webp']}
+                fallbackFormat="webp"
+                alt=""
+                widths={[180, 270, 360]}
+                sizes="120px"
+                quality={70}
+                loading="lazy"
+                decoding="async"
+              />
+            </span>
+            <span class="hx-sw-velo" data-sre-velo />
+            <span class="hx-sw-carga" data-sre-cuerpo />
+          </span>
+          <span class="hx-sw-txt">
+            <span class="hx-sw-tag"><i class="hx-sw-punto" />Showroom 3D</span>
+            <span class="hx-sw-nombre">
+              Recorrer {conShowroom.data.nombre} <i aria-hidden="true">→</i>
+            </span>
+          </span>
+        </a>
+      )
+    }
+  </div>
+
+  {/* ---------- derecha: el índice ---------- */}
+  <nav class="hx-indice" aria-label="Obras destacadas" data-hx-indice>
+    <ol>
+      {
+        slides.map((s, i) => (
+          <li style={`--i:${i}`}>
+            <a
+              class={`hx-item${i === 0 ? ' is-act' : ''}`}
+              href={`${base}/proyectos/${s.data.slug}/`}
+              data-i={i}
+              data-cursor="link"
+            >
+              <span class="hx-meta" aria-hidden="true">
+                <span>
+                  <i class={`hx-pip ${s.data.estado}`} />
+                  {estadoLabels[s.data.estado]} · {s.data.barrio ?? s.data.ubicacion} · {s.data.anio}
+                </span>
+              </span>
+              <span class="hx-nombre">
+                <span class="sr-only">{s.data.nombre}</span>
+                <span class="hx-rodillo" aria-hidden="true">
+                  {letras(s.data.nombre).map((c, k) => (
+                    <span class="hx-r" style={`--k:${k}`} data-t={c}>
+                      <span>{c}</span>
+                    </span>
+                  ))}
+                </span>
+              </span>
+              <span class="hx-num" aria-hidden="true">
+                {pad(i + 1)}
+                <i class="hx-barra">
+                  <i />
+                </i>
+              </span>
+            </a>
+          </li>
+        ))
+      }
+    </ol>
+  </nav>
+
+  {/* ---------- pie del hero ---------- */}
+  <div class="hx-pie">
+    <span class="hx-coord">Montevideo · 34°54′S 56°11′O</span>
+    <a class="hx-bajar" href="#nosotros" aria-label="Bajar a Quiénes somos" data-cursor="link">
+      <span>Desplazá</span><i aria-hidden="true"><b></b></i>
+    </a>
+    <span class="hx-pie-der">
+      <span class="hx-cuenta" aria-hidden="true">
+        <span class="hx-cuenta-n" data-hx-cuenta><span>01</span></span><span class="hx-cuenta-t">/ {pad(slides.length)}</span>
+      </span>
+      <a class="hx-todos" href="#proyectos" data-magnet data-cursor="link">
+        Todos los proyectos <span class="hx-todos-f" aria-hidden="true">→</span>
+      </a>
+    </span>
+  </div>
 </section>
+
+{conShowroom && swPortada && <ShowroomMarco nombre={conShowroom.data.nombre} href={swHref} volverA="la página de inicio" />}
+
+<script>
+  import { initHero } from '../../scripts/hero';
+  initHero();
+</script>
