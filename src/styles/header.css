@@ -192,6 +192,16 @@ header.scrolled{border-bottom-color:var(--line);background:var(--paper);backgrou
     --prev-pad:.35rem;                                  /* mismo aire que panel y submenú */
     --prev-w:calc(var(--prev-foto-w) + 2 * var(--prev-pad) + 2px);
     --prev-h:calc(var(--prev-foto-h) + var(--prev-pie-h) + 2 * var(--prev-pad) + 2px);
+    /* las fotos muy apaisadas (.apaisada, ver Header.astro) van en 4/3: el
+       marco, que es uno solo por submenú, cambia de alto cuando le toca una */
+    --prev-foto-h-ap:calc(var(--prev-foto-w) * 3 / 4);
+    --prev-h-ap:calc(var(--prev-foto-h-ap) + var(--prev-pie-h) + 2 * var(--prev-pad) + 2px);
+  }
+  .nav-proj.apaisada .nav-prev{height:var(--prev-h-ap)}
+  .nav-proj.apaisada .nav-prev-foto{height:var(--prev-foto-h-ap)}
+  .nav-item.is-open .nav-sub.is-open > .nav-flyout.js-prev.tiene-prev:has(.nav-proj.is-prev.apaisada)::before,
+  .nav-flyout:not(.js-prev):has(.nav-proj.apaisada:is(:hover,:focus-visible))::before{
+    height:var(--prev-h-ap);
   }
   /* la vista previa se ubica contra el submenú, no contra la fila del link */
   .nav-links .nav-flyout a{position:static}
@@ -210,7 +220,7 @@ header.scrolled{border-bottom-color:var(--line);background:var(--paper);backgrou
     background:color-mix(in srgb, var(--paper-2) 97%, transparent);
     border:1px solid var(--line);border-radius:2px;
     box-shadow:0 26px 48px -32px rgba(26,25,22,.6);
-    transition:opacity .28s ease, visibility 0s linear .28s;
+    transition:opacity .28s ease, visibility 0s linear .28s, height .45s cubic-bezier(.2,.7,.2,1);
   }
   .nav-prev{
     display:flex;flex-direction:column;z-index:0;
@@ -260,7 +270,7 @@ header.scrolled{border-bottom-color:var(--line);background:var(--paper);backgrou
   .nav-item.is-open .nav-sub.is-open > .nav-flyout.js-prev.tiene-prev::before,
   .nav-flyout:not(.js-prev):has(.nav-proj:is(:hover,:focus-visible))::before{
     opacity:1;visibility:visible;
-    transition:opacity .28s ease, visibility 0s;
+    transition:opacity .28s ease, visibility 0s, height .45s cubic-bezier(.2,.7,.2,1);
   }
 
   /* submenú hacia la izquierda → la vista previa también */

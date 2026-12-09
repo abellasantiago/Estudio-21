@@ -40,6 +40,21 @@ const DESTACADOS = [
   'patios-del-regimiento',
 ];
 
+// Cuánto se ALEJA cada foto en el hero (2026-12-09, pedido del estudio: las
+// verticales se veían cortadas). Multiplica el acercamiento lento del lienzo
+// (1,05 → 1,12); ver `alejar` en hero.ts. Una vertical en la caja del
+// escritorio (casi cuadrada) puede quedar por debajo de "cover": se ve más
+// alto de la obra y lo que sobra queda a la izquierda, fundido bajo el velo.
+// Patios del Regimiento es apaisada: no puede bajar de "cover" (dejaría
+// franjas), así que sólo pierde el acercamiento y gana el foco a la izquierda
+// de su frontmatter.
+const ALEJAR: Record<string, number> = {
+  'terrazas-de-cajal': 0.8,
+  'vila-rodona': 0.8,
+  'terrazas-de-italia': 0.76,
+  'patios-del-regimiento': 0.9,
+};
+
 const estadoLabels = {
   proximamente: 'Próximamente',
   'en-proceso': 'En obra',
@@ -96,7 +111,10 @@ const swHref = conShowroom ? `${base}/showroom/${conShowroom.data.slug}/` : '';
               fetchpriority={i === 0 ? 'high' : 'auto'}
               decoding="async"
               data-foco={s.data.portadaFoco ?? '50% 50%'}
-              style={`object-position:${s.data.portadaFoco ?? '50% 50%'}`}
+              data-alejar={ALEJAR[s.data.slug]}
+              style={`object-position:${s.data.portadaFoco ?? '50% 50%'}${
+                ALEJAR[s.data.slug] && s.portada.width < s.portada.height ? `;--al:${ALEJAR[s.data.slug]}` : ''
+              }`}
             />
           </div>
         ))

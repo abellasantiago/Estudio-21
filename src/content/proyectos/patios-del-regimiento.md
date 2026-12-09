@@ -9,7 +9,7 @@ coords: [-56.18225, -34.86402]
 anio: 2025
 unidades: 9
 metros: 729
-portadaFoco: "50% 50%"
+portadaFoco: "8% 50%" # el cartel y la entrada del 1761 quedan a la izquierda
 portadaZoom: 1
 portadaAspecto: "1/1" # la foto es apaisada (1.50): el 6/7 por defecto recortaba demasiado
 ---

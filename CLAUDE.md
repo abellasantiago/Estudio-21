@@ -168,9 +168,11 @@ Pages queda como preview/staging gratis y no hace falta tocar nada de esto.
   ⚠ **Regimiento sigue en caja `1/1` en la ficha, no en una más apaisada**:
   una 4/3 la mostraría casi entera, pero a 1101px la caja mediría ~314px de
   alto y las tres viñetas no entrarían (ver "La lista no puede pasar el alto
-  de la portada"). En la card (6/7) y en 1/1, el foco centrado deja afuera
-  el cartel "Patios del Regimiento" de la entrada izquierda; se ve el
-  centro de la fachada con el 1761.
+  de la portada"). Por eso el foco va a la izquierda, **`portadaFoco: "8% 50%"`**
+  (2026-12-09, pedido del estudio): con el foco al centro, la card (6/7) y la
+  ficha (1/1) dejaban afuera el cartel "Patios del Regimiento" y la entrada
+  del 1761; así entran los dos, en la card, la ficha y el hero. En la vista
+  previa del menú va apaisada (ver "Home — secciones").
 - **Terrazas de Italia** está terminado y desde el 2026-12-06 **se muestra
   construido**: el estudio mandó tres fotos reales de la fachada y con eso se
   rehízo la ficha entera. La **portada es la foto frontal** —antes era un render
@@ -517,6 +519,13 @@ mismo orden editorial que la sección de proyectos. Detalles a respetar:
   cambiaba justo mientras uno iba a mirarla); y `placeFlyout()` busca un lado donde
   entren **submenú + vista previa juntos**, y si no entra en ninguno deja el submenú
   donde quepa y esconde la previa (`.sin-preview`).
+- **Las fotos bien apaisadas van en una vista previa apaisada, 4/3** (`.apaisada`,
+  cuando la portada mide ≥ 1,3; hoy Patios del Regimiento y Villa Platero, las dos
+  de 1,50 — 2026-12-09, pedido del estudio). En el 6/7 de siempre perdían el 43% de
+  la foto; en 4/3 entra la obra casi entera. Como el marco es uno solo por
+  submenú, **es el marco el que cambia de alto** (`:has(.nav-proj.is-prev.apaisada)`,
+  con transición) cuando le toca una. Los anchos que se piden se multiplican por
+  la proporción de la foto contra su caja, como en las cards.
 - Las fotos de la previa recién se piden al abrir el menú por primera vez
   (`.prev-lista`; hasta entonces van con `display:none` y el lazy-load no las baja):
   son unos KB que no tiene sentido cargar en cada página.
@@ -545,59 +554,54 @@ sticky de siempre. El logo es tinta sobre transparente: en el oscuro va con
 hamburguesa. Los links y las acciones van juntos a la derecha (`.nav-links`
 lleva `margin-left:auto`).
 
-### Preloader (sólo home)
+### Preloader (sólo home) — "El 21 se enciende"
 `src/components/Preloader.astro` + `src/styles/preloader.css`, montado en `BaseLayout`
-sólo cuando `immersive` (la home), como primer hijo del `<body>`.
+sólo cuando `immersive` (la home), como primer hijo del `<body>` (2026-12-09: salió de
+la maqueta B de `design/preloaders/`; reemplazó a la planta que se dibujaba trazo
+por trazo, que era del sitio de papel y no pegaba con el hero de noche).
 **Se muestra UNA vez por sesión del navegador** (flag `e21-preloaded` en
-`sessionStorage`): la primera carga lo dibuja; los reloads y el link "Inicio"
-(→ recarga `/`) dentro de esa sesión lo saltean y van **directo al hero**. En una
-pestaña/sesión nueva vuelve a aparecer. El **inline boot** SÓLO lee el flag (si ya
-está, oculta el overlay antes del paint — sin flash ni `pl-lock`); el flag lo
-**escribe el módulo** al arrancar el dibujo (si se seteara en el boot, el módulo lo
-leería como "ya visto" y nunca dibujaría en la primera carga).
-- Overlay a pantalla completa (fondo `--paper` **limpio** mientras se arma — sin ghosts
-  propios) donde una **planta arquitectónica minimalista** en hardline
-  (trazos finos y suaves en tono `--ink-soft`, lámina **chica y tenue** — `.pl-sheet`
-  `min(42vw, 430px)` con `opacity: 0.7`, para que quede como un símbolo de carga sin
-  protagonismo, `viewBox` ajustado al edificio) se **dibuja trazo por trazo** (stroke-dashoffset
-  por elemento con `pathLength=1`, **trazo pausado** — `STROKE` 0,7 s con easing tipo lápiz):
-  fase 1 contorno (envolvente a doble línea), fase 2 tabiques/aberturas (puertas con barrido,
-  ventanas), fase 3 mobiliario (aparece con **fade**, evita los puntitos que dejan las formas
-  cerradas al dibujarse), fase 4 **grafismo mínimo** (cota general de ancho y de alto —
-  **en paralelo, mismo delay por índice vía `data-step`, se dibujan a la vez** — y recién
-  al terminar ambas entra la escala gráfica; **la opacidad tenue va en el grupo `.pl-graf`,
-  no en cada elemento**, para que `.pl-fade` oculte los números hasta su turno y no
-  aparezcan un instante al inicio; números mono con fade). Abajo, un **indicador de carga**
-  (`.pl-loader`): barra que se completa (`.pl-bar-fill`, `scaleX` en `--pl-load` = duración
-  del trazado, seteada por el script) + **porcentaje mono 0→100** (rAF en `run()`). El dibujo se
-  percibe **capa por capa** (`step`/`gap` por fase, más deliberado en contorno y grafismo;
-  ~4 s en total). Minimalista igual: **sin carátula ni rótulos de ambiente**, sin marcas de
-  esquina, sin HUD; muros a doble línea con cap `butt`. En las uniones tabique↔muro y
-  tabique↔tabique, la línea **exterior/lejana** del elemento atravesado queda continua y
-  la línea **interior/cercana** se abre justo en el ancho del tabique que entra — así no
-  hay ninguna raya cruzando entre las dos líneas del tabique y la unión se lee fundida en
-  una sola pieza, no como dos muros que se cruzan. Al completar el dibujo se mantiene
-  **~0,35 s** y hace la **transición "barrida hacia arriba"** (lenta, ~1,2 s): **TODO el overlay** (papel + plano)
-  se barre subiendo como un telón (`.preloader.is-transition` con `pl-wipe-up` — `clip-path`
-  `inset` que sube + leve empuje en Y) y deja ver **directamente el hero**, que arranca su entrada al
-  recibir `e21:hero-ready` (ver "Hero"). Cierre en el script:
-  `is-transition` (barrida) → `is-done` (quita el overlay ya invisible).
-- El script del componente asigna los delays escalonados por fase, bloquea el scroll
-  (`html.pl-lock`) y cierra con `is-done`. Robustez: si la pestaña carga oculta espera a
-  ser visible (rAF/animaciones están pausadas en background); `<noscript>` lo oculta sin
-  JS; con `prefers-reduced-motion` no se muestra; se saltea con cualquier interacción.
-  Si la pestaña estuvo oculta **más de 8 s**, el salvavidas del boot ya ocultó el
-  overlay: al hacerse visible el módulo no dibuja el plano invisible, cierra directo y
-  avisa `e21:hero-ready` en el acto (antes demoraba ~3 s la entrada del hero sin nada que ver).
-- **Duración ~2,9 s** hasta ver el hero: 1,95 s de trazado (`--pl-load`, que el script
-  calcula y mide la barra de carga) + `HOLD` 0,15 + `TRANS` 0,8 de barrida. Estaba en
-  **6,07 s** y se recalibró a la mitad bajando todo en proporción (2026-11-05), para que
-  el dibujo se siga percibiendo capa por capa en vez de aparecer de golpe: era mucha
-  puerta delante de la primera visita de alguien que no sabe que puede saltearlo tocando
-  la pantalla. ⚠ Si se tocan los tiempos, `STROKE` tiene que coincidir con `pl-stroke` y
-  `TRANS` ser ≥ `pl-wipe-up`, las dos en `preloader.css`.
-  La planta es genérica ("unidad tipo"), no un proyecto real: se puede cambiar por la
-  planta de un proyecto cuando se quiera.
+`sessionStorage`): los reloads y el link "Inicio" dentro de esa sesión lo saltean y
+van **directo al hero**. El **inline boot** SÓLO lee el flag (si ya está, oculta el
+overlay antes del paint); el flag lo **escribe el módulo** al arrancar (si lo
+escribiera el boot, el módulo lo leería como "ya visto" y no correría nunca).
+- **Qué se ve**: negro (el mismo `#0E0D0C` del hero) y en el centro un "21" apagado,
+  en filete tenue. El metal de la cara del hero lo va **llenando de abajo hacia
+  arriba** (un `clip-path` que escribe el script), con un **filo petróleo** que marca
+  hasta dónde llegó —un nivel láser— y abajo "Cargando 064" en mono. Lleno, un
+  destello y el brillo corre por la cara. Y **ese mismo 21 viaja a su lugar en el
+  hero**, donde se funde con el del hero: el preloader es el primer cuadro del hero,
+  no un telón que se levanta.
+- **El avance es REAL**, no una barra que corre sola: sigue a las fuentes
+  (`document.fonts.ready`) y a la primera foto del hero (Chaná I). Mientras no
+  están, se acerca a un 90% sin llegar. Tiene un **piso de 1,15 s** (`MIN`, para que
+  se lea) y un **techo de 6,5 s** (`MAX`, por si la foto no llega). El acercamiento
+  lleva una **velocidad mínima**: una curva puramente exponencial se arrastraba en
+  el último tramo y el contador quedaba clavado en 97, 98, 99 casi un segundo.
+- **El viaje es un FLIP con un `transform`** (WAAPI, 1,05 s): se miden el 21 del
+  preloader y la cara del hero (`[data-hx-cara]`) y se anima traslado + escala, así
+  corre en el compositor. Medido en la carga real: se llena en ~1,1 s y el hero
+  queda armado a los ~3,4 s (antes, ~2,9 s hasta ver un hero todavía sin armar).
+- **El contrato con el hero**, que es lo fácil de romper:
+  · `html.pl-relevo` (lo pone el boot, antes del primer paint): el 21 del hero
+    espera **invisible y ya en su lugar final** —sin el recorte que lo hace subir—,
+    así el viaje aterriza exacto (reglas al pie de `preloader.css`). Y hero.ts deja
+    la **inclinación hacia el cursor en cero** mientras dure (`inc`), porque el
+    otro 21 llega derecho; después la inclinación entra de a poco.
+  · `e21:hero-ready` sale cuando el 21 **arranca** el viaje: la foto y el índice
+    se arman alrededor mientras llega. "Estudio" sube recién al final del viaje
+    (bajo `pl-relevo` su retardo es +0,62 s): si no, el 21 lo cruzaba.
+  · `html.pl-relevado`: aterrizó; el 21 del hero aparece encima en 0,3 s y el del
+    preloader se va. El brillo del preloader termina donde está el del hero
+    (lee su `--sx/--sy`), así al fundirse no salta la luz.
+- Robustez: si la pestaña carga oculta espera a ser visible; si estuvo oculta
+  **más de 8 s**, el salvavidas del boot ya escondió todo (y sacó `pl-relevo`) y el
+  módulo avisa `e21:hero-ready` en el acto. Si el hero no está a la vista (se entró
+  con un `#ancla`) el 21 se apaga en su lugar en vez de viajar. Cualquier
+  interacción lo **apura** (completa el llenado y viaja ya). `<noscript>` lo oculta y
+  con `prefers-reduced-motion` no se muestra. Bloquea el scroll (`html.pl-lock`)
+  hasta que aterriza.
+- ≤900px el 21 del preloader es más chico (`min(46vw, 34vh)`) y viaja hacia arriba,
+  donde el hero pone la marca en el teléfono; las coordenadas no se muestran.
 
 ### Hero — "Índice"
 `src/components/sections/Hero.astro` + `src/styles/hero.css` + `src/scripts/hero.ts`
@@ -648,6 +652,17 @@ clara (ver "Temas"), y su propio fondo `#0E0D0C`.
     baja nada dos veces. Esas `<Picture>` son además el respaldo: sin WebGL,
     con menos movimiento o sin JS se funden con CSS y no falta nada. Se
     esconden (`.gl-on`) recién cuando el lienzo pintó su primer cuadro.
+  - **Algunas fotos se ALEJAN** (`ALEJAR` en `Hero.astro` → `data-alejar`;
+    2026-12-09, pedido del estudio: Terrazas de Cajal, Vila Rodona y Terrazas de
+    Italia, verticales, se veían cortadas arriba y abajo). Multiplica el
+    acercamiento lento (1,05 → 1,12). Una foto vertical en la caja del
+    escritorio (casi cuadrada) puede quedar **por debajo de `cover`**: el shader
+    la apoya a la derecha y lo que sobra queda a la izquierda, **fundido contra el
+    fondo** bajo el velo, que ahí ya es casi negro. ⚠ Donde la caja es más
+    angosta que la foto (el teléfono, o una apaisada como Regimiento) el piso es
+    `cover`: alejar ahí dejaría franjas arriba y abajo. Regimiento sólo pierde el
+    acercamiento (0,9) y gana el foco a la izquierda. Sin lienzo, las verticales
+    se achican igual con `scale` (`--al`, sólo en el escritorio).
   - **La primera foto (Chaná I) va `eager` + `fetchpriority=high`** — es la
     imagen grande de la carga; las otras seis bajan recién cuando el hero quedó
     a la vista (el script les cambia `loading`).
@@ -660,7 +675,7 @@ clara (ver "Temas"), y su propio fondo `#0E0D0C`.
   pantalla por cuadro. Y **la salida**: al bajar, la marca y el índice se
   quedan atrás (escrito como `translate`, que no pisa el `transform` que los
   centra) y se apagan.
-- **La entrada** arranca con `e21:hero-ready` (el telón del preloader; con un
+- **La entrada** arranca con `e21:hero-ready` (el 21 del preloader arrancando su viaje; con un
   salvavidas de 4,5 s): letras de "Estudio" escalonadas, el "21" que sube
   recortado, el índice entrando obra por obra, la foto asentándose. Todo bajo
   `html.js .hx:not(.hx--in)`: sin JS se ve todo, quieto.
@@ -2016,8 +2031,8 @@ como siempre y no se pierde nada.
 - **Fundido completo**: las páginas entrante y saliente cambian su opacidad a la
   vez durante **0,65 s**, sin `clip-path`, barridos ni desplazamientos. Ida y vuelta
   usan el mismo gesto, activado con `data-vt` en `<html>` al llegar (`pagereveal`).
-  La foto viaja por separado y se asienta en **0,85 s**. El telón del preloader
-  de la primera carga de la home conserva su animación propia.
+  La foto viaja por separado y se asienta en **0,85 s**. El preloader
+  de la primera carga de la home (el 21 que viaja al hero) va por su cuenta.
 - **De una ficha a su vecina (las flechas Anterior / Siguiente) se DESLIZA la
   pantalla entera**, no hay fundido: la ficha que se va sale por un costado y
   la que llega entra desde el otro, pegadas, en **0,75 s**. "Siguiente" se va

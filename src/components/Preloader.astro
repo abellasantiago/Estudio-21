@@ -1,162 +1,39 @@
 ---
 /*
- * Preloader de la home: una planta arquitectónica minimalista que se dibuja
- * trazo por trazo (contorno → tabiques/aberturas → mobiliario). Al terminar,
- * TODO el overlay (papel + plano) se barre HACIA ARRIBA como un telón y deja
- * ver directamente el hero real: el "21" que ya viene girando en 3D detrás
- * (con sus "21" fantasma de fondo, que aparecen recién ahí). No hay "21"
- * intermedio — no se percibe ningún cambio de un 21 a otro. Se muestra UNA vez
- * por sesión del navegador (flag `e21-preloaded` en sessionStorage): la primera
- * carga lo dibuja; los reloads y el link "Inicio" (→ recarga `/`) dentro de esa
- * sesión lo saltean y van directo al hero. En una pestaña/sesión nueva vuelve a
- * aparecer como "primera vez".
+ * Preloader de la home — "El 21 se enciende" (2026-12-09, maqueta B de
+ * design/preloaders/, elegida por el estudio).
  *
- * El plano es tenue y contenido (no protagonista): abajo, una barra de carga que
- * se completa + un porcentaje mono dejan claro que el sitio está "cargando".
+ * Negro, y en el centro un "21" apagado que el metal del hero va llenando
+ * con el avance REAL de la carga (las fuentes y la primera foto del hero).
+ * Lleno, le pasa un brillo y ESE MISMO 21 viaja a su lugar en el hero, donde
+ * se funde con el del hero: no hay telón ni corte entre loader y sitio.
  *
- * Plano depurado pero con oficio: la arquitectura esencial (muros a doble línea,
- * puertas con hoja + barrido que NO chocan con el mobiliario, ventanas sobre muro
- * exterior) más un mínimo de grafismo de plano — una cota general y escala
- * gráfica. Sin carátula ni rótulos de ambiente: minimalista.
+ * Se muestra UNA vez por sesión del navegador (flag `e21-preloaded` en
+ * sessionStorage): los reloads y el link "Inicio" dentro de esa sesión lo
+ * saltean y van directo al hero. Cualquier interacción lo acelera: completa
+ * el llenado en un instante y viaja.
  *
- * Fases (data-ph) → el script asigna los delays de cada trazo (dibujo pausado,
- * capa por capa, como un plano que se va levantando):
- *   1 = contorno (envolvente)
- *   2 = tabiques + aberturas (puertas, ventanas)
- *   3 = mobiliario y artefactos
- *   4 = grafismo: cota general y escala gráfica
+ * El contrato con el hero:
+ *   · `html.pl-relevo` (lo pone el boot de abajo, antes del primer paint):
+ *     el 21 del hero espera invisible y en su lugar final (preloader.css);
+ *     hero.ts además deja la inclinación hacia el cursor en cero.
+ *   · `e21:hero-ready` (+ `window.__e21HeroReady`): sale cuando el 21 arranca
+ *     el viaje; el hero hace su entrada alrededor mientras el 21 llega.
+ *   · `html.pl-relevado`: el 21 aterrizó; el del hero aparece encima (se
+ *     funden en 0,3 s) y el del preloader se va.
  */
 import '../styles/preloader.css';
 ---
 
 <div class="preloader" id="preloader" role="status" aria-label="Cargando Estudio 21">
-  <div class="pl-sheet">
-    <svg
-      class="pl-plan"
-      viewBox="120 78 560 392"
-      preserveAspectRatio="xMidYMid meet"
-      aria-hidden="true"
-      xmlns="http://www.w3.org/2000/svg"
-    >
-      {/* ===================== FASE 1 · CONTORNO ===================== */}
-      <g data-ph="1">
-        {/* envolvente: muro exterior a doble línea, con hueco de acceso al sur.
-             La línea INTERIOR queda hueca justo donde entra cada tabique (arriba,
-             a la derecha y abajo) — sin ese tramo no hay una raya cruzando entre
-             las dos líneas del tabique: el muro se lee de una sola pieza y el
-             tabique queda fundido en él, no "pegado" por encima. */}
-        <path class="pl-wall pl-draw" pathLength="1" d="M162 138 H638 V412 H252 M210 412 H162 V138" />
-        <path class="pl-wall pl-draw" pathLength="1" d="M174 150 H425 M435 150 H626 V303 M626 313 V400 H435 M425 400 H252 M210 400 H174 V150" />
-      </g>
-
-      {/* ===================== FASE 2 · TABIQUES + ABERTURAS ===================== */}
-      <g data-ph="2">
-        {/* tabique vertical (social | privado), con huecos de puertas. La línea
-             izquierda (425) es continua de punta a punta; la derecha (435) se abre
-             donde entra el tabique horizontal (303-313), por la misma razón. */}
-        <path class="pl-part pl-draw" pathLength="1" d="M425 150 V165 M425 205 V320 M425 356 V400" />
-        <path class="pl-part pl-draw" pathLength="1" d="M435 150 V165 M435 205 V303 M435 313 V320 M435 356 V400" />
-        {/* tabique horizontal (dormitorio | baño): corrido hacia abajo → dormitorio más amplio, baño más compacto */}
-        <path class="pl-part pl-draw" pathLength="1" d="M435 303 H626" />
-        <path class="pl-part pl-draw" pathLength="1" d="M435 313 H626" />
-
-        {/* jambas (cierran el espesor del muro en cada hueco) */}
-        <path class="pl-thin pl-draw" pathLength="1" d="M210 400 V412 M252 400 V412" />
-        <path class="pl-thin pl-draw" pathLength="1" d="M425 165 H435 M425 205 H435" />
-        <path class="pl-thin pl-draw" pathLength="1" d="M425 320 H435 M425 356 H435" />
-
-        {/* puerta de acceso (hoja con hinge izq. + barrido hacia el estar) */}
-        <path class="pl-door pl-draw" pathLength="1" d="M210 400 V358" />
-        <path class="pl-door pl-draw" pathLength="1" d="M210 358 A42 42 0 0 1 252 400" />
-        {/* puerta dormitorio */}
-        <path class="pl-door pl-draw" pathLength="1" d="M435 205 H475" />
-        <path class="pl-door pl-draw" pathLength="1" d="M475 205 A40 40 0 0 0 435 165" />
-        {/* puerta baño (bisagra arriba del hueco, la hoja tuca contra el tabique) */}
-        <path class="pl-door pl-draw" pathLength="1" d="M435 320 H471" />
-        <path class="pl-door pl-draw" pathLength="1" d="M471 320 A36 36 0 0 1 435 356" />
-
-        {/* ventanas (sólo en muro exterior): jambas + vidrio */}
-        <path class="pl-thin pl-draw" pathLength="1" d="M250 138 V150 M340 138 V150 M250 144 H340" />
-        <path class="pl-thin pl-draw" pathLength="1" d="M300 400 V412 M380 400 V412 M300 406 H380" />
-        <path class="pl-thin pl-draw" pathLength="1" d="M626 190 H638 M626 250 H638 M632 190 V250" />
-        {/* ventanita de ventilación del baño */}
-        <path class="pl-thin pl-draw" pathLength="1" d="M626 360 H638 M626 386 H638 M632 360 V386" />
-      </g>
-
-      {/* ===================== FASE 3 · MOBILIARIO ===================== */}
-      <g data-ph="3" class="pl-fur">
-        {/* cocina: mesada en L + bacha + anafe */}
-        <path class="pl-fur pl-fade" pathLength="1" d="M174 150 H300 V186 H210 V300 H174 Z" />
-        <circle class="pl-fur pl-fade" pathLength="1" cx="250" cy="168" r="7" />
-        <rect class="pl-fur pl-fade" pathLength="1" x="180" y="230" width="26" height="26" />
-
-        {/* comedor: mesa separada de la mesada (circulación) + 4 sillas */}
-        <rect class="pl-fur pl-fade" pathLength="1" x="264" y="238" width="102" height="46" rx="6" />
-        <rect class="pl-fur pl-fade" pathLength="1" x="281" y="216" width="22" height="15" rx="2" />
-        <rect class="pl-fur pl-fade" pathLength="1" x="327" y="216" width="22" height="15" rx="2" />
-        <rect class="pl-fur pl-fade" pathLength="1" x="281" y="291" width="22" height="15" rx="2" />
-        <rect class="pl-fur pl-fade" pathLength="1" x="327" y="291" width="22" height="15" rx="2" />
-
-        {/* dormitorio: cama pegada a la cabecera + almohadas + mesas de luz + cómoda */}
-        <rect class="pl-fur pl-fade" pathLength="1" x="506" y="154" width="86" height="104" rx="4" />
-        <rect class="pl-fur pl-fade" pathLength="1" x="512" y="158" width="34" height="18" rx="3" />
-        <rect class="pl-fur pl-fade" pathLength="1" x="552" y="158" width="34" height="18" rx="3" />
-        <path class="pl-fur pl-fade" pathLength="1" d="M506 208 H592" />
-        <rect class="pl-fur pl-fade" pathLength="1" x="480" y="154" width="22" height="22" />
-        <rect class="pl-fur pl-fade" pathLength="1" x="596" y="154" width="20" height="22" />
-        <rect class="pl-fur pl-fade" pathLength="1" x="435" y="217" width="26" height="74" />
-        <path class="pl-fur pl-fade" pathLength="1" d="M448 217 V291" />
-
-        {/* baño (más compacto): ducha en el rincón · inodoro a la izq., lavabo bajo la ducha */}
-        <rect class="pl-fur pl-fade" pathLength="1" x="568" y="315" width="54" height="42" />
-        <path class="pl-fur pl-fade" pathLength="1" d="M568 315 L622 357" />
-        <circle class="pl-fur pl-fade" pathLength="1" cx="595" cy="336" r="3" />
-        <rect class="pl-fur pl-fade" pathLength="1" x="488" y="389" width="26" height="10" rx="2" />
-        <ellipse class="pl-fur pl-fade" pathLength="1" cx="501" cy="381" rx="11" ry="8" />
-        <rect class="pl-fur pl-fade" pathLength="1" x="544" y="388" width="42" height="12" rx="3" />
-        <ellipse class="pl-fur pl-fade" pathLength="1" cx="565" cy="394" rx="13" ry="6" />
-      </g>
-
-      {/* ===================== FASE 4 · GRAFISMO (COTA · ESCALA) ===================== */}
-      {/* opacidad tenue a nivel de grupo (no en cada elemento): así `.pl-fade`
-           oculta los números hasta su turno y no aparecen al inicio */}
-      <g data-ph="4" class="pl-graf">
-        {/* cota general de ancho y de alto: se dibujan EN PARALELO (mismo delay
-             por índice vía data-step, ver script) — referencias → línea → marcas
-             → número, y recién cuando terminan ambas entra la escala */}
-        <path class="pl-dim pl-draw" data-step="0" pathLength="1" d="M162 136 V104" />
-        <path class="pl-dim pl-draw" data-step="1" pathLength="1" d="M638 136 V104" />
-        <path class="pl-dim pl-draw" data-step="2" pathLength="1" d="M162 110 H638" />
-        <path class="pl-dim pl-draw" data-step="3" pathLength="1" d="M158 114 l8 -8" />
-        <path class="pl-dim pl-draw" data-step="4" pathLength="1" d="M634 114 l8 -8" />
-        <text class="pl-t pl-fade" data-step="5" x="400" y="105" font-size="12" text-anchor="middle">8.80</text>
-
-        {/* cota general de alto (izquierda) */}
-        <path class="pl-dim pl-draw" data-step="0" pathLength="1" d="M160 138 H140" />
-        <path class="pl-dim pl-draw" data-step="1" pathLength="1" d="M160 412 H140" />
-        <path class="pl-dim pl-draw" data-step="2" pathLength="1" d="M146 138 V412" />
-        <path class="pl-dim pl-draw" data-step="3" pathLength="1" d="M142 142 l8 -8" />
-        <path class="pl-dim pl-draw" data-step="4" pathLength="1" d="M142 416 l8 -8" />
-        <text class="pl-t pl-fade" data-step="5" x="139" y="275" font-size="11" text-anchor="middle" transform="rotate(-90 139 275)">5.10</text>
-
-        {/* escala gráfica (abajo izquierda) */}
-        <path class="pl-dim pl-draw" pathLength="1" d="M162 442 H250" />
-        <path class="pl-dim pl-draw" pathLength="1" d="M162 442 V449 M184 442 V449 M206 442 V449 M228 442 V449 M250 442 V449" />
-        <text class="pl-t pl-fade" x="162" y="461" font-size="8.5" text-anchor="middle">0</text>
-        <text class="pl-t pl-fade" x="206" y="461" font-size="8.5" text-anchor="middle">2</text>
-        <text class="pl-t pl-fade" x="250" y="461" font-size="8.5" text-anchor="middle">4</text>
-        <text class="pl-t pl-fade" x="262" y="461" font-size="8.5" text-anchor="start">m</text>
-      </g>
-    </svg>
-  </div>
-
-  {/* indicador de carga: barra inferior que se completa + porcentaje mono */}
-  <div class="pl-loader" aria-hidden="true">
-    <div class="pl-loader-top">
-      <span class="pl-loader-label">Cargando</span>
-      <span class="pl-loader-pct" data-pct>0%</span>
-    </div>
-    <div class="pl-bar"><span class="pl-bar-fill"></span></div>
+  <span class="pl-21" aria-hidden="true" data-pl-21>
+    <span class="pl-21-base">21</span>
+    <span class="pl-21-cara" data-pl-cara>21</span>
+    <i class="pl-filo" data-pl-filo></i>
+  </span>
+  <div class="pl-pie" aria-hidden="true">
+    <span class="pl-coord">Montevideo · 34°54′S 56°11′O</span>
+    <span class="pl-carga"><span>Cargando</span><span class="pl-pct" data-pl-pct>000</span></span>
   </div>
 </div>
 
@@ -166,10 +43,9 @@ import '../styles/preloader.css';
   (function () {
     try {
       if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      // ¿ya se mostró en esta sesión? → saltar directo al hero, sin flash ni
-      // lock. El flag lo escribe el módulo de abajo cuando arranca el dibujo,
-      // así que acá SÓLO se lee (si lo seteáramos acá, el módulo lo leería
-      // como "ya visto" y nunca se dibujaría en la primera carga).
+      // ¿ya se mostró en esta sesión? → directo al hero, sin flash ni lock.
+      // El flag lo escribe el módulo de abajo al arrancar (si se escribiera
+      // acá, el módulo lo leería como "ya visto" y no correría nunca).
       var seen = false;
       try { seen = sessionStorage.getItem('e21-preloaded') === '1'; } catch (e) {}
       var p0 = document.getElementById('preloader');
@@ -178,13 +54,13 @@ import '../styles/preloader.css';
         return;
       }
       var r = document.documentElement;
-      r.classList.add('pl-lock');
+      r.classList.add('pl-lock', 'pl-relevo');
       // salvavidas: si el módulo no corriera (error de bundle), nunca dejar
-      // el scroll bloqueado ni el overlay pegado.
+      // el scroll bloqueado, el overlay pegado ni el 21 del hero escondido.
       setTimeout(function () {
-        r.classList.remove('pl-lock');
         var p = document.getElementById('preloader');
-        if (p && !p.classList.contains('is-drawing') && !p.classList.contains('is-done')) {
+        if (p && !p.classList.contains('is-on')) {
+          r.classList.remove('pl-lock', 'pl-relevo');
           p.style.display = 'none';
         }
       }, 8000);
@@ -197,19 +73,17 @@ import '../styles/preloader.css';
   const root = document.documentElement;
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // avisar "hero a la vista" (una sola vez): lo escucha immersive.ts para
-  // arrancar, un ratito después, la aparición del wireframe. El flag global
-  // cubre el caso en que este evento se dispare antes de que el motor registre
-  // el listener (los dos scripts son módulos y el orden no está garantizado).
   const heroReady = () => {
     const w = window as unknown as { __e21HeroReady?: boolean };
     if (w.__e21HeroReady) return;
     w.__e21HeroReady = true;
     document.dispatchEvent(new Event('e21:hero-ready'));
   };
+  const relevar = () => {
+    root.classList.remove('pl-relevo');
+    root.classList.add('pl-relevado');
+  };
 
-  // ¿ya se mostró en esta sesión del navegador? (el inline boot de arriba ya lo
-  // ocultó sin flash; acá lo confirmamos para no correr el dibujo).
   let seen = false;
   try {
     seen = sessionStorage.getItem('e21-preloaded') === '1';
@@ -219,162 +93,203 @@ import '../styles/preloader.css';
 
   if (pre) {
     if (reduce || seen) {
-      root.classList.remove('pl-lock');
+      root.classList.remove('pl-lock', 'pl-relevo');
       pre.remove();
-      heroReady(); // el hero ya está a la vista (sin telón)
+      heroReady();
     } else {
-      // marcar que ya se mostró: los reloads y el link "Inicio" (→ recarga `/`)
-      // dentro de esta sesión lo saltean y van directo al hero.
       try {
         sessionStorage.setItem('e21-preloaded', '1');
       } catch (e) {
         /* ignore */
       }
-
-      /*
-       * Tiempos. El total hasta ver el hero es
-       *   maxDelay + STROKE + HOLD + TRANS
-       * y estaba en 6,07 s medidos: demasiado para la primera visita de alguien
-       * que no sabe que puede saltearlo tocando la pantalla. Recalibrado a la
-       * mitad (~3,05 s) bajando todo en proporción, así el dibujo se sigue
-       * percibiendo capa por capa en vez de aparecer de golpe.
-       * ⚠ STROKE tiene que coincidir con `pl-stroke` y TRANS ser >= `pl-wipe-up`,
-       * las dos en preloader.css.
-       */
-      const STROKE = 0.4; // duración de cada trazo
-      const HOLD = 0.15; // pausa con el plano completo antes de la barrida
-      const TRANS = 0.8; // barrida hacia arriba que revela el hero (CSS: 0.75s)
-
-      // delays por fase (stagger entre trazos): dibujo pausado, más deliberado en
-      // el contorno y el grafismo, más fluido en tabiques y mobiliario
-      const step: Record<string, number> = { '1': 0.11, '2': 0.02, '3': 0.012, '4': 0.032 };
-      const gap = 0.1; // pausa entre fases (se percibe capa por capa)
-
-      // Elementos con el mismo data-step (dentro de la misma fase) se agrupan y
-      // comparten delay: así la cota de ancho y la de alto se dibujan en paralelo
-      // (índice a índice) y recién al terminar ambas entra la escala.
-      const els = Array.from(pre.querySelectorAll<SVGElement>('.pl-draw, .pl-fade'));
-      type Grupo = { ph: string; els: SVGElement[] };
-      const grupos: Grupo[] = [];
-      const indice = new Map<string, number>();
-      let uid = 0;
-      for (const el of els) {
-        const ph = el.closest('[data-ph]')?.getAttribute('data-ph') ?? '1';
-        const sync = el.getAttribute('data-step');
-        const key = ph + (sync !== null ? ':s' + sync : ':u' + uid++);
-        let idx = indice.get(key);
-        if (idx === undefined) {
-          idx = grupos.length;
-          indice.set(key, idx);
-          grupos.push({ ph, els: [] });
-        }
-        grupos[idx].els.push(el);
-      }
-
-      let t = 0.06;
-      let prev = '';
-      let maxDelay = 0;
-      for (const g of grupos) {
-        if (prev && g.ph !== prev) t += gap;
-        prev = g.ph;
-        for (const el of g.els) el.style.animationDelay = t.toFixed(3) + 's';
-        maxDelay = t;
-        t += step[g.ph] ?? 0.02;
-      }
-
-      const drawEnd = maxDelay + STROKE;
-
-      let done = false;
-      let completing = false;
-      let dismissTimer = 0;
-      let transTimer = 0;
-      let safetyTimer = 0;
-
-      // cierre: quita el overlay (ya barrido hacia arriba) dejando el hero real
-      // en cuadro — el "21" que venía girando en 3D detrás
-      const finish = () => {
-        if (done) return;
-        done = true;
-        heroReady(); // telón levantado: el hero real ya quedó en cuadro
-        clearTimeout(dismissTimer);
-        clearTimeout(transTimer);
-        clearTimeout(safetyTimer);
-        pre.classList.add('is-done');
-        root.classList.remove('pl-lock');
-        const remove = () => pre.remove();
-        pre.addEventListener('transitionend', remove, { once: true });
-        setTimeout(remove, 1400);
-      };
-
-      // transición plano → hero: todo el overlay se barre hacia arriba como un
-      // telón, revelando el "21" del hero (ya girando en 3D); tras `TRANS` se
-      // quita el overlay ya invisible.
-      const complete = () => {
-        if (done || completing) return;
-        completing = true;
-        pre.classList.add('is-transition');
-        transTimer = window.setTimeout(finish, TRANS * 1000);
-      };
-
-      let started = false;
-      const run = () => {
-        if (started || done) return;
-        started = true;
-        // La pestaña cargó en segundo plano y pasaron más de 8 s: el salvavidas
-        // del boot ya ocultó el overlay y soltó el scroll. Dibujar el plano a
-        // esta altura sería animar algo invisible y demorar ~3 s el aviso de
-        // "hero a la vista" (el wireframe aparecía tarde, sin nada en el medio):
-        // se cierra directo.
-        if (pre.style.display === 'none') {
-          finish();
-          return;
-        }
-        pre.classList.add('is-drawing');
-
-        // indicador de carga: la barra se llena en `drawEnd` (mismo tiempo que
-        // tarda el trazado) y el porcentaje mono cuenta 0→100 en paralelo.
-        pre.style.setProperty('--pl-load', drawEnd.toFixed(2) + 's');
-        const pctEl = pre.querySelector('[data-pct]');
-        if (pctEl) {
-          const loadMs = drawEnd * 1000;
-          let startTs = 0;
-          const tick = (now: number) => {
-            if (done || completing) {
-              pctEl.textContent = '100%';
-              return;
-            }
-            if (!startTs) startTs = now;
-            const p = Math.min(100, Math.round(((now - startTs) / loadMs) * 100));
-            pctEl.textContent = p + '%';
-            if (p < 100) requestAnimationFrame(tick);
-          };
-          requestAnimationFrame(tick);
-        }
-
-        // al completar el dibujo: hold con el plano y después la barrida hacia arriba
-        dismissTimer = window.setTimeout(complete, (drawEnd + HOLD) * 1000);
-        safetyTimer = window.setTimeout(finish, (drawEnd + HOLD + TRANS) * 1000 + 3000);
-      };
-
-      // Si la pestaña carga en segundo plano, rAF/animaciones están pausadas:
-      // esperamos a que sea visible para que nadie se pierda el trazado.
-      if (document.hidden) {
-        const onVis = () => {
-          if (!document.hidden) {
-            document.removeEventListener('visibilitychange', onVis);
-            run();
-          }
-        };
-        document.addEventListener('visibilitychange', onVis);
-      } else {
-        run();
-      }
-
-      // saltar con cualquier interacción
-      const skip = () => finish();
-      ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach((ev) =>
-        window.addEventListener(ev, skip, { once: true, passive: true }),
-      );
+      correr(pre);
     }
+  }
+
+  function correr(pre: HTMLElement): void {
+    const el21 = pre.querySelector<HTMLElement>('[data-pl-21]')!;
+    const cara = pre.querySelector<HTMLElement>('[data-pl-cara]')!;
+    const filo = pre.querySelector<HTMLElement>('[data-pl-filo]')!;
+    const pct = pre.querySelector<HTMLElement>('[data-pl-pct]')!;
+
+    /*
+     * Tiempos (ms). El llenado no corre solo: sigue a la carga real, con un
+     * piso para que se lea (MIN) y un techo por si la foto no llega (MAX).
+     * Del 100% al hero: destello + VIAJE, y el relevo al aterrizar.
+     */
+    const MIN = 1150;
+    const MAX = 6500;
+    const PAUSA = 260; // lleno, antes de viajar (el destello)
+    const VIAJE = 1050;
+    const FUNDIDO = 320; // el 21 del hero aparece encima del que llegó
+    const curva = 'cubic-bezier(0.7, 0, 0.2, 1)';
+
+    // lo que de verdad hace falta para que el hero se vea entero: las
+    // fuentes (van con font-display:block) y la primera foto del hero
+    let listo = false;
+    const foto = document.querySelector<HTMLImageElement>('.hx-foto img');
+    const fotoLista = foto
+      ? foto.complete && foto.naturalWidth
+        ? Promise.resolve()
+        : new Promise<void>((r) => {
+            foto.addEventListener('load', () => r(), { once: true });
+            foto.addEventListener('error', () => r(), { once: true });
+          })
+      : Promise.resolve();
+    Promise.all([document.fonts?.ready ?? Promise.resolve(), fotoLista]).then(() => (listo = true));
+
+    let apurado = false;
+    let terminado = false;
+    let t0 = 0;
+    let shown = 0;
+    let ultimo = 0;
+    let pintado = -1;
+
+    const pintar = (n: number) => {
+      const k = Math.round(n);
+      if (k === pintado) return;
+      pintado = k;
+      pct.textContent = String(k).padStart(3, '0');
+      // el 21 mide 0,8em de caja y los dígitos asoman un poco arriba y
+      // abajo: el recorte va de 113% (vacío) a -12% (lleno)
+      const top = (100 - n) * 1.25 - 12;
+      cara.style.clipPath = `inset(${top.toFixed(2)}% -6% -14% -6%)`;
+      filo.style.top = `${top.toFixed(2)}%`;
+    };
+
+    const cuadro = (now: number) => {
+      if (terminado) return;
+      if (!t0) {
+        t0 = now;
+        ultimo = now;
+      }
+      const t = now - t0;
+      const dt = Math.min(64, now - ultimo);
+      ultimo = now;
+      const real = listo || apurado || t > MAX;
+      // mientras carga se acerca a un 90% sin llegar; cuando está todo, a 100
+      const meta = real ? 100 : 90 * (1 - Math.exp(-t / 900));
+      const piso = apurado ? 100 : Math.min(100, (t / MIN) * 100);
+      const objetivo = Math.min(meta, piso);
+      // se acerca suave, pero con una velocidad mínima: una curva puramente
+      // exponencial se arrastra en el último tramo y el contador se queda
+      // "clavado" en 97, 98, 99
+      const k = 1 - Math.pow(apurado ? 0.0005 : 0.004, dt / 1000);
+      const paso = Math.max((objetivo - shown) * k, (apurado ? 0.4 : 0.09) * dt);
+      shown = Math.min(objetivo, shown + paso);
+      pintar(shown);
+      if (shown >= 100) {
+        terminado = true;
+        lleno();
+        return;
+      }
+      requestAnimationFrame(cuadro);
+    };
+
+    const lleno = () => {
+      pre.classList.add('is-lleno');
+      // el brillo corre por la cara y se planta donde está el del hero, así
+      // al fundirse los dos no salta la luz
+      const caraHero = document.querySelector<HTMLElement>('[data-hx-cara]');
+      const sx = caraHero?.style.getPropertyValue('--sx') || '28%';
+      const sy = caraHero?.style.getPropertyValue('--sy') || '18%';
+      cara.animate?.(
+        [
+          { '--pl-sx': '-40%', '--pl-sy': '18%' },
+          { '--pl-sx': sx, '--pl-sy': sy },
+        ] as Keyframe[],
+        { duration: PAUSA + VIAJE, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' },
+      );
+      window.setTimeout(viajar, apurado ? 60 : PAUSA);
+    };
+
+    let viajo = false;
+    const viajar = () => {
+      if (viajo) return;
+      viajo = true;
+      const destino = document.querySelector<HTMLElement>('[data-hx-cara]');
+      const a = el21.getBoundingClientRect();
+      const b = destino?.getBoundingClientRect();
+      const visible = !!b && b.width > 0 && b.bottom > 0 && b.top < window.innerHeight;
+
+      pre.classList.add('is-viaje');
+      heroReady(); // el hero hace su entrada alrededor mientras el 21 llega
+
+      if (!visible || !el21.animate) {
+        // el hero no está a la vista (entró con un #ancla) o no hay WAAPI:
+        // el 21 se apaga en su lugar
+        relevar();
+        el21.style.transition = 'opacity .5s ease';
+        el21.style.opacity = '0';
+        cerrar(700);
+        return;
+      }
+      const s = b!.width / a.width;
+      const dx = b!.left - a.left;
+      const dy = b!.top - a.top;
+      const anim = el21.animate(
+        [{ transform: 'translate(0, 0) scale(1)' }, { transform: `translate(${dx}px, ${dy}px) scale(${s})` }],
+        { duration: VIAJE, easing: curva, fill: 'forwards' },
+      );
+      anim.finished.then(aterrizar, aterrizar);
+    };
+
+    const aterrizar = () => {
+      relevar();
+      el21.animate?.([{ opacity: 1 }, { opacity: 0 }], { duration: FUNDIDO, easing: 'ease', fill: 'forwards' });
+      cerrar(FUNDIDO + 40);
+    };
+
+    let cerrado = false;
+    const cerrar = (ms: number) => {
+      if (cerrado) return;
+      cerrado = true;
+      root.classList.remove('pl-lock');
+      window.setTimeout(() => pre.remove(), ms);
+    };
+
+    const arrancar = () => {
+      // la pestaña estuvo oculta más de 8 s: el salvavidas del boot ya
+      // escondió todo. No se anima nada invisible.
+      if (pre.style.display === 'none') {
+        relevar();
+        heroReady();
+        pre.remove();
+        return;
+      }
+      pre.classList.add('is-on');
+      requestAnimationFrame(cuadro);
+    };
+
+    // con la pestaña en segundo plano rAF está pausado: se espera a verla
+    if (document.hidden) {
+      const onVis = () => {
+        if (document.hidden) return;
+        document.removeEventListener('visibilitychange', onVis);
+        arrancar();
+      };
+      document.addEventListener('visibilitychange', onVis);
+    } else {
+      arrancar();
+    }
+
+    // cualquier interacción lo apura: completa el llenado y viaja ya
+    const apurar = () => {
+      apurado = true;
+    };
+    ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach((ev) =>
+      window.addEventListener(ev, apurar, { once: true, passive: true }),
+    );
+
+    // la ventana cambió de tamaño a mitad del viaje: el destino medido ya no
+    // vale — se termina en el acto
+    window.addEventListener(
+      'resize',
+      () => {
+        if (!viajo || cerrado) return;
+        el21.getAnimations().forEach((x) => x.finish());
+      },
+      { passive: true },
+    );
   }
 </script>

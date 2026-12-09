@@ -70,6 +70,15 @@
   height: 100%;
   object-fit: cover;
 }
+/* sin el lienzo: las verticales que el lienzo aleja (`--al`, Hero.astro) se
+   achican apoyadas a la derecha, igual que ahí. Sólo en el escritorio, donde
+   la caja es más ancha que la foto. */
+@media (min-width: 901px) {
+  .hx-foto img {
+    scale: var(--al, 1);
+    transform-origin: 100% 50%;
+  }
+}
 .hx-gl {
   position: absolute;
   inset: 0;

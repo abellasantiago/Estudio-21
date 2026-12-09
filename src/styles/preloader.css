@@ -1,32 +1,56 @@
 /* ============================================================
-   PRELOADER — planta arquitectónica que se dibuja trazo por trazo
+   PRELOADER — "El 21 se enciende" (2026-12-09)
    ------------------------------------------------------------
-   Overlay a pantalla completa (sólo la home). Se dibuja una planta
-   en hardline: primero el contorno + las cotas, después los detalles
-   interiores (tabiques, aberturas, mobiliario, rótulos). Al terminar
-   hace fade y deja ver el hero (el "21" girando en 3D, ya vivo detrás).
+   Negro (el mismo fondo del hero) y en el centro un "21" apagado, en filete
+   tenue. El metal del hero lo va llenando de abajo hacia arriba con el
+   avance REAL de la carga (fuentes + la foto de Chaná I), con un filo
+   petróleo que marca hasta dónde llegó — un nivel láser — y un contador
+   mono abajo a la derecha. Lleno, le pasa un brillo y ESE MISMO 21 viaja
+   a su lugar en el hero: el preloader es el primer cuadro del hero, no un
+   telón que se levanta. El script (Preloader.astro) mide los dos 21 y hace
+   el viaje con un transform (FLIP), así corre en el compositor.
 
    Progressive enhancement:
-   · sin JS  → <noscript> lo oculta (se ve el hero directo).
-   · reduced-motion → no se muestra (media query).
-   El motor (Preloader.astro) asigna los delays de cada trazo y maneja
-   el bloqueo de scroll y el cierre.
+   · sin JS → <noscript> lo oculta (se ve el hero directo).
+   · reduced-motion → no se muestra.
    ============================================================ */
 
+@property --pl-sx {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: -40%;
+}
+@property --pl-sy {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 18%;
+}
+
 .preloader {
+  --pl-fondo: #0e0d0c;
+  --pl-papel: #f2f1ec;
+  --pl-petrol: #8ccbc1;
+  --pl-borde: clamp(1.4rem, 5vw, 6rem);
   position: fixed;
   inset: 0;
   z-index: 9999;
-  background: var(--paper);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: clamp(2.2rem, 6vw, 4rem);
-  opacity: 1;
-  transition: opacity 0.5s ease;
+  display: grid;
+  place-items: center;
+  color: var(--pl-papel);
 }
-.preloader.is-done {
+/* el fondo va en una capa aparte: se apaga mientras el 21 viaja sin
+   apagar al 21 */
+.preloader::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--pl-fondo);
+  transition: opacity 0.7s ease;
+}
+.preloader.is-viaje::before {
   opacity: 0;
+}
+.preloader.is-viaje {
   pointer-events: none;
 }
 /* bloqueo de scroll mientras corre el preloader */
@@ -34,182 +58,154 @@ html.pl-lock {
   overflow: hidden;
 }
 
-.pl-sheet {
+/* ---------- el 21 ---------- */
+.pl-21 {
   position: relative;
   z-index: 1;
-  width: min(42vw, 430px);
-  opacity: 0.7;
-}
-.pl-plan {
   display: block;
-  width: 100%;
-  height: auto;
-  overflow: visible;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: min(30vw, 54vh);
+  letter-spacing: -0.055em;
+  line-height: 0.8;
+  transform-origin: 0 0;
+  user-select: none;
+  -webkit-user-select: none;
 }
-
-/* Sin "21" fantasma en el preloader: el fondo queda limpio (sólo `--paper`)
-   mientras se arma el plano; los ghost "21" son los del hero (.lbg-ghost) y
-   aparecen recién al levantarse el telón con la barrida. */
-
-/* ---- transición: barrida hacia arriba que revela el hero ---- */
-/* al terminar el dibujo, TODO el overlay (papel + plano) se barre hacia arriba
-   como un telón y deja ver el hero real: el "21" que ya viene girando en 3D
-   detrás, junto con sus "21" fantasma de fondo (que aparecen recién ahora). No
-   hay "21" intermedio → no se percibe ningún cambio de un 21 a otro. */
-.preloader.is-transition {
-  animation: pl-wipe-up 0.75s cubic-bezier(0.62, 0, 0.2, 1) forwards;
+/* apagado: un filete tenue que entra apenas arranca */
+.pl-21-base {
+  display: block;
+  color: rgba(242, 241, 236, 0.035);
+  -webkit-text-stroke: 1px rgba(242, 241, 236, 0.2);
+  opacity: 0;
+  transition: opacity 0.5s ease;
 }
-@keyframes pl-wipe-up {
+.preloader.is-on .pl-21-base {
+  opacity: 1;
+}
+.preloader.is-viaje .pl-21-base {
+  opacity: 0;
+  transition-duration: 0.35s;
+}
+/* el metal: el mismo degradé que la cara del hero; el script le recorta la
+   parte de arriba con el avance (clip-path) */
+.pl-21-cara {
+  position: absolute;
+  inset: 0;
+  color: var(--pl-papel);
+  clip-path: inset(113% -6% -14% -6%);
+}
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  .pl-21-cara {
+    background: radial-gradient(
+      circle at var(--pl-sx) var(--pl-sy),
+      #ffffff 0%,
+      #f2f1ec 16%,
+      #cfcbc2 42%,
+      #8f8b82 78%,
+      #6f6b63 100%
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+}
+.preloader.is-lleno .pl-21-cara {
+  animation: pl-destello 0.9s ease-out;
+}
+@keyframes pl-destello {
   0% {
-    clip-path: inset(0 0 0 0);
-    transform: translateY(0);
+    filter: brightness(1);
+  }
+  30% {
+    filter: brightness(1.35);
   }
   100% {
-    clip-path: inset(0 0 100% 0);
-    transform: translateY(-40px);
+    filter: brightness(1);
   }
 }
-
-/* ---- trazo: cada elemento se dibuja con stroke-dashoffset ---- */
-.pl-draw {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-}
-.pl-fade {
-  opacity: 0;
-}
-/* trazo pausado, con arranque suave y asentado al final (sensación de lápiz
-   que apoya, recorre y levanta) — la duración debe coincidir con STROKE en
-   el script del componente */
-.is-drawing .pl-draw {
-  animation: pl-stroke 0.4s cubic-bezier(0.45, 0.05, 0.2, 1) both;
-}
-.is-drawing .pl-fade {
-  animation: pl-fadein 0.35s ease both;
-}
-@keyframes pl-stroke {
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-@keyframes pl-fadein {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-/* ---- pesos de línea (jerarquía de dibujo arquitectónico) ---- */
-.pl-wall {
-  fill: none;
-  stroke: var(--ink-soft);
-  stroke-width: 1.6;
-  stroke-linejoin: round;
-  stroke-linecap: butt;
-}
-.pl-part {
-  fill: none;
-  stroke: var(--ink-soft);
-  stroke-width: 1.2;
-  stroke-linecap: butt;
-}
-.pl-thin {
-  fill: none;
-  stroke: var(--concrete);
-  stroke-width: 0.8;
-  stroke-linecap: butt;
-}
-.pl-fur {
-  fill: none;
-  stroke: var(--concrete);
-  stroke-width: 0.8;
-  stroke-linejoin: round;
-  stroke-linecap: butt;
-}
-.pl-door {
-  fill: none;
-  stroke: var(--petrol);
-  stroke-width: 1;
-  stroke-linecap: butt;
-}
-/* grafismo de plano: cota / escala (mismo acento petróleo que las puertas). La
-   opacidad tenue va en el GRUPO (.pl-graf), no en cada elemento: así el número
-   (`.pl-fade`) queda oculto hasta su turno y no aparece un instante al inicio. */
-.pl-graf {
-  opacity: 0.68;
-}
-.pl-dim {
-  fill: none;
-  stroke: var(--petrol);
-  stroke-width: 0.7;
-  stroke-linecap: butt;
-}
-.pl-t {
-  font-family: var(--font-mono);
-  fill: var(--concrete);
-  letter-spacing: 0.06em;
-}
-
-/* ---- indicador de carga: barra inferior que se completa + porcentaje mono ---- */
-.pl-loader {
+/* el nivel láser: la línea que marca hasta dónde cargó */
+.pl-filo {
   position: absolute;
-  left: 50%;
-  bottom: clamp(2.2rem, 9vh, 5rem);
-  transform: translateX(-50%);
-  width: min(62vw, 320px);
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  opacity: 0; /* aparece cuando arranca el dibujo */
+  left: -10%;
+  right: -10%;
+  top: 113%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--pl-petrol) 18%, var(--pl-petrol) 82%, transparent);
+  box-shadow: 0 0 14px rgba(140, 203, 193, 0.6);
+  opacity: 0;
+  transition: opacity 0.4s ease;
 }
-.is-drawing .pl-loader {
-  animation: pl-fadein 0.4s ease 0.08s both;
+.preloader.is-on .pl-filo {
+  opacity: 1;
 }
-.pl-loader-top {
+.preloader.is-lleno .pl-filo {
+  opacity: 0;
+  transition-duration: 0.6s;
+}
+
+/* ---------- la letra chica ---------- */
+.pl-pie {
+  position: absolute;
+  z-index: 1;
+  left: var(--pl-borde);
+  right: var(--pl-borde);
+  bottom: clamp(1.4rem, 3.6vh, 2.4rem);
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: flex-end;
   font-family: var(--font-mono);
-  /* el porcentaje de carga es un dato, aunque dure dos segundos */
-  font-size: var(--mono-fino);
-  letter-spacing: 0.24em;
+  font-size: var(--mono-dato);
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--concrete);
+  color: rgba(242, 241, 236, 0.62);
+  opacity: 0;
+  transition: opacity 0.6s ease;
 }
-.pl-loader-pct {
-  letter-spacing: 0.1em;
-  color: var(--petrol);
+.preloader.is-on .pl-pie {
+  opacity: 1;
+}
+.preloader.is-viaje .pl-pie {
+  opacity: 0;
+  transition-duration: 0.3s;
+}
+.pl-carga {
+  display: flex;
+  gap: 1.4rem;
+}
+.pl-pct {
+  min-width: 3ch;
+  color: var(--pl-papel);
   font-variant-numeric: tabular-nums;
+  text-align: right;
 }
-.pl-bar {
-  height: 2px;
-  border-radius: 2px;
-  background: var(--line);
-  overflow: hidden;
-}
-.pl-bar-fill {
-  display: block;
-  height: 100%;
-  transform-origin: left center;
-  transform: scaleX(0);
-  background: var(--petrol);
-}
-/* la barra se llena en `--pl-load` (= duración del trazado, la setea el script) */
-.is-drawing .pl-bar-fill {
-  animation: pl-fill var(--pl-load, 4s) cubic-bezier(0.35, 0, 0.25, 1) forwards;
-}
-@keyframes pl-fill {
-  to {
-    transform: scaleX(1);
+
+@media (max-width: 900px) {
+  .pl-21 {
+    font-size: min(46vw, 34vh);
+  }
+  .pl-coord {
+    display: none;
+  }
+  .pl-pie {
+    justify-content: flex-start;
   }
 }
 
-/* accesibilidad: si se prefiere menos movimiento, no se muestra el preloader */
-@media (prefers-reduced-motion: reduce) {
-  .preloader {
-    display: none;
-  }
+/* el relevo: mientras el 21 del preloader está en pantalla, el del hero
+   espera invisible y YA en su lugar (sin la entrada que lo hace subir), así
+   el viaje aterriza exacto donde va a estar. Al aterrizar se funden. */
+html.js.pl-relevo .hx.hx .hx-21-sube,
+html.js.pl-relevado .hx.hx .hx-21-sube {
+  clip-path: none;
+  transform: none;
+  transition: opacity 0.3s ease;
+}
+html.js.pl-relevo .hx.hx .hx-21-sube {
+  opacity: 0;
+}
+/* "Estudio" sube recién cuando el 21 está llegando, no mientras lo cruza
+   (el retardo de una transición ya arrancada no cambia al sacar la clase) */
+html.js.pl-relevo .hx--in .hx-c > span {
+  transition-delay: calc(0.62s + var(--c) * 55ms);
 }

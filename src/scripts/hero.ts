@@ -41,11 +41,18 @@ float h(vec2 q){return fract(sin(dot(q,vec2(127.1,311.7)))*43758.5453);}
 float n(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);
   return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}
 float fbm(vec2 q){float a=.5,r=0.;for(int i=0;i<4;i++){r+=a*n(q);q*=2.03;a*=.5;}return r;}
-vec2 cover(vec2 uv,vec2 img,vec2 foco,float z){
+vec2 cover(vec2 uv,vec2 img,vec2 foco,float z,out float m){
   float rs=res.x/res.y,ri=img.x/img.y;
   vec2 k=rs<ri?vec2(rs/ri,1.):vec2(1.,ri/rs);
   k/=z;
-  return uv*k+(1.-k)*foco;
+  vec2 o=(1.-k)*foco;
+  if(k.x>1.)o.x=1.-k.x;
+  if(k.y>1.)o.y=(1.-k.y)*.5;
+  vec2 t=uv*k+o;
+  m=1.;
+  if(k.x>1.)m*=smoothstep(0.,.07,t.x);
+  if(k.y>1.)m*=smoothstep(0.,.05,t.y)*smoothstep(1.,.95,t.y);
+  return t;
 }
 void main(){
   vec2 uv=v;
@@ -62,14 +69,17 @@ void main(){
   float e=p*1.32-.16;
   float mk=smoothstep(f-.16,f+.16,e)*has1;
   float borde=mk*(1.-mk)*4.;
-  vec2 a=cover(q+vec2((.07*borde+.05*mk)*(nz-.25),0.),s0,f0,z0);
-  vec2 b=cover(q-vec2(.09*(1.-mk)*nz,0.),s1,f1,z1);
+  float m0,m1;
+  vec2 a=cover(q+vec2((.07*borde+.05*mk)*(nz-.25),0.),s0,f0,z0,m0);
+  vec2 b=cover(q-vec2(.09*(1.-mk)*nz,0.),s1,f1,z1,m1);
   float ca=borde*.010+lens*vel*.025;
+  vec3 fondo=vec3(.055,.051,.047);
   vec3 c0=vec3(texture2D(t0,a+vec2(ca,0.)).r,texture2D(t0,a).g,texture2D(t0,a-vec2(ca,0.)).b);
+  c0=mix(fondo,c0,m0);
   vec3 c=c0;
   if(has1>.5){
     vec3 c1=vec3(texture2D(t1,b+vec2(ca,0.)).r,texture2D(t1,b).g,texture2D(t1,b-vec2(ca,0.)).b);
-    c=mix(c0,c1,mk);
+    c=mix(c0,mix(fondo,c1,m1),mk);
   }
   c+=vec3(.55,.82,.77)*borde*.06;
   c*=1.-sc*.6;
@@ -142,6 +152,13 @@ function crearLienzo(
     const [x = '50%', y = '50%'] = (img.dataset.foco || '50% 50%').split(/\s+/);
     return [parseFloat(x) / 100, 1 - parseFloat(y) / 100] as [number, number];
   });
+  // cuánto se aleja cada foto (`data-alejar`, ver DESTACADOS en Hero.astro):
+  // multiplica el acercamiento de siempre. Sólo puede bajar de "cover" cuando
+  // la caja es más ancha que la foto (una vertical en el escritorio): ahí lo
+  // que sobra queda a la izquierda, fundido contra el fondo y bajo el velo.
+  // Si la caja es más angosta (el teléfono, o una apaisada), el piso es 1:
+  // alejar ahí dejaría franjas arriba y abajo.
+  const alejar = imgs.map((img) => parseFloat(img.dataset.alejar || '1') || 1);
 
   const tex: (WebGLTexture | null)[] = imgs.map(() => null);
   const tam: [number, number][] = imgs.map(() => [1, 1]);
@@ -218,7 +235,11 @@ function crearLienzo(
     desde[i] = t0anim;
   }
 
-  const zoom = (i: number, now: number) => 1.05 + 0.07 * (1 - Math.exp(-(now - desde[i]!) / 14000));
+  const zoom = (i: number, now: number) => {
+    const z = (1.05 + 0.07 * (1 - Math.exp(-(now - desde[i]!) / 14000))) * alejar[i]!;
+    const cabe = canvas.width / canvas.height > tam[i]![0] / tam[i]![1];
+    return cabe ? z : Math.max(1, z);
+  };
 
   function pintar(now: number, mouse: { x: number; y: number }, vel: number, la: number, sc: number): void {
     if (perdido || !tex[cur]) return;
@@ -396,6 +417,7 @@ export function initHero(): void {
   let sy = py;
   let vel = 0;
   let lensAmt = 0;
+  let inc = document.documentElement.classList.contains('pl-relevo') ? 0 : 1;
   let adentro = false;
   if (fino) {
     hx.addEventListener('pointermove', (e) => {
@@ -432,6 +454,12 @@ export function initHero(): void {
     const v = Math.hypot(sx - ox, sy - oy) / Math.max(1, dt);
     vel = lerp(vel, clamp(v * 0.9, 0, 1), 0.12);
     lensAmt = lerp(lensAmt, adentro ? 1 : 0, 0.06);
+    // mientras el 21 del preloader viaja hasta acá (`html.pl-relevo`), éste
+    // no se inclina: tiene que estar derecho donde el otro aterriza. Después
+    // la inclinación entra de a poco.
+    const relevo = document.documentElement.classList.contains('pl-relevo');
+    inc = relevo ? 0 : lerp(inc, 1, 1 - Math.pow(0.12, dt / 1000));
+    if (!relevo && inc < 0.999) despertar();
 
     const y = window.scrollY;
     const vh = window.innerHeight;
@@ -447,8 +475,8 @@ export function initHero(): void {
       const cy = r21.top - y + r21.height / 2;
       const nx = clamp((vx - cx) / (rect.width * 0.5), -1, 1);
       const ny = clamp((vy - cy) / (rect.height * 0.5), -1, 1);
-      put(d21, 'transform', `rotateY(${(nx * 9).toFixed(2)}deg) rotateX(${(-ny * 7).toFixed(2)}deg)`);
-      put(eco, 'transform', `translate3d(calc(0.035em + ${(-nx * 16).toFixed(1)}px), calc(0.03em + ${(-ny * 12).toFixed(1)}px), -40px)`);
+      put(d21, 'transform', `rotateY(${(nx * 9 * inc).toFixed(2)}deg) rotateX(${(-ny * 7 * inc).toFixed(2)}deg)`);
+      put(eco, 'transform', `translate3d(calc(0.035em + ${(-nx * 16 * inc).toFixed(1)}px), calc(0.03em + ${(-ny * 12 * inc).toFixed(1)}px), -40px)`);
       put(cara, '--sx', `${clamp(((vx - r21.left) / r21.width) * 100, -40, 140).toFixed(1)}%`);
       put(cara, '--sy', `${clamp(((vy - (r21.top - y)) / r21.height) * 100, -40, 140).toFixed(1)}%`);
     }
