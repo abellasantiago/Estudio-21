@@ -155,6 +155,15 @@ Pages queda como preview/staging gratis y no hace falta tocar nada de esto.
   salón principal, salón con hormigón visto, salón con parquet, detalle de escalera,
   barra, cocina y fachada nocturna. La galería conserva las proporciones de cada
   toma y carga las versiones grandes al abrir el visor.
+- **Las portadas de Patios del Regimiento, Patios del Vitraux y Patios
+  Maldonado son renders retocados por el estudio (2026-12-09) y van en WebP**,
+  no en AVIF: medido, a AVIF q80 dos salían MÁS pesadas (+27% y +32%) y la
+  tercera ahorraba un 8% justo (493 → 455 KB), por debajo de lo que paga una
+  generación de pérdida. Son más chicas que las anteriores (1448×1086 y
+  1254×1254 contra 2000 de las de Vitraux y Maldonado), pero alcanzan para
+  la card y la ficha en pantallas 2× (Maldonado, con su `portadaZoom` 1.15,
+  queda apenas por debajo: pide ~1290). Del hero sólo entra Regimiento, que
+  antes medía 1491 de ancho: casi lo mismo.
 - **Terrazas de Italia** está terminado y desde el 2026-12-06 **se muestra
   construido**: el estudio mandó tres fotos reales de la fachada y con eso se
   rehízo la ficha entera. La **portada es la foto frontal** —antes era un render
@@ -1305,7 +1314,7 @@ y al pie, sólo en los proyectos que lo tienen, la **entrada al showroom 3D**
   - **La proporción de la caja también se puede overridear por proyecto**, con
     `portadaAspecto` (ej. `"1/1"`) en el frontmatter — para cuando el 6/7 le
     recorta demasiado a una foto muy apaisada. **Hoy lo usa uno solo**: Patios
-    del Regimiento (1.41 — en 6/7 perdía ~39%, cuadrada ~29%), con la caja en
+    del Regimiento (1.33 — en 6/7 perdería ~36%, cuadrada ~25%), con la caja en
     480×480: la foto se lee apaisada igual, pero la ficha entera es 80px más
     baja que una de 6/7, y como lleva tres viñetas el texto entra cómodo en ese
     alto (330px medidos contra los 480 de la foto). Lo usaba también Terrazas de
@@ -1321,7 +1330,7 @@ y al pie, sólo en los proyectos que lo tienen, la **entrada al showroom 3D**
     (= `factorAncho`; `coverBoxAr` = el valor de `portadaAspecto` si existe, si
     no `COVER_AR_DEFAULT = 6/7`; `coverAr` = la proporción real de la foto).
     Villa Platero (1.50, caja 6/7) necesita **840px**; Patios del Regimiento
-    (1.41, caja 1/1 por `portadaAspecto`) **678px** — pedir de menos deja la
+    (1.33, caja 1/1 por `portadaAspecto`) **640px** — pedir de menos deja la
     foto ligeramente blanda. Lo calcula `coverRender` en el layout.
     ⚠ `COVER_W` tiene que coincidir con el tope de `--cover-w` de `.proj-cover`
     en project-page.css, y `COVER_AR_DEFAULT` con su fallback de

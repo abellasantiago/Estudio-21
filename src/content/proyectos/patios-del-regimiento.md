@@ -11,7 +11,7 @@ unidades: 9
 metros: 729
 portadaFoco: "50% 50%"
 portadaZoom: 1
-portadaAspecto: "1/1" # la foto es apaisada (1.41): el 6/7 por defecto recortaba demasiado
+portadaAspecto: "1/1" # la foto es apaisada (1.33): el 6/7 por defecto recortaba demasiado
 ---
 
 Patios del Regimiento es un edificio de baja altura, de dos niveles, en
