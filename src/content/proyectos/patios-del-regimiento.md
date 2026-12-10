@@ -11,6 +11,8 @@ unidades: 9
 metros: 729
 portadaFoco: "8% 50%" # el cartel y la entrada del 1761 quedan a la izquierda
 portadaZoom: 1
+tarjetaFoco: "17% 50%" # la card, un poco más centrada (el cartel sigue entero)
+menuFoco: "28% 50%" # la vista previa del menú, apenas a la derecha
 portadaAspecto: "1/1" # la foto es apaisada (1.50): el 6/7 por defecto recortaba demasiado
 ---
 

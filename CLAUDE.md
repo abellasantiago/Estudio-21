@@ -62,15 +62,16 @@ siempre (2026-12-09, pedido del estudio). Ver "Temas — oscuro y claro".
   (`swap` + fetch perezoso post-layout) el primer paint de un refresh podía salir con la
   fuente fallback → "pantallazo" de un 21 distinto. Así las fuentes arrancan a bajar
   a ~0 ms y nunca se pinta un glifo de otra fuente.
-  **Sólo se cargan los 4 pesos que el sitio realmente pinta** (Space Grotesk 500 y 700,
+  **Sólo se cargan los 5 pesos que el sitio realmente pinta** (Space Grotesk 300, 500 y 700,
   Inter 400, IBM Plex Mono 400). Los otros tres que había (Space Grotesk 400, Inter 500,
   Mono 500) no los usaba nada: eran 52 KB de descarga **bloqueante** en cada página,
   porque un `preload` baja sí o sí, se use o no. Si se agrega un peso nuevo en algún CSS
   hay que **sumarlo a la tabla `fontFaces` de `BaseLayout`**: si no está declarado, el
   navegador lo sintetiza (falso bold) o cae al más cercano — que es lo que pasaba con el
   `font-weight:600` de `.pr-name`, que en realidad se veía 700 (hoy declarado 700).
-  ⚠ **Recortar las fuentes por glifo ya se evaluó y no paga.** Los cuatro
-  archivos son 63 KB bloqueantes en cada página, o sea el costo fijo más grande
+  ⚠ **Recortar las fuentes por glifo ya se evaluó y no paga.** Los cinco
+  archivos son ~76 KB bloqueantes (63 los cuatro medidos acá, antes de sumar
+  el 300 de la marca del hero) en cada página, o sea el costo fijo más grande
   del sitio, y el texto publicado usa nada más que **91 caracteres distintos**:
   parece el recorte obvio. Pero el peso no está donde uno cree. Medido tabla por
   tabla, **en Inter el `glyf` son 24,5 KB de 66 y `GPOS`+`GSUB` son 32,6** —
@@ -171,8 +172,11 @@ Pages queda como preview/staging gratis y no hace falta tocar nada de esto.
   de la portada"). Por eso el foco va a la izquierda, **`portadaFoco: "8% 50%"`**
   (2026-12-09, pedido del estudio): con el foco al centro, la card (6/7) y la
   ficha (1/1) dejaban afuera el cartel "Patios del Regimiento" y la entrada
-  del 1761; así entran los dos, en la card, la ficha y el hero. En la vista
-  previa del menú va apaisada (ver "Home — secciones").
+  del 1761; así entran los dos, en la ficha y el hero. **La card de la home
+  tiene su propio foco, `tarjetaFoco: "17% 50%"`** (2026-12-10, pedido del
+  estudio: la quería más centrada); más de ~18% empieza a cortar el cartel.
+  En la vista previa del menú va apaisada (ver "Home — secciones"), también
+  con foco propio: **`menuFoco: "28% 50%"`**.
 - **Terrazas de Italia** está terminado y desde el 2026-12-06 **se muestra
   construido**: el estudio mandó tres fotos reales de la fachada y con eso se
   rehízo la ficha entera. La **portada es la foto frontal** —antes era un render
@@ -519,10 +523,11 @@ mismo orden editorial que la sección de proyectos. Detalles a respetar:
   cambiaba justo mientras uno iba a mirarla); y `placeFlyout()` busca un lado donde
   entren **submenú + vista previa juntos**, y si no entra en ninguno deja el submenú
   donde quepa y esconde la previa (`.sin-preview`).
-- **Las fotos bien apaisadas van en una vista previa apaisada, 4/3** (`.apaisada`,
+- **Las fotos bien apaisadas van en una vista previa apaisada, 8/7** (`.apaisada`,
   cuando la portada mide ≥ 1,3; hoy Patios del Regimiento y Villa Platero, las dos
   de 1,50 — 2026-12-09, pedido del estudio). En el 6/7 de siempre perdían el 43% de
-  la foto; en 4/3 entra la obra casi entera. Como el marco es uno solo por
+  la foto; en 8/7 pierden ~24% (fue 4/3 hasta el 2026-12-10: el estudio las
+  quiso un poco más altas). Como el marco es uno solo por
   submenú, **es el marco el que cambia de alto** (`:has(.nav-proj.is-prev.apaisada)`,
   con transición) cuando le toca una. Los anchos que se piden se multiplican por
   la proporción de la foto contra su caja, como en las cards.
@@ -609,9 +614,18 @@ escribiera el boot, el módulo lo leería como "ya visto" y no correría nunca).
 los dos temas**: lleva `.noche`, que dentro del oscuro le devuelve la paleta
 clara (ver "Temas"), y su propio fondo `#0E0D0C`.
 
-- **Izquierda, la marca**: "Estudio" sobre un "21" enorme, con
-  "Arquitectura / y desarrollo" en mono al costado, el lema "Arquitectura que
-  trasciende" con su filete petróleo, y la **entrada al showroom 3D** (ver abajo).
+- **Izquierda, la marca**: **una sola columna del ancho de la tinta del "21"**
+  (2026-12-10, elegida por el estudio): "ESTUDIO" fino y espaciado (Space
+  Grotesk 300), el "21", un filete petróleo y "ARQUITECTURA Y DESARROLLO"
+  (reemplazó al lema "Arquitectura que trasciende"), y debajo la **entrada al
+  showroom 3D**, una tarjeta de vidrio del mismo ancho, en el escritorio
+  corrida un poco hacia abajo con `top`. Detrás, una luz de fondo quieta.
+  - Todo cuelga de `--n` (el cuerpo del 21) en `.hx-id`; `--tinta` (0.883) y
+    `--sangria` (0.042) son el ancho y el arranque de la tinta del "21" en em,
+    **medidos**: si cambia la fuente o el tracking, se miden de nuevo.
+  - "ESTUDIO" y la bajada van **letra por letra** con `space-between`; la
+    bajada son dos bloques que, si no entran en un renglón, parten y se
+    justifican cada uno.
   - El "21" es **metal mate con un brillo que sigue al cursor**: un degradé
     radial con `background-clip:text` cuyo centro (`--sx/--sy`) escribe el
     script **en la cara misma**, que no tiene hijos — nada más se invalida.
@@ -685,10 +699,12 @@ clara (ver "Temas"), y su propio fondo `#0E0D0C`.
   siempre de `ShowroomMarco` (`[data-sre-rect]` la miniatura, desde donde
   crece el marco; `[data-sre-foto]`, `[data-sre-velo]`, `[data-sre-cuerpo]`).
   Toma el primer proyecto con `showroom: true` y portada de showroom.
-- **Pie**: coordenadas, "Desplazá" con su gota, el contador `01 / 07` (rueda al
+- **Pie**: "Desplazá" con su gota, el contador `01 / 07` (rueda al
   cambiar) y "Todos los proyectos →".
+- **901–1150px**: la tarjeta del showroom se compacta (miniatura más chica,
+  sin la flecha).
 - **≤900px**: la foto va a sangre detrás de todo, la marca arriba y el índice
-  abajo, sin el dato de cada obra ni coordenadas; el pie va a la izquierda
+  abajo, sin el dato de cada obra; el pie va a la izquierda
   (abajo a la derecha está el WhatsApp). En pantallas de ≤720px de alto se
   esconde la entrada al showroom, que no entra.
 

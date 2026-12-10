@@ -355,14 +355,26 @@ html.sre-entrando .sre-telon {
    El progreso va pegado al pie de una foto de ~280px: sin el aire de arriba
    que en la lámina lo separaba del título, y con el riel más cerca. */
 .sx--chico .sx-prog {
+  /* arriba de la miniatura, con un fondo oscuro para que el número se lea */
   margin-top: 0;
+  padding: 0.25rem 0.35rem 0.6rem;
+  background: linear-gradient(180deg, rgba(14, 13, 12, 0.85), transparent);
   max-width: none;
 }
 .sx--chico .sx-carga-k {
-  letter-spacing: 0.12em;
+  letter-spacing: 0.06em;
+  justify-content: flex-end;
+}
+.sx--chico .sx-carga-k span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .sx--chico .sx-riel {
-  margin-top: 0.5rem;
+  margin-top: 0.2rem;
 }
 
 /* ---- pantalla completa ----

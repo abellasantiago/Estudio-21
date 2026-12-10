@@ -4,7 +4,7 @@
  * maquetas de design/heroes-split/).
  *
  * Una pieza de noche en los dos temas: a la izquierda la marca ("Estudio" sobre
- * un "21" enorme, el lema y la entrada al showroom 3D); a la derecha, el índice
+ * un "21" enorme y "Arquitectura y desarrollo" en una sola columna, y la entrada al showroom 3D); a la derecha, el índice
  * de obras en tipografía grande. Pasar por un nombre cambia la foto de fondo;
  * quieto, el índice avanza solo.
  *
@@ -49,9 +49,10 @@ const DESTACADOS = [
 // franjas), así que sólo pierde el acercamiento y gana el foco a la izquierda
 // de su frontmatter.
 const ALEJAR: Record<string, number> = {
-  'terrazas-de-cajal': 0.8,
-  'vila-rodona': 0.8,
-  'terrazas-de-italia': 0.76,
+  // un poco menos alejadas que antes, para que lleguen más a la izquierda
+  'terrazas-de-cajal': 0.86,
+  'vila-rodona': 0.86,
+  'terrazas-de-italia': 0.82,
   'patios-del-regimiento': 0.9,
 };
 
@@ -141,7 +142,7 @@ const swHref = conShowroom ? `${base}/showroom/${conShowroom.data.slug}/` : '';
     <h1 class="sr-only" id="hx-titulo">Estudio 21 — Arquitectura y desarrollo</h1>
     <div class="hx-marca" aria-hidden="true">
       <span class="hx-l1">
-        {letras('Estudio').map((c, i) => <span class="hx-c" style={`--c:${i}`}><span>{c}</span></span>)}
+        {letras('ESTUDIO').map((c, i) => <span class="hx-c" style={`--c:${i}`}><span>{c}</span></span>)}
       </span>
       <span class="hx-l2">
         {/* Tres cajas para tres movimientos que no se pueden pisar: la
@@ -154,10 +155,21 @@ const swHref = conShowroom ? `${base}/showroom/${conShowroom.data.slug}/` : '';
             <span class="hx-21-cara" data-hx-cara>21</span>
           </span>
         </span>
-        <small class="hx-sub">Arquitectura<br />y desarrollo</small>
       </span>
     </div>
-    <p class="hx-lema"><b></b>Arquitectura que trasciende</p>
+    {/* La bajada, justificada letra por letra al ancho de la tinta del 21.
+        Son dos palabras-bloque: si no entran en un renglón (teléfono) parten
+        en dos y cada una se justifica sola. El texto ya está en el <h1>. */}
+    <p class="hx-lema" aria-hidden="true">
+      <b></b>
+      <span class="hx-lema-t">
+        {['ARQUITECTURA', 'Y DESARROLLO'].map((t) => (
+          <span class="hx-pal" style={`flex-grow:${t.length}`}>
+            {letras(t).map((c) => <span>{c}</span>)}
+          </span>
+        ))}
+      </span>
+    </p>
 
     {
       conShowroom && swPortada && (
@@ -189,10 +201,13 @@ const swHref = conShowroom ? `${base}/showroom/${conShowroom.data.slug}/` : '';
           </span>
           <span class="hx-sw-txt">
             <span class="hx-sw-tag"><i class="hx-sw-punto" />Showroom 3D</span>
-            <span class="hx-sw-nombre">
-              Recorrer {conShowroom.data.nombre} <i aria-hidden="true">→</i>
-            </span>
+            <span class="hx-sw-nombre">Recorrer {conShowroom.data.nombre}</span>
           </span>
+          <i class="hx-sw-ir" aria-hidden="true">
+            <svg viewBox="0 0 16 16" width="14" height="14">
+              <path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.3" />
+            </svg>
+          </i>
         </a>
       )
     }
@@ -241,7 +256,6 @@ const swHref = conShowroom ? `${base}/showroom/${conShowroom.data.slug}/` : '';
 
   {/* ---------- pie del hero ---------- */}
   <div class="hx-pie">
-    <span class="hx-coord">Montevideo · 34°54′S 56°11′O</span>
     <a class="hx-bajar" href="#nosotros" aria-label="Bajar a Quiénes somos" data-cursor="link">
       <span>Desplazá</span><i aria-hidden="true"><b></b></i>
     </a>

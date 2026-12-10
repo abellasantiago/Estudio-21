@@ -192,9 +192,9 @@ header.scrolled{border-bottom-color:var(--line);background:var(--paper);backgrou
     --prev-pad:.35rem;                                  /* mismo aire que panel y submenú */
     --prev-w:calc(var(--prev-foto-w) + 2 * var(--prev-pad) + 2px);
     --prev-h:calc(var(--prev-foto-h) + var(--prev-pie-h) + 2 * var(--prev-pad) + 2px);
-    /* las fotos muy apaisadas (.apaisada, ver Header.astro) van en 4/3: el
+    /* las fotos muy apaisadas (.apaisada, ver Header.astro) van en 8/7: el
        marco, que es uno solo por submenú, cambia de alto cuando le toca una */
-    --prev-foto-h-ap:calc(var(--prev-foto-w) * 3 / 4);
+    --prev-foto-h-ap:calc(var(--prev-foto-w) * 7 / 8);
     --prev-h-ap:calc(var(--prev-foto-h-ap) + var(--prev-pie-h) + 2 * var(--prev-pad) + 2px);
   }
   .nav-proj.apaisada .nav-prev{height:var(--prev-h-ap)}

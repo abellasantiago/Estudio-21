@@ -9,6 +9,7 @@
 // @font-face, arranca a bajar a los ~0 ms) + `font-display: block` (si aun así
 // no llegara al primer paint, el texto espera invisible — NUNCA pinta glifos
 // de otra fuente).
+import sg300 from '@fontsource/space-grotesk/files/space-grotesk-latin-300-normal.woff2?url';
 import sg500 from '@fontsource/space-grotesk/files/space-grotesk-latin-500-normal.woff2?url';
 import sg700 from '@fontsource/space-grotesk/files/space-grotesk-latin-700-normal.woff2?url';
 import inter400 from '@fontsource/inter/files/inter-latin-400-normal.woff2?url';
@@ -25,6 +26,8 @@ import '../styles/transiciones.css';
 // Si algún día se usa un peso nuevo, hay que AGREGARLO acá: si no está, el
 // navegador lo sintetiza (falso bold) o cae al más cercano.
 const fontFaces = [
+  // el 300 es el de la marca del hero ("ESTUDIO" y su bajada)
+  { family: 'Space Grotesk', weight: 300, url: sg300 },
   { family: 'Space Grotesk', weight: 500, url: sg500 },
   { family: 'Space Grotesk', weight: 700, url: sg700 },
   { family: 'Inter', weight: 400, url: inter400 },

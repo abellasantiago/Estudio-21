@@ -50,7 +50,7 @@ vec2 cover(vec2 uv,vec2 img,vec2 foco,float z,out float m){
   if(k.y>1.)o.y=(1.-k.y)*.5;
   vec2 t=uv*k+o;
   m=1.;
-  if(k.x>1.)m*=smoothstep(0.,.07,t.x);
+  if(k.x>1.)m*=smoothstep(0.,.17,t.x);
   if(k.y>1.)m*=smoothstep(0.,.05,t.y)*smoothstep(1.,.95,t.y);
   return t;
 }
