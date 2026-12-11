@@ -74,6 +74,14 @@
    achican apoyadas a la derecha, igual que ahí. Sólo en el escritorio, donde
    la caja es más ancha que la foto. */
 @media (min-width: 901px) {
+  /* La caja de fotos empieza al 36% de la ventana y ahí el velo ya es casi
+     transparente: sin esto, el canto izquierdo de la foto (o del lienzo) se
+     leía como una raya vertical clara entre la marca y el índice. Se funde
+     contra el fondo, a todo lo alto. */
+  .hx-fotos {
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 22%);
+    mask-image: linear-gradient(90deg, transparent, #000 22%);
+  }
   .hx-foto img {
     scale: var(--al, 1);
     transform-origin: 100% 50%;
