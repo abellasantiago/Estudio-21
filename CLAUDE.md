@@ -146,8 +146,8 @@ Pages queda como preview/staging gratis y no hace falta tocar nada de esto.
   `src/assets/proyectos/<slug>/` (`portada.*`, `galeria-*.*`), `src/assets/equipo/<slug>.*`
   y `src/assets/showroom/<slug>.*` (la portada de la lámina de entrada al
   showroom 3D) y aparecen solas, sin listarlas. Hasta que existan, se muestra un placeholder.
-  La columna gráfica de "Quiénes somos" **no** es una foto: son las maquetas de Chaná I
-  y Terrazas de Cajal, que se generan en el build (ver "Axonometría de Quiénes somos").
+  La columna gráfica de "Quiénes somos" **no** es una foto: son las maquetas de Chaná I,
+  Terrazas de Cajal y Terrazas de Italia, que se generan en el build (ver "Axonometría de Quiénes somos").
 - **Sushi WOK Perú** está terminado (octubre de 2026). Su carpeta de imágenes
   conserva una portada para card, ficha y vista previa del menú, y ocho fotos
   retocadas (`galeria-01` a `galeria-08`) — **las ocho siguen en WebP** y no en
@@ -717,8 +717,8 @@ dos secciones se pisen — **identidad acá, modelo allá**.
   El grid va con el `align-items: stretch` por defecto **a propósito**: así el hueco
   gráfico toma exactamente el alto que marca el texto y el bloque queda parejo sin
   fijar una proporción a mano (medido: 448px y 448px). No poner `align-items: start`.
-- **La columna gráfica es una maqueta de obra** (Chaná I o Terrazas de Cajal, con
-  flechas al pie para pasar de una a otra), que se dibuja con el scroll y se gira arrastrándola (`Axonometria.astro`, ver la sección siguiente). Va **suelta
+- **La columna gráfica es una maqueta de obra** (Chaná I, Terrazas de Cajal o
+  Terrazas de Italia, con flechas al pie para pasar de una a otra), que se dibuja con el scroll y se gira arrastrándola (`Axonometria.astro`, ver la sección siguiente). Va **suelta
   sobre el papel de la página**: `.pres-visual` no lleva fondo, filete ni marcas de
   registro; abajo lleva sólo la leyenda de la obra. Al
   principio fue una lámina `--paper-2` con filete y un pie ("Axonometría seccionada ·
@@ -809,7 +809,7 @@ dos secciones se pisen — **identidad acá, modelo allá**.
   - La banda queda muy por debajo del hero, así que el salto del valor final a cero
     al armarse (al cargar) no se ve.
 
-### Axonometría de "Quiénes somos" — las maquetas que giran (Chaná I y Terrazas de Cajal)
+### Axonometría de "Quiénes somos" — las maquetas que giran (Chaná I, Terrazas de Cajal y Terrazas de Italia)
 `src/components/Axonometria.astro` + `src/styles/axonometria.css`; las escenas viven
 en `src/lib/axonometria/`.
 
@@ -818,7 +818,8 @@ estudio), no la "vivienda tipo": el estudio quería que la sección mostrara obr
 propia y no un dibujo genérico. La escena es `chana-i.ts`, armada con las plantas
 del proyecto (PB, tipo, N3, azotea) y la lista de vanos del JSON del showroom.
 
-**Desde el 2026-12-14 hay DOS maquetas y se pasa de una a otra con flechas**:
+**Desde el 2026-12-14 hay TRES maquetas y se pasa de una a otra con flechas**
+(en este orden: Chaná I, Terrazas de Cajal, Terrazas de Italia):
 al pie, el nombre de la obra entre una flecha "←" y una "→" (`.btn--ghost
 .btn--sm` cuadrados, `.axo-paso`, sin el filete en reposo: lo recuperan en
 hover y con el foco). Recorren las obras **en ciclo**: después de
@@ -826,6 +827,12 @@ la última viene la primera y antes de la primera, la última. Chaná I es la qu
 se ve al llegar. ⚠ **No vuelve un selector con un botón por obra** ni la línea
 `estado · barrio · año` en la leyenda: el estudio los pidió fuera (2026-12-14,
 quería los textos mínimos, sólo el nombre para identificar la obra).
+⚠ **Todas llegan con el frente hacia el MISMO lado** (2026-12-14, pedido del
+estudio): en el giro 0 la fachada principal mira abajo a la izquierda, al
+"sur" del motor (`A0` de cada escena es el ángulo que la pone ahí). Así, al
+pasar de una a otra con las flechas, la obra cambia pero el punto de vista
+no. En Chaná I, que está en esquina, la que va hacia ese lado es la fachada
+larga. Una obra nueva tiene que llegar igual.
 ⚠ **El nombre es un RÓTULO de lámina, no un título**: mono chica
 (`--mono-fino`), mayúsculas espaciadas y `--concrete`, como la escala y el
 norte del dibujo. La sección es "Quiénes somos": la maqueta acompaña al texto,
@@ -847,7 +854,40 @@ la mano del cursor (`girar`) ya lo dice.
   contrafrente entera, pretiles de ≤ 9 m): con los tramos cortos de Chaná I
   el armado tardaba un 25% más. Verificado de a 1°, de 0 a 359: cero avisos.
   Medido en el navegador: armar ~10 ms (Chaná I 8,5) y meterlo al DOM un 27%
-  más que Chaná I (774 nodos contra 558). El SVG del giro 0 son 15,6 KB gzip.
+  más que Chaná I (774 nodos contra 558). El SVG del giro 0 son 16,5 KB gzip.
+- **Terrazas de Italia** es `italia.ts`, con los números de las láminas de
+  obra de albañilería (`NNZ_ALBA-01` PB/N1, `-02` N2/techos, `-03` cortes y
+  fachada, en la carpeta "05 - Ignacio Nuñez 2127 / 07 - Obra" del Drive del
+  estudio), leídos de los VECTORES del PDF a 1:50 —el poché gris de los muros—
+  y no de la imagen; las cotas del PDF son trazos, no texto. Un lote de
+  8,9 × 60 m con tres bloques uno detrás del otro, separados por patios, que
+  suben de nivel hacia el fondo (PB a +0,26, +0,50 y +0,95), la unidad 007 al
+  fondo y, al frente, el marco de ladrillo de las fotos: torre maciza al sur,
+  pilar al norte, viga arriba y los dos balcones de vidrio adentro. Las
+  coordenadas de la escena son las de la planta (`x` desde la línea de
+  propiedad hacia el fondo, `y` de la medianera norte a la sur) y `M()` las
+  gira 180°. En el giro de partida se ven el frente con el marco y la
+  medianera norte, y el lote se aleja hacia atrás; los patios quedan del otro
+  lado y aparecen al girarla. Por eso los dos núcleos entre bloques son de
+  revoque con una PIEL de ladrillo de 15 cm sobre la cara del patio: con el
+  ladrillo en el prisma entero, la medianera que se ve al llegar salía
+  naranja.
+  Tres cosas que costaron avisos y no hay que deshacer: los árboles y matas
+  van lejos de todo (la caja de un grupo gira con la maqueta y crece hasta
+  r·√2); el nivel 2 del bloque A va partido a la altura de la torre (entero
+  armaba un ciclo con la torre y la planta baja); y la chimenea gris va
+  entera de un lado del plano que separa el pilar del bloque. Cero avisos de
+  a 1°, armado ~6,5 ms, el SVG del giro 0 son 13,8 KB gzip.
+  Para que el dibujo quede limpio (ver "Costuras" más abajo), las medianeras
+  van lisas, sin buñas, y tres alturas de los cortes están IGUALADAS a la del
+  bloque vecino: la 007 (+6,15 → la del C), el núcleo (+5,78) y el pasillo
+  B–C (+5,81) → la del B. A 4–15 cm no se leían como escalón sino como una
+  línea doble en el borde de la medianera.
+  ⚠ Como el lote es largo, el círculo que barre el giro es grande y la maqueta
+  se ve más chica en la columna que las otras dos: es el precio de que entre
+  en cualquier giro. Por lo mismo la escala gráfica no va en la esquina de las
+  otras dos (ahí el "0" quedaba fuera del encuadre): va delante del círculo
+  que barre el tablero, así la maqueta no le pasa por encima al girar.
 - Las barandas de reja son un prisma de 4 cm **sin relleno** (estilo con las
   clases de cara vacías: el motor no dibuja una cara sin clase) más tres
   planchuelas; como prisma, el pintor las ordena bien en cualquier giro.
@@ -871,6 +911,19 @@ la mano del cursor (`girar`) ya lo dice.
   `src/pages/maquetas/`, su slug en `SLUGS` (el orden de las flechas) y su
   entrada en `ESCENAS`
   (`Axonometria.astro`), y verificar cero avisos en todos los ángulos.
+  **Y que salga limpia, sin líneas de más** (pedido del estudio, 2026-12-14):
+  · el frente hacia el mismo lado que las demás (ver arriba);
+  · partir un muro en varias piezas no deja línea (las costuras las calla el
+    motor), siempre que las piezas sigan el MISMO plano y lleven el MISMO
+    estilo: un muro de revoque partido en tres con `HOR` es un muro; si una de
+    las tres va con otro estilo, ahí sí hay línea (es un cambio de material);
+  · igualar las alturas que en los cortes difieren en pocos centímetros
+    (menos de ~25 cm entre piezas vecinas): un escalón así no se lee, sólo
+    deja una línea doble;
+  · nada de buñas ni líneas dibujadas a mano sobre una medianera ciega;
+  · un material que está sólo en una cara (el ladrillo hacia un patio) va
+    como una PIEL de 15 cm con su estilo, no como el estilo del prisma entero:
+    el estilo pinta TODAS las caras.
 - **Aislada sobre su tablero y se GIRA 360° arrastrándola** (o con las flechas,
   de a 15°, con el foco en ella). La calle, la vereda, la cebra y el contorno de
   los linderos van dibujados **en el suelo**, sin volumen: con los vecinos en 3D
@@ -880,7 +933,7 @@ la mano del cursor (`girar`) ya lo dice.
   y motor quedan quietos, como un plato giratorio bajo una lámpara fija. El
   norte gira con la maqueta; la escala gráfica no. El viewBox es fijo
   (`marco`, del círculo que barre el tablero) para que no salte al girar.
-- **El SVG que viaja es el del giro 0** (`/maquetas/chana-i.svg`, ~14 KB gzip).
+- **El SVG que viaja es el del giro 0** (`/maquetas/chana-i.svg`, ~15 KB gzip).
   El motor, `lamina.ts` y la escena (~14 KB gzip entre los cuatro chunks) se
   piden recién al apoyar el mouse encima, y
   cada ángulo se vuelve a armar en el navegador con `armarLamina({...,
@@ -901,12 +954,10 @@ la mano del cursor (`girar`) ya lo dice.
   las flechas.
 - **El cursor tiene un estado propio, `girar`**: el aro chico con dos flechitas
   a los costados. El disco con rótulo de las fotos tapaba lo que se gira.
-- Sigue pendiente sumar **Terrazas de Italia** del mismo modo (entra sola en
-  el ciclo de las flechas); hacen falta sus plantas.
 
 La **vivienda tipo** (`casa.ts`) sigue en el repo y se sigue sirviendo en
 `/axonometria.svg`, pero ya no la muestra ninguna página. Lo que sigue la
-describe a ella, y vale para el motor que usan las tres:
+describe a ella, y vale para el motor que usan las cuatro:
 
 Es una **axonometría seccionada de una "vivienda tipo"**
 (genérica, igual que la planta del preloader): planta baja vidriada con un volumen de
@@ -922,7 +973,7 @@ dibujo se edita el modelo, no un SVG.
   `niveles.ts` (cotas de nivel) y `lamina.ts` (serializa todo a un string SVG: el
   reparto de la animación por etapas y el grafismo de lámina viven ahí, no en el
   `.astro`, porque el dibujo se emite como archivo aparte). Las maquetas suman
-  `chana-i.ts`, `cajal.ts` y `maqueta.ts` (lo que comparten).
+  `chana-i.ts`, `cajal.ts`, `italia.ts` y `maqueta.ts` (lo que comparten).
 - **Ocultamiento = algoritmo del pintor.** Caras con relleno opaco (tono de papel
   según hacia dónde miran: cubierta clara, sur media, este oscura) y las aristas
   encima; lo más cercano se pinta después. El orden es topológico entre cajas cuyos
@@ -941,6 +992,32 @@ dibujo se edita el modelo, no un SVG.
   (gruesa); entre dos caras visibles → arista fina; cara sobre un plano de corte →
   poché con contorno más grueso. Los grosores van en unidades del viewBox (`esc` 13 ≈
   px a tamaño desktop).
+- **Costuras: dos piezas pegadas en el mismo plano son el mismo muro**
+  (`tramosVisibles` en `motor.ts`, 2026-12-14). Como el pintor sólo ordena
+  prismas convexos, un muro largo o una planta en L se arma con varias piezas,
+  y cada una dibujaba su contorno en la unión: una línea donde en la obra no
+  hay nada (en Italia, cinco verticales sobre la medianera; en los techos, la
+  unión entre volúmenes de la misma altura). Ahora el motor calla el tramo de
+  una arista en el que, del otro lado, su cara SIGUE en otra cara del mismo
+  plano, la misma orientación y el MISMO relleno; lo que queda a la vista se
+  dibuja igual. Vale para todas las escenas sin tocarlas (Cajal y Chaná I
+  también se limpiaron solas).
+  · Un cambio de relleno NO es costura: ladrillo contra revoque sigue llevando
+    su línea. El zócalo (`base`) y las caras cortadas no entran.
+  · ⚠ Sobre cada tramo callado va una **tira** de 8 cm del relleno de su cara:
+    sin ella, los dos bordes suavizados de los rellenos vecinos dejan pasar el
+    fondo y queda un hilo claro donde ya no hay línea. Con la tira queda una
+    diferencia de 2–3 niveles de 255 en un píxel: no se ve.
+  · Mientras se dibuja con el scroll, una costura entre piezas de etapas
+    distintas (el nivel 2 sobre la planta baja) deja el hueco de la arista
+    hasta que llega la pieza de arriba: es un instante y se acepta.
+  · El índice va por orientación y distancia al plano (en cm, mirando también
+    los dos vecinos), y descarta por caja antes de recortar: rearmar cuesta
+    1–2 ms más por giro (Chaná I 7,2 → 9,1; Cajal 7,6 → 9,2; Italia 5,5 →
+    6,4). La primera versión, con la clave de texto armada en cada consulta,
+    costaba +5 ms: demasiado para un giro que se rearma en cada cuadro.
+  · Medido con el giro 0 de las tres: el SVG crudo baja (menos aristas) pero
+    el gzip sube ~0,8 KB por las tiras y las aristas partidas.
 - **Cortes** (`CORTES` en `casa.ts`): regiones `x < X < x1 · y0 < Y < y · z0 < Z < z1`.
   Son dos, escalonados: planta alta + cubierta (se ven el dormitorio y el baño, con los
   tabiques cortados a 2,40 m y el tope en poché) y la terraza de planta baja (se ve la

@@ -1,8 +1,8 @@
 ---
 /*
  * Axonometria — la columna gráfica de "Quiénes somos": la MAQUETA de una obra
- * del estudio (Chaná I o Terrazas de Cajal: las flechas del pie pasan de una a
- * otra, en ciclo), aislada sobre su tablero, que se dibuja con el scroll por etapas de obra y después se puede
+ * del estudio (Chaná I, Terrazas de Cajal o Terrazas de Italia: las flechas del
+ * pie pasan de una a otra, en ciclo), aislada sobre su tablero, que se dibuja con el scroll por etapas de obra y después se puede
  * GIRAR 360° arrastrándola.
  *   terreno → planta baja → niveles → azotea → sombras, árboles y figuras.
  * El dibujo sale de una escena 3D resuelta en build (src/lib/axonometria/).
@@ -33,7 +33,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
  *  ciclo); la primera es la que se ve al llegar. Cada una necesita su escena
  *  en src/lib/axonometria/, su SVG en src/pages/maquetas/ y su entrada en
  *  `ESCENAS` (el script de abajo). El nombre sale de la ficha. */
-const SLUGS = ['chana-i', 'terrazas-de-cajal'];
+const SLUGS = ['chana-i', 'terrazas-de-cajal', 'terrazas-de-italia'];
 const proyectos = await getCollection('proyectos');
 const maquetas = SLUGS.map((slug) => {
   const obra = proyectos.find((p) => p.data.slug === slug);
@@ -261,6 +261,7 @@ const varias = maquetas.length > 1;
   const ESCENAS: Record<string, () => Promise<Giro>> = {
     'chana-i': () => import('../lib/axonometria/chana-i.ts').then((m) => m.laminaChanaGiro),
     'terrazas-de-cajal': () => import('../lib/axonometria/cajal.ts').then((m) => m.laminaCajalGiro),
+    'terrazas-de-italia': () => import('../lib/axonometria/italia.ts').then((m) => m.laminaItaliaGiro),
   };
 
   /*

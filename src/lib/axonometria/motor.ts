@@ -187,6 +187,8 @@ interface Cara {
   pts: V3[];
   c: string;
   cortada: boolean;
+  /** Normal hacia afuera. */
+  n: V3;
 }
 
 function enCorte(nx: number, ny: number, p: XY, q: XY, s: Solido, cortes: Corte[]) {
@@ -225,6 +227,7 @@ function carasVisibles(s: Solido, P: Proy, cortes: Corte[]): Cara[] {
       ],
       c: cortada ? (s.estilo.poche ?? 'poche') : Math.abs(ny) >= Math.abs(nx) ? s.estilo.s : s.estilo.e,
       cortada,
+      n: [nx, ny, 0],
       prof: P.prof((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (s.z0 + s.z1) / 2),
     });
   }
@@ -233,13 +236,14 @@ function carasVisibles(s: Solido, P: Proy, cortes: Corte[]): Cara[] {
     pts: planta.map(([x, y]) => [x, y, s.z1] as V3),
     c: s.techoCortado ? (s.estilo.poche ?? 'poche') : s.estilo.sup,
     cortada: !!s.techoCortado,
+    n: [0, 0, 1],
   };
   return [...lados, techo];
 }
 
 // aristas de las caras visibles, clasificadas por cuántas caras las comparten
 function aristas(caras: Cara[]) {
-  const m = new Map<string, { a: V3; b: V3; n: number; cor: boolean }>();
+  const m = new Map<string, { a: V3; b: V3; n: number; cor: boolean; caras: Cara[] }>();
   const key = (v: V3) => `${v[0].toFixed(3)},${v[1].toFixed(3)},${v[2].toFixed(3)}`;
   for (const f of caras) {
     for (let i = 0; i < f.pts.length; i++) {
@@ -253,7 +257,8 @@ function aristas(caras: Cara[]) {
       if (e) {
         e.n++;
         e.cor ||= f.cortada;
-      } else m.set(k, { a, b, n: 1, cor: f.cortada });
+        e.caras.push(f);
+      } else m.set(k, { a, b, n: 1, cor: f.cortada, caras: [f] });
     }
   }
   return [...m.values()];
@@ -261,6 +266,176 @@ function aristas(caras: Cara[]) {
 
 // ---------------------------------------------------------------------------
 // sombras arrojadas sobre el suelo (z = 0)
+// ---------------------------------------------------------------------------
+// costuras: dos piezas que se tocan y siguen el mismo plano son el MISMO muro
+// (o la misma losa). El motor sólo ordena bien prismas convexos, así que un
+// muro largo o una planta en L se arma con varias piezas pegadas, y cada una
+// dibujaba su contorno en la unión: una línea donde en la obra no hay nada.
+// Una arista se calla en el tramo en que, del otro lado, su cara sigue en otra
+// cara del mismo plano, la misma orientación y el MISMO relleno (un cambio de
+// material sí es una línea). Lo que sigue a la vista se dibuja igual.
+
+/** Una cara en su plano: base (u, v), distancia al origen y su caja en 3D. */
+interface Plano {
+  cara: Cara;
+  d: number;
+  u: V3;
+  v: V3;
+  /** Centro de la cara en (u, v). */
+  c2: XY;
+  min: V3;
+  max: V3;
+  /** Distancia en cm, redondeada: la clave del índice. */
+  cm: number;
+}
+const dot3 = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+function plano(f: Cara): Plano {
+  const [a, b] = f.pts;
+  const e: V3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+  const l = Math.hypot(e[0], e[1], e[2]);
+  const u: V3 = [e[0] / l, e[1] / l, e[2] / l];
+  const n = f.n;
+  const v: V3 = [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]];
+  const min: [number, number, number] = [Infinity, Infinity, Infinity];
+  const max: [number, number, number] = [-Infinity, -Infinity, -Infinity];
+  let cu = 0;
+  let cv = 0;
+  for (const p of f.pts) {
+    for (let k = 0; k < 3; k++) {
+      if (p[k] < min[k]) min[k] = p[k];
+      if (p[k] > max[k]) max[k] = p[k];
+    }
+    cu += dot3(p, u);
+    cv += dot3(p, v);
+  }
+  const d = dot3(n, a);
+  return { cara: f, d, u, v, c2: [cu / f.pts.length, cv / f.pts.length], min, max, cm: Math.round(d * 100) };
+}
+/** El índice va en dos niveles: orientación (texto, se arma una vez por cara)
+ *  y distancia en cm (número). Al buscar se miran también las dos distancias
+ *  vecinas, por si el redondeo partió un plano. */
+const claveNormal = (n: V3) => `${n[0].toFixed(3)},${n[1].toFixed(3)},${n[2].toFixed(3)}`;
+
+/** Tramo [t0, t1] del segmento p→q (en 2D) que cae dentro del polígono convexo. */
+function tramoDentro(p: XY, q: XY, poly: XY[]): [number, number] | null {
+  let t0 = 0;
+  let t1 = 1;
+  const sg = areaFirmada(poly) < 0 ? -1 : 1;
+  const dx = q[0] - p[0];
+  const dy = q[1] - p[1];
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i];
+    const b = poly[(i + 1) % poly.length];
+    // normal hacia adentro del lado a→b
+    const nx = -(b[1] - a[1]) * sg;
+    const ny = (b[0] - a[0]) * sg;
+    const num = (p[0] - a[0]) * nx + (p[1] - a[1]) * ny; // ≥ 0 adentro
+    const den = dx * nx + dy * ny;
+    if (Math.abs(den) < 1e-12) {
+      if (num < 0) return null;
+      continue;
+    }
+    const t = -num / den;
+    if (den > 0) t0 = Math.max(t0, t);
+    else t1 = Math.min(t1, t);
+    if (t0 >= t1) return null;
+  }
+  return [t0, t1];
+}
+
+/** Índice de todas las caras visibles, por plano; y el plano de cada cara. */
+interface Costuras {
+  /** De cada cara: su plano y los demás planos de su misma orientación, por cm. */
+  de: Map<Cara, { pl: Plano; mismos: Map<number, Plano[]> }>;
+}
+function indiceCosturas(caras: Cara[][]): Costuras {
+  const porNormal = new Map<string, Map<number, Plano[]>>();
+  const de: Costuras['de'] = new Map();
+  for (const cs of caras)
+    for (const f of cs) {
+      if (!f.c || f.cortada) continue;
+      const pl = plano(f);
+      const kn = claveNormal(f.n);
+      let mismos = porNormal.get(kn);
+      if (!mismos) porNormal.set(kn, (mismos = new Map()));
+      const l = mismos.get(pl.cm);
+      if (l) l.push(pl);
+      else mismos.set(pl.cm, [pl]);
+      de.set(f, { pl, mismos });
+    }
+  return { de };
+}
+
+/** Lo que queda de la arista a→b: los tramos a la vista ([t0, t1] de 0 a 1)
+ *  y, por cada tramo callado, una TIRA del relleno de su cara que cruza la
+ *  costura. Sin la tira, los dos bordes suavizados (antialias) de los rellenos
+ *  vecinos dejan pasar el fondo y se ve un hilo claro donde no hay línea. */
+const COSTURA_PASO = 0.03; // cuánto se asoma del otro lado de la arista, en m
+const COSTURA_TIRA = 0.04; // media tira, en m
+function tramosVisibles(a: V3, b: V3, caras: Cara[], indice: Costuras): { libres: [number, number][]; tiras: { c: string; pts: V3[] }[] } {
+  const tapados: [number, number][] = [];
+  const tiras: { c: string; pts: V3[] }[] = [];
+  const lo: V3 = [Math.min(a[0], b[0]) - COSTURA_PASO, Math.min(a[1], b[1]) - COSTURA_PASO, Math.min(a[2], b[2]) - COSTURA_PASO];
+  const hi: V3 = [Math.max(a[0], b[0]) + COSTURA_PASO, Math.max(a[1], b[1]) + COSTURA_PASO, Math.max(a[2], b[2]) + COSTURA_PASO];
+  for (const f of caras) {
+    const ix = indice.de.get(f);
+    if (!ix) continue;
+    const pl = ix.pl;
+    // primero los candidatos: mismo plano y caja que toque la arista
+    const cands: Plano[] = [];
+    for (let k = pl.cm - 1; k <= pl.cm + 1; k++)
+      for (const otro of ix.mismos.get(k) ?? []) {
+        if (otro.cara === f || otro.cara.c !== f.c) continue;
+        if (Math.abs(otro.d - pl.d) > 1e-4 || dot3(otro.cara.n, f.n) < 1 - 1e-6) continue;
+        if (otro.max[0] < lo[0] || otro.min[0] > hi[0] || otro.max[1] < lo[1] || otro.min[1] > hi[1] || otro.max[2] < lo[2] || otro.min[2] > hi[2])
+          continue;
+        cands.push(otro);
+      }
+    if (!cands.length) continue;
+    const a2: XY = [dot3(a, pl.u), dot3(a, pl.v)];
+    const b2: XY = [dot3(b, pl.u), dot3(b, pl.v)];
+    // hacia afuera de la cara, en su plano: lejos de su centro
+    const c2 = pl.c2;
+    let ox = -(b2[1] - a2[1]);
+    let oy = b2[0] - a2[0];
+    const ol = Math.hypot(ox, oy);
+    if (ol < 1e-9) continue;
+    ox /= ol;
+    oy /= ol;
+    if ((c2[0] - a2[0]) * ox + (c2[1] - a2[1]) * oy > 0) {
+      ox = -ox;
+      oy = -oy;
+    }
+    const p: XY = [a2[0] + ox * COSTURA_PASO, a2[1] + oy * COSTURA_PASO];
+    const q: XY = [b2[0] + ox * COSTURA_PASO, b2[1] + oy * COSTURA_PASO];
+    for (const otro of cands) {
+      const poly = otro.cara.pts.map((v): XY => [dot3(v, pl.u), dot3(v, pl.v)]);
+      const t = tramoDentro(p, q, poly);
+      if (!t || t[1] - t[0] <= 1e-4) continue;
+      tapados.push(t);
+      const fuera: V3 = [
+        (ox * pl.u[0] + oy * pl.v[0]) * COSTURA_TIRA,
+        (ox * pl.u[1] + oy * pl.v[1]) * COSTURA_TIRA,
+        (ox * pl.u[2] + oy * pl.v[2]) * COSTURA_TIRA,
+      ];
+      const en = (k: number): V3 => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+      const [m0, m1] = [en(t[0]), en(t[1])];
+      const mas = (v: V3, sg: number): V3 => [v[0] + fuera[0] * sg, v[1] + fuera[1] * sg, v[2] + fuera[2] * sg];
+      tiras.push({ c: f.c, pts: [mas(m0, -1), mas(m1, -1), mas(m1, 1), mas(m0, 1)] });
+    }
+  }
+  if (!tapados.length) return { libres: [[0, 1]], tiras };
+  tapados.sort((x, y) => x[0] - y[0]);
+  const libres: [number, number][] = [];
+  let t = 0;
+  for (const [t0, t1] of tapados) {
+    if (t0 > t + 1e-3) libres.push([t, t0]);
+    t = Math.max(t, t1);
+  }
+  if (t < 1 - 1e-3) libres.push([t, 1]);
+  return { libres, tiras };
+}
+
 const interX = (p: XY, q: XY, x: number): XY => [x, p[1] + ((q[1] - p[1]) * (x - p[0])) / (q[0] - p[0])];
 const interY = (p: XY, q: XY, y: number): XY => [p[0] + ((q[0] - p[0]) * (y - p[1])) / (q[1] - p[1]), y];
 
@@ -646,18 +821,39 @@ export function dibujar(esc: Escena, vista: Vista): Dibujo {
     orden++;
   };
 
+  // las caras visibles de cada sólido, una vez: las usan el dibujo y las costuras
+  const carasDe = new Map<Solido, Cara[]>();
+  const carasDel = (s: Solido) => {
+    let c = carasDe.get(s);
+    if (!c) carasDe.set(s, (c = carasVisibles(s, P, esc.cortes)));
+    return c;
+  };
+  const solidos = esc.items.filter((it): it is Solido => it.t === 's');
+  const indice = indiceCosturas(solidos.map(carasDel));
+
   const solido = (s: Solido, entreMedio: Parte[] = []) => {
-    const caras = carasVisibles(s, P, esc.cortes);
+    const caras = carasDel(s);
     // una cara sin clase no se rellena (la reja de Cajal: sólo sus aristas)
     const partes: Parte[] = caras.filter((f) => f.c).map((f) => ({ c: f.c, trazo: false, d: poli(f.pts.map(proj), true) }));
+    let nRellenos = partes.length;
     for (const x of s.extras ?? []) partes.push(primD(x));
     partes.push(...entreMedio);
     const sil: string[] = [];
     const ari: string[] = [];
     const cor: string[] = [];
     for (const e of aristas(caras)) {
-      const d = 'M' + seq([proj(e.a), proj(e.b)]);
-      (e.cor ? cor : e.n > 1 ? ari : sil).push(d);
+      const lista = e.cor ? cor : e.n > 1 ? ari : sil;
+      let tramos: [number, number][] = [[0, 1]];
+      if (!e.cor && s !== esc.base) {
+        const r = tramosVisibles(e.a, e.b, e.caras, indice);
+        tramos = r.libres;
+        // la tira va con los rellenos (antes de los extras y las aristas)
+        for (const t of r.tiras) partes.splice(nRellenos++, 0, { c: t.c, trazo: false, d: poli(t.pts.map(proj), true) });
+      }
+      for (const [t0, t1] of tramos) {
+        const en = (t: number): V3 => [e.a[0] + (e.b[0] - e.a[0]) * t, e.a[1] + (e.b[1] - e.a[1]) * t, e.a[2] + (e.b[2] - e.a[2]) * t];
+        lista.push('M' + seq([proj(t0 === 0 ? e.a : en(t0)), proj(t1 === 1 ? e.b : en(t1))]));
+      }
     }
     partes.push({ c: s.estilo.sil, trazo: true, d: sil.join('') });
     partes.push({ c: s.estilo.ari, trazo: true, d: ari.join('') });
