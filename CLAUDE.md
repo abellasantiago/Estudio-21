@@ -19,8 +19,8 @@ rediseñar. Todo el copy va en **español rioplatense**.
 **El hero es el "Índice"** (decisión del estudio, 2026-12-09): a la izquierda
 la marca y a la derecha el índice de obras en tipografía grande, con la foto de
 la obra activa detrás. Salió de una quinta tanda de maquetas
-(`design/heroes-split/`, cinco opciones, ésta es la 4; **no se versiona**: 5 MB
-de fotos y fuentes copiadas que no son el sitio) que el
+(cinco opciones, ésta es la 4; la carpeta con las cinco se borró el
+2026-12-14, una vez implementada la elegida) que el
 estudio pidió con un brief concreto —la marca a un lado, los proyectos al otro,
 Chaná I primero y Terrazas de Cajal— después de rechazar las 25 anteriores. El
 hero viejo (el "21" extruido en 3D con su péndulo, los "21" fantasma del fondo,
