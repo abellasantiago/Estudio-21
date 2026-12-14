@@ -16,38 +16,16 @@
 .axo .c-o1 { fill: #faf9f5; }
 .axo .c-o2 { fill: #dfdcd4; }
 .axo .c-o3 { fill: #ebe8e2; }
-.axo .c-p2 { fill: #d9d4ca; }
-.axo .c-p3 { fill: #e4dfd6; }
-.axo .c-m1 { fill: #f3eee5; }
-.axo .c-m2 { fill: #ddd5c8; }
-.axo .c-m3 { fill: #ebe5da; }
 /* ⚠ El alfa de estos rellenos va en el COLOR y no en `fill-opacity`: la
    entrada con fundido anima `fill-opacity` en el <g> del tramo y se HEREDA
    (ver lamina.ts), y una regla propia de `fill-opacity` acá le ganaría a lo
    heredado → aparecerían de golpe en vez de entrar con su tramo. Con el alfa
-   en el color el fundido lo multiplica y da exactamente lo mismo que antes:
-   0,3 × (0→1). */
-.axo .c-v { fill: rgb(205 223 218 / 0.3); }
+   en el color el fundido lo multiplica y da exactamente lo mismo:
+   0,14 × (0→1). */
 .axo .c-vb { fill: rgb(205 223 218 / 0.14); }
 .axo .c-vo { fill: #b8c7c3; }
-.axo .c-u1 { fill: #fefdfb; }
-.axo .c-u2 { fill: #e9e6df; }
-.axo .c-u3 { fill: #f3f1ec; }
-.axo .c-t1 { fill: #f7f4ef; }
-.axo .c-t2 { fill: #e2ddd3; }
-.axo .c-t3 { fill: #ece8e0; }
-.axo .c-suelo { fill: #f5f4ef; }
 .axo .c-z2 { fill: #d6d2c9; }
 .axo .c-z3 { fill: #e3e0d8; }
-.axo .c-deck { fill: #f1ede6; }
-.axo .c-borde { fill: #f2f0ea; }
-.axo .c-losa { fill: #e8e5de; }
-.axo .c-pz1 { fill: #bfd2cd; }
-.axo .c-pz2 { fill: #aec4bf; }
-.axo .c-agua { fill: #d2e2de; }
-.axo .c-cel { fill: #d4ccbe; }
-.axo .c-pv { fill: #c9cfce; }
-.axo .c-rug { fill: #ebe6dd; }
 /* la copa lleva relleno Y contorno en un mismo path (va después de la regla
    general de los `c-`, que les saca el trazo) */
 .axo .c-copa { fill: rgb(251 250 246 / 0.9);
@@ -68,7 +46,6 @@
 .axo .cor { stroke: #1a1916; stroke-width: 0.95; }
 .axo .l-msil { stroke: #5a564e; stroke-width: 0.75; }
 .axo .l-mari { stroke: #6a665e; stroke-width: 0.42; }
-.axo .l-vsil { stroke: #6b8480; stroke-width: 0.5; }
 .axo .l-vari { stroke: #6f8581; stroke-width: 0.38; }
 .axo .l-usil { stroke: #55524b; stroke-width: 0.6; }
 .axo .l-uari { stroke: #6b675f; stroke-width: 0.36; }
@@ -79,12 +56,9 @@
 .axo .l-tab { stroke: #b5afa4; stroke-width: 0.28; }
 .axo .l-tab2 { stroke: #c2bdb4; stroke-width: 0.25; }
 .axo .l-fin { stroke: #8a8780; stroke-width: 0.38; }
-.axo .l-agua { stroke: #6e8f89; stroke-width: 0.45; }
-.axo .l-onda { stroke: #86a39d; stroke-width: 0.38; }
 .axo .l-tronco { stroke: #6b675f; stroke-width: 0.7; }
 .axo .l-copa2 { stroke: #8f8c84; stroke-width: 0.34; }
 .axo .l-bar { stroke: #55524b; stroke-width: 0.5; }
-.axo .l-pv { stroke: #8e9493; stroke-width: 0.25; }
 .axo .l-graf { stroke: var(--petrol); stroke-width: 0.6; }
 .axo .axo-txt {
   font-family: var(--font-mono);
@@ -97,14 +71,13 @@
    calle y vereda ---- */
 .axo .c-h1 { fill: #e4e1da; } .axo .c-h2 { fill: #b1ada4; } .axo .c-h3 { fill: #c5c1b8; }
 .axo .c-l1 { fill: #efe6dc; } .axo .c-l2 { fill: #d2bca8; } .axo .c-l3 { fill: #e0cdbb; }
-.axo .c-n1 { fill: #f9f8f4; } .axo .c-n2 { fill: #e6e3dc; } .axo .c-n3 { fill: #efede7; }
 .axo .c-k1 { fill: #6b675f; } .axo .c-k2 { fill: #4e4b45; } .axo .c-k3 { fill: #5c5952; }
 /* Terrazas de Cajal: el paño gris del frente y la madera de los parrilleros */
 .axo .c-g1 { fill: #b9b5ad; } .axo .c-g2 { fill: #8e8a82; } .axo .c-g3 { fill: #a29e96; }
 .axo .c-w1 { fill: #dcc6a9; } .axo .c-w2 { fill: #b4926f; } .axo .c-w3 { fill: #c8a988; }
 .axo .c-calle { fill: #e2dfd8; } .axo .c-acera { fill: #f2f0eb; } .axo .c-cebra { fill: #fbfaf7; }
 .axo .c-hueco { fill: #a7adab; }
-.axo .l-nsil { stroke: #8f8b83; stroke-width: 0.6; } .axo .l-nari { stroke: #a7a39b; stroke-width: 0.32; }
+.axo .l-nari { stroke: #a7a39b; stroke-width: 0.32; }
 .axo .l-lad { stroke: #b89f88; stroke-width: 0.22; } .axo .l-reja { stroke: #55524b; stroke-width: 0.28; }
 .axo .l-chapa { stroke: #b5afa4; stroke-width: 0.25; } .axo .l-cordon { stroke: #7f7c75; stroke-width: 0.5; }
 .axo .l-farol { stroke: #55524b; stroke-width: 0.55; } .axo .l-farol2 { stroke: #3b3933; stroke-width: 1; }
@@ -354,32 +327,10 @@
 :root[data-tema='oscuro'] .axo .c-o1 { fill: #45433a; }
 :root[data-tema='oscuro'] .axo .c-o2 { fill: #383630; }
 :root[data-tema='oscuro'] .axo .c-o3 { fill: #3e3b35; }
-:root[data-tema='oscuro'] .axo .c-p2 { fill: #35332d; }
-:root[data-tema='oscuro'] .axo .c-p3 { fill: #3a3731; }
-:root[data-tema='oscuro'] .axo .c-m1 { fill: #403d36; }
-:root[data-tema='oscuro'] .axo .c-m2 { fill: #36332e; }
-:root[data-tema='oscuro'] .axo .c-m3 { fill: #3c3933; }
-:root[data-tema='oscuro'] .axo .c-v { fill: rgb(40 62 56 / 0.48); }
 :root[data-tema='oscuro'] .axo .c-vb { fill: rgb(40 62 56 / 0.22); }
 :root[data-tema='oscuro'] .axo .c-vo { fill: #25302d; }
-:root[data-tema='oscuro'] .axo .c-u1 { fill: #47433c; }
-:root[data-tema='oscuro'] .axo .c-u2 { fill: #3d3a34; }
-:root[data-tema='oscuro'] .axo .c-u3 { fill: #413f38; }
-:root[data-tema='oscuro'] .axo .c-t1 { fill: #433f39; }
-:root[data-tema='oscuro'] .axo .c-t2 { fill: #393630; }
-:root[data-tema='oscuro'] .axo .c-t3 { fill: #3d3a34; }
-:root[data-tema='oscuro'] .axo .c-suelo { fill: #424139; }
 :root[data-tema='oscuro'] .axo .c-z2 { fill: #34322d; }
 :root[data-tema='oscuro'] .axo .c-z3 { fill: #3a3831; }
-:root[data-tema='oscuro'] .axo .c-deck { fill: #403c36; }
-:root[data-tema='oscuro'] .axo .c-borde { fill: #413e37; }
-:root[data-tema='oscuro'] .axo .c-losa { fill: #3c3a33; }
-:root[data-tema='oscuro'] .axo .c-pz1 { fill: #263632; }
-:root[data-tema='oscuro'] .axo .c-pz2 { fill: #222e2b; }
-:root[data-tema='oscuro'] .axo .c-agua { fill: #29403a; }
-:root[data-tema='oscuro'] .axo .c-cel { fill: #322f2a; }
-:root[data-tema='oscuro'] .axo .c-pv { fill: #2c3231; }
-:root[data-tema='oscuro'] .axo .c-rug { fill: #3d3934; }
 :root[data-tema='oscuro'] .axo .c-copa { fill: rgb(69 67 59 / 0.9); stroke: #aeaba4; }
 :root[data-tema='oscuro'] .axo .c-fig { fill: #938f84; }
 :root[data-tema='oscuro'] .axo .c-sombra { fill: rgb(0 0 0 / 0.34); }
@@ -389,7 +340,6 @@
 :root[data-tema='oscuro'] .axo .cor { stroke: #dad8d3; }
 :root[data-tema='oscuro'] .axo .l-msil { stroke: #b9b5ae; }
 :root[data-tema='oscuro'] .axo .l-mari { stroke: #afaba4; }
-:root[data-tema='oscuro'] .axo .l-vsil { stroke: #94a8a5; }
 :root[data-tema='oscuro'] .axo .l-vari { stroke: #93a5a2; }
 :root[data-tema='oscuro'] .axo .l-usil { stroke: #bab7b1; }
 :root[data-tema='oscuro'] .axo .l-uari { stroke: #aeaba4; }
@@ -400,22 +350,18 @@
 :root[data-tema='oscuro'] .axo .l-tab { stroke: #8b8271; }
 :root[data-tema='oscuro'] .axo .l-tab2 { stroke: #817969; }
 :root[data-tema='oscuro'] .axo .l-fin { stroke: #9a9791; }
-:root[data-tema='oscuro'] .axo .l-agua { stroke: #8ca7a2; }
-:root[data-tema='oscuro'] .axo .l-onda { stroke: #7d9c96; }
 :root[data-tema='oscuro'] .axo .l-tronco { stroke: #aeaba4; }
 :root[data-tema='oscuro'] .axo .l-copa2 { stroke: #98958e; }
 :root[data-tema='oscuro'] .axo .l-bar { stroke: #bab7b1; }
-:root[data-tema='oscuro'] .axo .l-pv { stroke: #8b9291; }
 /* maquetas de obra, de noche (misma regla que arriba) */
 :root[data-tema='oscuro'] .axo .c-h1 { fill: #3f3d37; } :root[data-tema='oscuro'] .axo .c-h2 { fill: #2d2b27; } :root[data-tema='oscuro'] .axo .c-h3 { fill: #35332e; }
 :root[data-tema='oscuro'] .axo .c-l1 { fill: #4a4138; } :root[data-tema='oscuro'] .axo .c-l2 { fill: #3a3129; } :root[data-tema='oscuro'] .axo .c-l3 { fill: #42382f; }
-:root[data-tema='oscuro'] .axo .c-n1 { fill: #3a3832; } :root[data-tema='oscuro'] .axo .c-n2 { fill: #302e29; } :root[data-tema='oscuro'] .axo .c-n3 { fill: #35332e; }
 :root[data-tema='oscuro'] .axo .c-k1 { fill: #8f8b83; } :root[data-tema='oscuro'] .axo .c-k2 { fill: #77736b; } :root[data-tema='oscuro'] .axo .c-k3 { fill: #837f77; }
 :root[data-tema='oscuro'] .axo .c-g1 { fill: #5d5a54; } :root[data-tema='oscuro'] .axo .c-g2 { fill: #474540; } :root[data-tema='oscuro'] .axo .c-g3 { fill: #52504a; }
 :root[data-tema='oscuro'] .axo .c-w1 { fill: #65523f; } :root[data-tema='oscuro'] .axo .c-w2 { fill: #4b3c2e; } :root[data-tema='oscuro'] .axo .c-w3 { fill: #594836; }
 :root[data-tema='oscuro'] .axo .c-calle { fill: #2a2925; } :root[data-tema='oscuro'] .axo .c-acera { fill: #36342f; } :root[data-tema='oscuro'] .axo .c-cebra { fill: #4a4842; }
 :root[data-tema='oscuro'] .axo .c-hueco { fill: #1c1f1e; }
-:root[data-tema='oscuro'] .axo .l-nsil { stroke: #8a877f; } :root[data-tema='oscuro'] .axo .l-nari { stroke: #6f6c65; }
+:root[data-tema='oscuro'] .axo .l-nari { stroke: #6f6c65; }
 :root[data-tema='oscuro'] .axo .l-lad { stroke: #6e5f50; } :root[data-tema='oscuro'] .axo .l-reja { stroke: #bab7b1; }
 :root[data-tema='oscuro'] .axo .l-chapa { stroke: #6f6b64; } :root[data-tema='oscuro'] .axo .l-cordon { stroke: #a09d96; }
 :root[data-tema='oscuro'] .axo .l-farol { stroke: #bab7b1; } :root[data-tema='oscuro'] .axo .l-farol2 { stroke: #c9c7c0; }

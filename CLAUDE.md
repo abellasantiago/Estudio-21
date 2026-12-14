@@ -389,7 +389,6 @@ Qué quedó, en gzip del documento (contra el build anterior):
 |---|---|---|
 | home | 26,1 KB | **22,9 KB** |
 | ficha (Villa Platero) | 34,5 KB | **25,5 KB** |
-| `/axonometria.svg` | 27,9 KB | **19,4 KB** |
 | 404 | 9,7 KB | **8,0 KB** |
 
 Y lo que transfiere un visitante con caché fría (`astro preview`, gzip): la home
@@ -898,15 +897,14 @@ la mano del cursor (`girar`) ya lo dice.
   `--axo-dir` dice el sentido). Entra completa (`axo-libre`), en el giro 0, y
   el nombre, su link y el `aria-label` cambian con ella. Si la primera lámina todavía no se había montado cuando se
   eligió la otra, el montaje por tandas no la pone (`inicial`).
-- Los helpers que comparten las dos escenas (caras visibles, ventanas,
+- Los helpers que comparten las escenas (caras visibles, ventanas,
   hiladas, `banda`, `recortaLinea`) viven en `maqueta.ts`.
 - ⚠ **`lamina.ts` no importa ninguna escena**: el navegador lo baja para
   rearmar en cada giro, y cada escena es un chunk propio (`ESCENAS` en el
   script del componente). Lo que arma un SVG en el build vive en su página de
-  `src/pages/` (`axonometria.svg.ts` arma la casa tipo, `maquetas/<slug>.svg.ts`
-  el giro 0 de cada maqueta). Cuando `lamina.ts` importaba la casa y Chaná, el
-  chunk del navegador traía la casa tipo entera (5,6 KB gzip, hoy 2,2) y elegir
-  Cajal bajaba también la escena de Chaná.
+  `src/pages/` (`maquetas/<slug>.svg.ts`, el giro 0 de cada maqueta). Cuando
+  `lamina.ts` importaba escenas, el chunk del navegador las traía todas
+  (5,6 KB gzip, hoy 2,2) y elegir Cajal bajaba también la escena de Chaná.
 - Sumar una obra: su escena en `src/lib/axonometria/`, su página en
   `src/pages/maquetas/`, su slug en `SLUGS` (el orden de las flechas) y su
   entrada en `ESCENAS`
@@ -943,7 +941,7 @@ la mano del cursor (`girar`) ya lo dice.
   al scroll (un dibujo rearmado saldría a medio trazar).
 - ⚠ **Girar exige que no haya un solo aviso en NINGÚN ángulo**, no sólo en el de
   partida. Se verificó cada 5° de 0 a 355: cero. Para llegar ahí el motor ganó
-  tres cosas (la casa sale igual píxel a píxel): un separador sobre la planta de
+  tres cosas (la vivienda tipo de entonces salía igual píxel a píxel): un separador sobre la planta de
   los prismas cuando las cajas no alcanzan (`detrasPlanta`), que devuelve "da
   igual" si el eje separador es paralelo a la mirada; contornos de pantalla del
   prisma real y no de su caja; y `sueloSombra`, que recorta las sombras contra
@@ -955,38 +953,37 @@ la mano del cursor (`girar`) ya lo dice.
 - **El cursor tiene un estado propio, `girar`**: el aro chico con dos flechitas
   a los costados. El disco con rótulo de las fotos tapaba lo que se gira.
 
-La **vivienda tipo** (`casa.ts`) sigue en el repo y se sigue sirviendo en
-`/axonometria.svg`, pero ya no la muestra ninguna página. Lo que sigue la
-describe a ella, y vale para el motor que usan las cuatro:
+**El motor** (lo que sigue vale para las tres maquetas, y para las que vengan).
+Hasta el 2026-12-14 hubo además una "vivienda tipo" genérica (`casa.ts`, con
+`equipamiento.ts` y `niveles.ts`, servida en `/axonometria.svg`): fue el dibujo
+con el que se armó el motor y la columna la mostró hasta que llegaron las
+maquetas de obra. Ninguna página la usaba y se sacó del repo junto con las
+piezas y los estilos que sólo ella usaba; vive en el historial de git.
 
-Es una **axonometría seccionada de una "vivienda tipo"**
-(genérica, igual que la planta del preloader): planta baja vidriada con un volumen de
-servicio en sillería, caja alta de hormigón con celosía que vuela 5 m sobre el jardín,
-terraza, pérgola, deck, piscina, paneles solares, equipamiento, árboles y figuras de
-escala. **No es un archivo gráfico**: es una escena 3D (metros; X este, Y norte, Z
-arriba) que se proyecta y se resuelve en el build a un SVG plano. Para cambiar el
-dibujo se edita el modelo, no un SVG.
+Cada maqueta **no es un archivo gráfico**: es una escena 3D (metros; en el
+motor X este, Y norte, Z arriba) que se proyecta y se resuelve a un SVG plano —
+en el build el giro 0, en el navegador cada giro—. Para cambiar el dibujo se
+edita el modelo, no un SVG.
 - **Archivos:** `motor.ts` (proyección ortogonal, ocultamiento, jerarquía de línea,
-  cortes, sombras), `piezas.ts` (estilos → clases CSS, prismas, texturas de fachada y
-  de piso, grupos: escalera, listones, paneles, árboles, matas, figuras), `casa.ts`
-  (estructura, `CORTES`, `VISTA`, `SOL`), `equipamiento.ts` (muebles y ambientación),
-  `niveles.ts` (cotas de nivel) y `lamina.ts` (serializa todo a un string SVG: el
-  reparto de la animación por etapas y el grafismo de lámina viven ahí, no en el
-  `.astro`, porque el dibujo se emite como archivo aparte). Las maquetas suman
-  `chana-i.ts`, `cajal.ts`, `italia.ts` y `maqueta.ts` (lo que comparten).
+  costuras, cortes, sombras), `piezas.ts` (estilos → clases CSS, prismas, líneas,
+  y los grupos que no son un prisma: árboles, matas y figuras), `maqueta.ts` (lo
+  que comparten las escenas: caras visibles, ventanas, hiladas…), una escena por
+  obra (`chana-i.ts`, `cajal.ts`, `italia.ts`) y `lamina.ts` (serializa todo a un
+  string SVG: el reparto de la animación por etapas y el grafismo de lámina viven
+  ahí, no en el `.astro`, porque el dibujo se emite como archivo aparte).
 - **Ocultamiento = algoritmo del pintor.** Caras con relleno opaco (tono de papel
   según hacia dónde miran: cubierta clara, sur media, este oscura) y las aristas
   encima; lo más cercano se pinta después. El orden es topológico entre cajas cuyos
   contornos **proyectados** se pisan, y el eje que las separa dice cuál está detrás
   (la mirada avanza hacia −X, +Y y −Z: por eso `az` tiene que estar entre 0° y 90°).
   - ⚠ **Las cajas no pueden interpenetrarse**: si dos se cortan, el orden sale a ojo y
-    algo se tapa mal. Por eso lo que apoya sobre una alfombra arranca 2 cm más arriba y
-    la losa alta empieza en X = 6, no adentro del volumen de piedra. `dibujar()`
+    algo se tapa mal: lo que apoya sobre otra pieza arranca justo en su cara, no
+    adentro. `dibujar()`
     devuelve `avisos` (cajas que se cortan y ciclos rotos) y el componente los imprime
     en el build: **tienen que quedar en cero**.
   - ⚠ **Comparar rectángulos envolventes no alcanza.** Una losa larga en diagonal
-    "pisa" medio dibujo en su rectángulo y generaba dependencias falsas → ciclos → los
-    paneles solares quedaban tapados por la cubierta. La prueba de solapamiento es
+    "pisa" medio dibujo en su rectángulo y generaba dependencias falsas → ciclos →
+    piezas tapadas por la cubierta. La prueba de solapamiento es
     sobre el hexágono proyectado de cada caja (ejes separadores).
 - **Jerarquía de línea automática:** arista con una sola cara visible → silueta
   (gruesa); entre dos caras visibles → arista fina; cara sobre un plano de corte →
@@ -1018,32 +1015,26 @@ dibujo se edita el modelo, no un SVG.
     costaba +5 ms: demasiado para un giro que se rearma en cada cuadro.
   · Medido con el giro 0 de las tres: el SVG crudo baja (menos aristas) pero
     el gzip sube ~0,8 KB por las tiras y las aristas partidas.
-- **Cortes** (`CORTES` en `casa.ts`): regiones `x < X < x1 · y0 < Y < y · z0 < Z < z1`.
-  Son dos, escalonados: planta alta + cubierta (se ven el dormitorio y el baño, con los
-  tabiques cortados a 2,40 m y el tope en poché) y la terraza de planta baja (se ve la
-  escalera). Las caras que caen sobre esos planos salen en poché solas; el vidrio
-  cortado lleva su propio tono (`poche`/`cor` por estilo). ⚠ Una cara no puede quedar
-  a medias sobre un plano de corte: se parte el lado de la planta con vértices
-  colineales (la losa alta lleva (21,14) y (24,14) por eso).
+- **Cortes:** el motor sabe seccionar (`cortes` de la escena: regiones
+  `x < X < x1 · y0 < Y < y · z0 < Z < z1`, cuyas caras salen en poché solas, con
+  `poche`/`cor` por estilo). Ninguna maqueta los usa hoy (pasan `cortes: []`);
+  quedó porque está tejido en la clasificación de caras y aristas. ⚠ Si se usa,
+  una cara no puede quedar a medias sobre un plano de corte: se parte el lado de
+  la planta con vértices colineales.
 - **Sombras:** sólo al suelo (z = 0) y todas en **un único path** con `nonzero`, así
   las superposiciones no se oscurecen de más. La de un prisma convexo es la envolvente
   de sus puntos (un polígono en vez de seis: la sombra llegó a ser el path más pesado).
-  Los muebles de adentro llevan `sinSombra`.
-- **Se amuebla sólo lo que se ve:** bajo la losa de planta baja la mirada entra apenas
-  ~3 m detrás del vidriado, así que el estar y el comedor van contra el vidrio.
+  Lo que no tiene que proyectar sombra lleva `sinSombra`.
 - **Árboles:** copa festoneada con arcos SVG, relleno y contorno en un mismo path
   (`c-copa`) y tres trazos cortos de sombreado. Las matas chicas llevan menos lóbulos,
   más marcados y sin sombreado: a ese tamaño se leían como globos con cara.
-- **Vista 35°/42°** (giro/elevación), elegida comparando vistas en cajas del tamaño
-  real de la lámina: conserva la fachada larga (la celosía) como protagonista, muestra
-  más interior por el corte y es menos apaisada que la 30/38 (1,48 contra 1,59) → el
-  dibujo llena más la columna.
 - **Grafismo:** norte (un círculo apoyado en el suelo, o sea una elipse) y escala
   gráfica paralela al canto de la maqueta, en petróleo. Nada más: sin recuadro,
   marcas de registro ni pie (ver "Quiénes somos"). El SVG ocupa todo el hueco de la
   columna y se centra con `meet`.
-- **Animación — se dibuja por etapas de obra:** terreno → planta baja → losa y planta
-  alta → cubierta y pérgola → equipamiento → sombras, vegetación y figuras. Cada path
+- **Animación — se dibuja por etapas de obra:** tablero, linderos y calle → planta
+  baja → niveles → azotea → lo que asoma (barandas, equipos) → sombras, vegetación y
+  figuras. Cada path
   cae en uno de 48 tramos (`kN`, respetando el orden del pintor dentro de cada etapa):
   los trazos (`t`, con `pathLength=1`) se dibujan con `stroke-dashoffset` y los
   rellenos (`r`) entran con fundido.
@@ -1051,6 +1042,8 @@ dibujo se edita el modelo, no un SVG.
     `cover 17%` a ~61% (`--r0`/`--rp`/`--rd`): arranca con ~3/4 de la lámina a la
     vista y termina con la lámina un poco por encima del centro. **Al subir, se
     desarma.**
+  - Los números de esta animación se midieron con la vivienda tipo (814 nodos);
+    las maquetas andan en el mismo orden (558 Chaná I, 774 Cajal).
   - ⚠ **La lámina se INSERTA tarde Y DE A TANDAS**, y las dos cosas son por lo
     mismo: meterla son 814 nodos, y medido con la CPU frenada 4× eso era **un
     frame de ~110 ms** que caía a los ~900 ms de cargar la home —justo cuando se
@@ -1114,10 +1107,10 @@ dibujo se edita el modelo, no un SVG.
     `IntersectionObserver`, clases `.axo-pendiente` / `.axo-dibujando`). Sin JS o con
     `prefers-reduced-motion`: completa desde el principio.
   - Medido: 60 fps mientras se dibuja (mediana de 16,7 ms por frame).
-- **Peso y entrega:** la lámina son ~89 KB de SVG (~19 KB con gzip — eran 116 y
-  27 antes de que el `d` se escribiera relativo, ver "Peso de lo que se
-  publica") y **no viaja en el HTML**. Se sirve como archivo propio —`src/pages/axonometria.svg.ts` → `/axonometria.svg`,
-  que Astro prerenderiza en el build— y `Axonometria.astro` la trae con `fetch` **sólo si
+- **Peso y entrega:** la lámina del giro 0 son 14–17 KB de SVG con gzip, según la
+  maqueta, y **no viaja en el HTML**. Se sirve como archivo propio
+  —`src/pages/maquetas/<slug>.svg.ts` → `/maquetas/<slug>.svg`, que Astro
+  prerenderiza en el build— y `Axonometria.astro` la trae con `fetch` **sólo si
   `(min-width: 901px)`**, que es donde se ve; se queda escuchando la media query por si se
   agranda la ventana. Antes iba inline y la bajaba todo el mundo: era el **55% del HTML de
   la home** y en mobile, donde la columna va `display:none`, no se veía nunca. Con el
@@ -1127,13 +1120,14 @@ dibujo se edita el modelo, no un SVG.
   **Sin JS no hay lámina** (no hay quién la pida): ahí `html:not(.js)` en `presentacion.css`
   no reserva la columna y la sección se lee a una columna, igual que en mobile. La clase
   `js` la pone el boot inline de `BaseLayout` antes del primer paint.
-  Antes de sumar detalle, medir: las texturas de líneas (tablas, juntas) pesan poco en
-  gzip pero suman nodos al DOM.
+  Antes de sumar detalle, medir: las texturas de líneas (hiladas, juntas) pesan poco en
+  gzip pero suman nodos al DOM, y cada pieza cuesta en cada cuadro del giro.
 - **Iterar el dibujo fuera de Astro:** los `.ts` importan con extensión `.ts`
   (`allowImportingTsExtensions`), así que Node 24 los corre directo. Un script que
-  importe `casa.ts`, arme un HTML con el SVG + `axonometria.css` y lo capture con Chrome
-  headless alcanza para iterar sin levantar el sitio (`axonometria()` acepta otra
-  `Vista` para comparar encuadres).
+  importe una escena (`laminaItaliaGiro(giro)` y compañía) y `armarLamina`, arme un
+  HTML con el SVG + `axonometria.css` y lo capture con Chrome headless alcanza para
+  iterar sin levantar el sitio; el mismo script, recorriendo los giros de a 1°,
+  cuenta los `avisos`.
 
 ### Proyectos — grilla (carrusel en celular)
 `src/components/sections/Proyectos.astro` + `src/styles/proyectos.css`.

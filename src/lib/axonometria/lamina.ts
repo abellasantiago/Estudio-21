@@ -2,13 +2,11 @@
  * Lámina de la axonometría — arma el SVG completo como string.
  *
  * Vive acá y no en Axonometria.astro porque el dibujo NO viaja en el HTML: se
- * sirve como archivo aparte (src/pages/axonometria.svg.ts → /axonometria.svg) y
- * la página lo pide sólo cuando hay dos columnas, o sea ≥900px. Son ~120 KB
- * (~27 KB con gzip) que antes bajaban TODOS los teléfonos para no verlos nunca:
- * la columna gráfica va `display:none` por debajo de 900px.
+ * sirve como archivo aparte (src/pages/maquetas/<slug>.svg.ts) y la página lo
+ * pide sólo cuando hay dos columnas, o sea ≥900px: por debajo la columna
+ * gráfica va `display:none` y cada teléfono se lo bajaría para no verlo nunca.
  *
- * `armarLamina` es la misma para cualquier escena (la casa tipo, las maquetas
- * de obra): reparte la animación por etapas de obra y agrega el grafismo de
+ * `armarLamina` es la misma para cualquier maqueta: reparte la animación por etapas de obra y agrega el grafismo de
  * lámina —escala gráfica y norte—, que cada escena ubica donde le queda bien.
  *
  * ⚠ Este módulo NO importa ninguna escena: el navegador lo baja para volver a
@@ -57,11 +55,11 @@ export function armarLamina({ dibujo, vista, titulo, idTitulo = 'axo-titulo', es
   // respeta el orden del pintor → cada etapa se dibuja de atrás hacia adelante.
   const PASOS = 48;
   const FASES: Record<number, [number, number]> = {
-    1: [0, 0.14], // terreno, deck, piscina
+    1: [0, 0.14], // tablero, linderos, calle y vereda
     2: [0.12, 0.34], // planta baja
-    3: [0.32, 0.54], // losa y planta alta
-    4: [0.52, 0.68], // cubierta, pérgola
-    5: [0.66, 0.84], // equipamiento
+    3: [0.32, 0.54], // niveles
+    4: [0.52, 0.68], // azotea
+    5: [0.66, 0.84], // lo que asoma de las fachadas y la azotea
     6: [0.82, 1], // sombras, vegetación, figuras
   };
   // Los que se funden por OPACIDAD en vez de dibujarse con dash: llevan trazo
