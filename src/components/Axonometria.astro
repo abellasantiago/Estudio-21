@@ -1,8 +1,9 @@
 ---
 /*
  * Axonometria — la columna gráfica de "Quiénes somos": la MAQUETA de una obra
- * del estudio (hoy Chaná I), aislada sobre su tablero, que se dibuja con el
- * scroll por etapas de obra y después se puede GIRAR 360° arrastrándola.
+ * del estudio (Chaná I o Terrazas de Cajal: las flechas del pie pasan de una a
+ * otra, en ciclo), aislada sobre su tablero, que se dibuja con el scroll por etapas de obra y después se puede
+ * GIRAR 360° arrastrándola.
  *   terreno → planta baja → niveles → azotea → sombras, árboles y figuras.
  * El dibujo sale de una escena 3D resuelta en build (src/lib/axonometria/).
  *
@@ -28,38 +29,59 @@ import { getCollection } from 'astro:content';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
-/** La obra de la maqueta: su leyenda sale de la ficha, no se escribe a mano. */
-const SLUG = 'chana-i';
-const ESTADO: Record<string, string> = {
-  'en-proceso': 'En proceso',
-  proximamente: 'Próximamente',
-  terminado: 'Terminado',
-};
-const obra = (await getCollection('proyectos')).find((p) => p.data.slug === SLUG);
-if (!obra) throw new Error(`Axonometria: no existe el proyecto "${SLUG}"`);
-const { nombre, barrio, anio, estado } = obra.data;
+/** Las obras con maqueta, en el orden en que las recorren las flechas (en
+ *  ciclo); la primera es la que se ve al llegar. Cada una necesita su escena
+ *  en src/lib/axonometria/, su SVG en src/pages/maquetas/ y su entrada en
+ *  `ESCENAS` (el script de abajo). El nombre sale de la ficha. */
+const SLUGS = ['chana-i', 'terrazas-de-cajal'];
+const proyectos = await getCollection('proyectos');
+const maquetas = SLUGS.map((slug) => {
+  const obra = proyectos.find((p) => p.data.slug === slug);
+  if (!obra) throw new Error(`Axonometria: no existe el proyecto "${slug}"`);
+  const { nombre } = obra.data;
+  return {
+    slug,
+    nombre,
+    src: `${base}/maquetas/${slug}.svg`,
+    href: `${base}/proyectos/${slug}/`,
+    aria: `Maqueta de ${nombre}. Arrastrala o usá las flechas del teclado para girarla.`,
+  };
+});
+const [primera] = maquetas;
+const varias = maquetas.length > 1;
 ---
 
-<div class="axo-marco">
+<div class="axo-marco" data-axo-obras={varias ? JSON.stringify(maquetas) : undefined}>
   <div
     class="axo-lamina"
     data-axo
-    data-axo-src={`${base}/maquetas/${SLUG}.svg`}
+    data-axo-src={primera.src}
+    data-axo-slug={primera.slug}
     data-axo-giro
     tabindex="0"
     role="group"
-    aria-label={`Maqueta de ${nombre}. Arrastrala o usá las flechas para girarla.`}
+    aria-label={primera.aria}
     data-cursor="girar"
   ></div>
-  <p class="axo-pista" aria-hidden="true">Arrastrá para girar</p>
+  {/* Un rótulo chico de lámina, no un título: el nombre de la obra (que lleva
+      a su ficha) entre las flechas a la anterior y a la siguiente. La sección
+      es "Quiénes somos"; la maqueta acompaña, no presenta. */}
   <div class="axo-pie">
-    <p class="axo-obra">
-      <span class="axo-nombre">{nombre}</span>
-      <span class="axo-dato">{ESTADO[estado] ?? estado} · {barrio} · {anio}</span>
-    </p>
-    <a class="axo-ver" href={`${base}/proyectos/${SLUG}/`} data-cursor="link">
-      Ver obra <span class="axo-flecha" aria-hidden="true">→</span>
-    </a>
+    {
+      varias && (
+        <button type="button" class="btn btn--ghost btn--sm axo-paso" data-axo-paso="-1" aria-label="Maqueta anterior">
+          <span aria-hidden="true">←</span>
+        </button>
+      )
+    }
+    <a class="axo-nombre" href={primera.href} data-cursor="link" aria-live="polite">{primera.nombre}</a>
+    {
+      varias && (
+        <button type="button" class="btn btn--ghost btn--sm axo-paso" data-axo-paso="1" aria-label="Maqueta siguiente">
+          <span aria-hidden="true">→</span>
+        </button>
+      )
+    }
   </div>
 </div>
 
@@ -148,8 +170,11 @@ const { nombre, barrio, anio, estado } = obra.data;
      */
     const TANDA = 12;
 
+    const inicial = lamina.dataset.axoSlug;
     const poner = () => {
       if (puesta || docGuardado === null || !dosColumnas.matches) return;
+      // si ya se eligió otra obra antes de que llegara ésta, no va
+      if (lamina.dataset.axoSlug !== inicial) return;
       puesta = true;
       const raiz = document.adoptNode(docGuardado.documentElement) as unknown as SVGElement;
       docGuardado = null;
@@ -226,34 +251,58 @@ const { nombre, barrio, anio, estado } = obra.data;
       poner();
     });
 
-    if (lamina.hasAttribute('data-axo-giro')) girable(lamina);
   }
+
+  /*
+   * Las escenas que el navegador sabe volver a armar, una por obra. Cada una
+   * es un chunk propio: se baja sólo la de la maqueta que se toca.
+   */
+  type Giro = (g: number) => Parameters<typeof import('../lib/axonometria/lamina.ts').armarLamina>[0];
+  const ESCENAS: Record<string, () => Promise<Giro>> = {
+    'chana-i': () => import('../lib/axonometria/chana-i.ts').then((m) => m.laminaChanaGiro),
+    'terrazas-de-cajal': () => import('../lib/axonometria/cajal.ts').then((m) => m.laminaCajalGiro),
+  };
 
   /*
    * La maqueta GIRA: arrastrándola (o con las flechas, con el foco en ella) se
    * la da vuelta sobre su tablero. No hay 36 dibujos pregrabados: el navegador
    * trae el motor y la escena (el mismo código que arma el SVG en el build) y
-   * vuelve a armar el dibujo en cada ángulo — unos 14 ms. El SVG que llega
-   * por la red es el del giro 0, así que hasta que alguien la toca no se baja
-   * nada más; el módulo se pide al apoyar el mouse encima.
+   * vuelve a armar el dibujo en cada ángulo — unos 14 ms (Chaná I) a 17 ms
+   * (Terrazas de Cajal). El SVG que llega por la red es el del giro 0, así que
+   * hasta que alguien la toca no se baja nada más; el módulo se pide al apoyar
+   * el mouse encima.
    * Al tocarla por primera vez queda `axo-libre`: se apagan las animaciones
    * atadas al scroll, porque un dibujo recién armado a mitad del recorrido
    * saldría a medio trazar.
+   * Devuelve `cambiar(slug)`, que las flechas usan para pasar de una obra a otra.
    */
   function girable(lamina: HTMLElement) {
     type Armar = (giro: number) => string;
-    let armar: Promise<Armar> | null = null;
-    const cargar = () =>
-      (armar ??= Promise.all([import('../lib/axonometria/chana-i.ts'), import('../lib/axonometria/lamina.ts')]).then(
-        ([c, l]) => (g: number) => l.armarLamina({ ...c.laminaChanaGiro(g), compacta: false }),
-      ));
-    const pista = lamina.nextElementSibling as HTMLElement | null;
+    const armados = new Map<string, Promise<Armar>>();
+    const cargar = () => {
+      const slug = lamina.dataset.axoSlug ?? '';
+      let p = armados.get(slug);
+      if (!p) {
+        const escena = ESCENAS[slug];
+        if (!escena) return Promise.reject(new Error(`sin escena: ${slug}`));
+        p = Promise.all([escena(), import('../lib/axonometria/lamina.ts')]).then(
+          ([giro, l]) =>
+            (g: number) =>
+              l.armarLamina({ ...giro(g), compacta: false }),
+        );
+        p.catch(() => armados.delete(slug));
+        armados.set(slug, p);
+      }
+      return p;
+    };
     const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     let giro = 0;
     let dibujado = 0;
     let pendiente = false;
     let fn: Armar | null = null;
+    /** Sube con cada cambio de obra: lo que llega tarde de la anterior se tira. */
+    let vuelta = 0;
 
     const pintar = () => {
       pendiente = false;
@@ -268,9 +317,11 @@ const { nombre, barrio, anio, estado } = obra.data;
     };
     const tomar = async () => {
       if (!lamina.querySelector('svg')) return false;
-      fn = await cargar();
+      const v = vuelta;
+      const f = await cargar();
+      if (v !== vuelta) return false;
+      fn = f;
       lamina.classList.add('axo-libre');
-      pista?.classList.add('is-oculta');
       return true;
     };
 
@@ -284,7 +335,7 @@ const { nombre, barrio, anio, estado } = obra.data;
       if (Math.abs(vel) > 0.05) inercia = requestAnimationFrame(frenar);
     };
 
-    lamina.addEventListener('pointerenter', () => void cargar(), { once: true });
+    lamina.addEventListener('pointerenter', () => void cargar().catch(() => {}));
     lamina.addEventListener('pointerdown', async (e) => {
       if (e.button !== 0 || !(await tomar())) return;
       cancelAnimationFrame(inercia);
@@ -318,5 +369,100 @@ const { nombre, barrio, anio, estado } = obra.data;
       giro += e.key === 'ArrowLeft' ? -15 : 15;
       pedir();
     });
+
+    /** Otra obra: vuelve al giro 0 y suelta la escena anterior. */
+    return {
+      cambiar(slug: string) {
+        vuelta++;
+        cancelAnimationFrame(inercia);
+        vel = 0;
+        giro = 0;
+        dibujado = 0;
+        fn = null;
+        lamina.dataset.axoSlug = slug;
+      },
+    };
+  }
+
+  /*
+   * Las flechas del pie: pasan a la maqueta anterior o a la siguiente, EN
+   * CICLO (después de la última viene la primera, y antes de la primera, la
+   * última). Cambiar de obra es traer el SVG del giro 0 de la otra (el mismo
+   * archivo prerenderizado, ~15 KB gzip) y cruzarlo con el que está: se corre
+   * un poco hacia el lado al que se va y se apaga, se reemplaza, y la nueva
+   * entra desde el otro lado. Se pide antes, al apoyar el mouse o el foco en
+   * la flecha, así el click casi nunca espera a la red.
+   * La maqueta nueva entra ya dibujada (`axo-libre`): el que la pidió está
+   * mirando la columna, no recorriéndola con el scroll.
+   */
+  type Obra = { slug: string; nombre: string; src: string; href: string; aria: string };
+  const marco = document.querySelector<HTMLElement>('[data-axo-obras]');
+  const obras: Obra[] = marco ? JSON.parse(marco.dataset.axoObras ?? '[]') : [];
+  if (lamina && marco && obras.length > 1) {
+    const giro = girable(lamina);
+    const svgs = new Map<string, Promise<string>>();
+    const traerSvg = (o: Obra) => {
+      let p = svgs.get(o.slug);
+      if (!p) {
+        p = fetch(o.src).then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))));
+        p.catch(() => svgs.delete(o.slug));
+        svgs.set(o.slug, p);
+      }
+      return p;
+    };
+    const nombre = marco.querySelector<HTMLAnchorElement>('.axo-nombre');
+    const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let actual = 0;
+    let pedido = 0;
+    const vecina = (paso: number) => obras[(actual + paso + obras.length) % obras.length];
+
+    const pasar = async (paso: number) => {
+      actual = (actual + paso + obras.length) % obras.length;
+      const o = obras[actual];
+      const n = ++pedido;
+      if (nombre) {
+        nombre.textContent = o.nombre;
+        nombre.href = o.href;
+      }
+      lamina.setAttribute('aria-label', o.aria);
+      giro.cambiar(o.slug);
+
+      const svg = traerSvg(o);
+      lamina.style.setProperty('--axo-dir', String(paso));
+      if (!quieto) {
+        lamina.classList.remove('axo-entra');
+        lamina.classList.add('axo-sale');
+        await new Promise((r) => setTimeout(r, 220));
+      }
+      let texto: string;
+      try {
+        texto = await svg;
+      } catch {
+        lamina.classList.remove('axo-sale');
+        return;
+      }
+      if (n !== pedido) return;
+      lamina.classList.add('axo-libre');
+      lamina.innerHTML = texto;
+      if (quieto) return;
+      // entra desde el otro lado: se la pone ahí sin transición y, al cuadro
+      // siguiente, se la suelta para que vuelva a su lugar
+      lamina.classList.replace('axo-sale', 'axo-entra');
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          if (n === pedido) lamina.classList.remove('axo-entra');
+        }),
+      );
+    };
+
+    for (const b of marco.querySelectorAll<HTMLButtonElement>('[data-axo-paso]')) {
+      const paso = Number(b.dataset.axoPaso) || 1;
+      const antes = () => void traerSvg(vecina(paso)).catch(() => {});
+      b.addEventListener('pointerenter', antes);
+      b.addEventListener('focus', antes);
+      b.addEventListener('click', () => void pasar(paso));
+    }
+  } else if (lamina?.hasAttribute('data-axo-giro')) {
+    girable(lamina);
   }
 </script>

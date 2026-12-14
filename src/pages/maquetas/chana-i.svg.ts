@@ -4,9 +4,10 @@
  * build, que Axonometria.astro pide sólo con dos columnas (≥901px).
  */
 import type { APIRoute } from 'astro';
-import { laminaChanaSVG } from '../../lib/axonometria/lamina';
+import { laminaChanaGiro } from '../../lib/axonometria/chana-i';
+import { armarLamina } from '../../lib/axonometria/lamina';
 
 export const GET: APIRoute = () =>
-  new Response(laminaChanaSVG(), {
+  new Response(armarLamina(laminaChanaGiro(0)), {
     headers: { 'content-type': 'image/svg+xml; charset=utf-8' },
   });

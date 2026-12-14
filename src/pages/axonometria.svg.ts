@@ -9,7 +9,21 @@
  * En `output: 'static'` Astro lo prerenderiza a dist/axonometria.svg en el build.
  */
 import type { APIRoute } from 'astro';
-import { laminaSVG } from '../lib/axonometria/lamina';
+import { axonometria, VISTA } from '../lib/axonometria/casa';
+import { armarLamina } from '../lib/axonometria/lamina';
+
+/** La lámina de la casa tipo (la de siempre). */
+export function laminaSVG(): string {
+  return armarLamina({
+    dibujo: axonometria(),
+    vista: VISTA,
+    titulo:
+      'Axonometría seccionada de una casa de dos plantas: planta baja vidriada, ' +
+      'dormitorio y baño en la planta alta, terraza, pérgola y piscina.',
+    escala: { x0: 0, y: -2.1, z: -1.1, largo: 10 },
+    norte: { c: [-3.4, 24.2], r: 1.3 },
+  });
+}
 
 export const GET: APIRoute = () =>
   new Response(laminaSVG(), {

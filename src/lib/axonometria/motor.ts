@@ -648,7 +648,8 @@ export function dibujar(esc: Escena, vista: Vista): Dibujo {
 
   const solido = (s: Solido, entreMedio: Parte[] = []) => {
     const caras = carasVisibles(s, P, esc.cortes);
-    const partes: Parte[] = caras.map((f) => ({ c: f.c, trazo: false, d: poli(f.pts.map(proj), true) }));
+    // una cara sin clase no se rellena (la reja de Cajal: sólo sus aristas)
+    const partes: Parte[] = caras.filter((f) => f.c).map((f) => ({ c: f.c, trazo: false, d: poli(f.pts.map(proj), true) }));
     for (const x of s.extras ?? []) partes.push(primD(x));
     partes.push(...entreMedio);
     const sil: string[] = [];

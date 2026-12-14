@@ -99,6 +99,9 @@
 .axo .c-l1 { fill: #efe6dc; } .axo .c-l2 { fill: #d2bca8; } .axo .c-l3 { fill: #e0cdbb; }
 .axo .c-n1 { fill: #f9f8f4; } .axo .c-n2 { fill: #e6e3dc; } .axo .c-n3 { fill: #efede7; }
 .axo .c-k1 { fill: #6b675f; } .axo .c-k2 { fill: #4e4b45; } .axo .c-k3 { fill: #5c5952; }
+/* Terrazas de Cajal: el paño gris del frente y la madera de los parrilleros */
+.axo .c-g1 { fill: #b9b5ad; } .axo .c-g2 { fill: #8e8a82; } .axo .c-g3 { fill: #a29e96; }
+.axo .c-w1 { fill: #dcc6a9; } .axo .c-w2 { fill: #b4926f; } .axo .c-w3 { fill: #c8a988; }
 .axo .c-calle { fill: #e2dfd8; } .axo .c-acera { fill: #f2f0eb; } .axo .c-cebra { fill: #fbfaf7; }
 .axo .c-hueco { fill: #a7adab; }
 .axo .l-nsil { stroke: #8f8b83; stroke-width: 0.6; } .axo .l-nari { stroke: #a7a39b; stroke-width: 0.32; }
@@ -155,71 +158,66 @@
   animation: none;
   stroke-dasharray: none;
 }
-.axo-pista {
-  margin: 0.2rem 0 0;
+/* ---- el cambio de obra ----
+   Al pasar a otra maqueta la lámina se corre un poco hacia el lado al que se
+   va y se apaga (`axo-sale`), y la nueva entra desde el otro (`axo-entra`,
+   puesta sin transición y soltada al cuadro siguiente). `--axo-dir` es +1
+   (siguiente) o −1 (anterior); lo escribe el script. */
+.axo-marco > .axo-lamina {
+  transition:
+    opacity 0.22s ease,
+    transform 0.22s ease;
+}
+.axo-marco > .axo-lamina.axo-sale {
+  opacity: 0;
+  transform: translateX(calc(var(--axo-dir, 1) * -18px));
+}
+.axo-marco > .axo-lamina.axo-entra {
+  opacity: 0;
+  transform: translateX(calc(var(--axo-dir, 1) * 18px));
+  transition: none;
+}
+
+/* ---- el pie: el rótulo de la obra y las flechas ----
+   Es un rótulo de lámina, no un título: el nombre en la mono chica del
+   grafismo de la maqueta (la escala, el norte), en `--concrete` —lo
+   secundario del sitio—, y las flechas tan calladas como él. La sección es
+   "Quiénes somos": la maqueta acompaña al texto, no lo presenta. */
+.axo-pie {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  margin-top: 0.1rem;
+}
+.axo-nombre {
+  min-width: 13em;
   text-align: center;
   font-family: var(--font-mono);
   font-size: var(--mono-fino);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--concrete);
-  transition: opacity 0.5s ease;
-}
-.axo-pista.is-oculta {
-  opacity: 0;
-}
-
-/* ---- la leyenda: qué obra es y cómo llegar a ella ----
-   Va siempre, también antes de que llegue el dibujo: dice de qué obra es la
-   maqueta, que es lo que la vuelve prueba y no adorno. */
-.axo-pie {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-top: 0.9rem;
-  padding-top: 0.8rem;
-  border-top: 1px solid var(--line);
-}
-.axo-obra {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  margin: 0;
-}
-.axo-nombre {
-  font-family: var(--font-display);
-  font-weight: 500;
-  font-size: 1.05rem;
-  line-height: 1.1;
-  color: var(--ink);
-}
-.axo-dato {
-  font-family: var(--font-mono);
-  font-size: var(--mono-dato);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--ink-soft);
-}
-.axo-ver {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  font-family: var(--font-mono);
-  font-size: var(--mono-dato);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--petrol);
   text-decoration: none;
-  white-space: nowrap;
+  transition: color 0.25s ease;
 }
-.axo-flecha {
-  display: inline-block;
-  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+/* la flecha sola: el botón fantasma del sitio, sin el filete en reposo (lo
+   recupera en hover y con el foco), así no pesa más que el rótulo */
+.axo-paso.btn {
+  width: 36px;
+  padding: 0;
+  justify-content: center;
+  border-color: transparent;
+  color: var(--concrete);
+  font-size: var(--mono-dato);
 }
 @media (hover: hover) {
-  .axo-ver:hover .axo-flecha {
-    transform: translateX(4px);
+  .axo-nombre:hover {
+    color: var(--ink);
+  }
+  .axo-paso.btn:hover {
+    border-color: var(--line);
+    color: var(--ink);
   }
 }
 
@@ -413,6 +411,8 @@
 :root[data-tema='oscuro'] .axo .c-l1 { fill: #4a4138; } :root[data-tema='oscuro'] .axo .c-l2 { fill: #3a3129; } :root[data-tema='oscuro'] .axo .c-l3 { fill: #42382f; }
 :root[data-tema='oscuro'] .axo .c-n1 { fill: #3a3832; } :root[data-tema='oscuro'] .axo .c-n2 { fill: #302e29; } :root[data-tema='oscuro'] .axo .c-n3 { fill: #35332e; }
 :root[data-tema='oscuro'] .axo .c-k1 { fill: #8f8b83; } :root[data-tema='oscuro'] .axo .c-k2 { fill: #77736b; } :root[data-tema='oscuro'] .axo .c-k3 { fill: #837f77; }
+:root[data-tema='oscuro'] .axo .c-g1 { fill: #5d5a54; } :root[data-tema='oscuro'] .axo .c-g2 { fill: #474540; } :root[data-tema='oscuro'] .axo .c-g3 { fill: #52504a; }
+:root[data-tema='oscuro'] .axo .c-w1 { fill: #65523f; } :root[data-tema='oscuro'] .axo .c-w2 { fill: #4b3c2e; } :root[data-tema='oscuro'] .axo .c-w3 { fill: #594836; }
 :root[data-tema='oscuro'] .axo .c-calle { fill: #2a2925; } :root[data-tema='oscuro'] .axo .c-acera { fill: #36342f; } :root[data-tema='oscuro'] .axo .c-cebra { fill: #4a4842; }
 :root[data-tema='oscuro'] .axo .c-hueco { fill: #1c1f1e; }
 :root[data-tema='oscuro'] .axo .l-nsil { stroke: #8a877f; } :root[data-tema='oscuro'] .axo .l-nari { stroke: #6f6c65; }

@@ -10,10 +10,13 @@
  * `armarLamina` es la misma para cualquier escena (la casa tipo, las maquetas
  * de obra): reparte la animación por etapas de obra y agrega el grafismo de
  * lámina —escala gráfica y norte—, que cada escena ubica donde le queda bien.
+ *
+ * ⚠ Este módulo NO importa ninguna escena: el navegador lo baja para volver a
+ * armar una maqueta en cada giro, y cada escena es un chunk aparte. Lo que arma
+ * el SVG de una escena en el build (la casa tipo, el giro 0 de cada maqueta)
+ * vive en su página de src/pages/.
  */
 import { compactaRutas } from '../svg/ruta.ts';
-import { axonometria, VISTA } from './casa.ts';
-import { laminaChanaGiro } from './chana-i.ts';
 import { proyeccion } from './motor.ts';
 import type { Dibujo, Vista, XY } from './motor.ts';
 
@@ -174,24 +177,4 @@ export function armarLamina({ dibujo, vista, titulo, idTitulo = 'axo-titulo', es
     ) +
     `</svg>`;
   return compacta ? compactaRutas(svg) : svg;
-}
-
-/** La lámina de la casa tipo (la de siempre). */
-export function laminaSVG(): string {
-  return armarLamina({
-    dibujo: axonometria(),
-    vista: VISTA,
-    titulo:
-      'Axonometría seccionada de una casa de dos plantas: planta baja vidriada, ' +
-      'dormitorio y baño en la planta alta, terraza, pérgola y piscina.',
-    escala: { x0: 0, y: -2.1, z: -1.1, largo: 10 },
-    norte: { c: [-3.4, 24.2], r: 1.3 },
-  });
-}
-
-/** La maqueta de Chaná I, aislada sobre su tablero, en su giro de partida.
- *  Es la que se sirve como archivo; al girarla, el navegador la vuelve a armar
- *  con `laminaChanaGiro` (ver Axonometria.astro). */
-export function laminaChanaSVG(): string {
-  return armarLamina(laminaChanaGiro(0));
 }

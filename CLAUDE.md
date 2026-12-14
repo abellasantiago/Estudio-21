@@ -146,8 +146,8 @@ Pages queda como preview/staging gratis y no hace falta tocar nada de esto.
   `src/assets/proyectos/<slug>/` (`portada.*`, `galeria-*.*`), `src/assets/equipo/<slug>.*`
   y `src/assets/showroom/<slug>.*` (la portada de la lámina de entrada al
   showroom 3D) y aparecen solas, sin listarlas. Hasta que existan, se muestra un placeholder.
-  La columna gráfica de "Quiénes somos" **no** es una foto: es la maqueta de Chaná I que
-  se genera en el build (ver "Axonometría de Quiénes somos").
+  La columna gráfica de "Quiénes somos" **no** es una foto: son las maquetas de Chaná I
+  y Terrazas de Cajal, que se generan en el build (ver "Axonometría de Quiénes somos").
 - **Sushi WOK Perú** está terminado (octubre de 2026). Su carpeta de imágenes
   conserva una portada para card, ficha y vista previa del menú, y ocho fotos
   retocadas (`galeria-01` a `galeria-08`) — **las ocho siguen en WebP** y no en
@@ -717,8 +717,8 @@ dos secciones se pisen — **identidad acá, modelo allá**.
   El grid va con el `align-items: stretch` por defecto **a propósito**: así el hueco
   gráfico toma exactamente el alto que marca el texto y el bloque queda parejo sin
   fijar una proporción a mano (medido: 448px y 448px). No poner `align-items: start`.
-- **La columna gráfica es la maqueta de Chaná I**, que se dibuja con el scroll y se
-  gira arrastrándola (`Axonometria.astro`, ver la sección siguiente). Va **suelta
+- **La columna gráfica es una maqueta de obra** (Chaná I o Terrazas de Cajal, con
+  flechas al pie para pasar de una a otra), que se dibuja con el scroll y se gira arrastrándola (`Axonometria.astro`, ver la sección siguiente). Va **suelta
   sobre el papel de la página**: `.pres-visual` no lleva fondo, filete ni marcas de
   registro; abajo lleva sólo la leyenda de la obra. Al
   principio fue una lámina `--paper-2` con filete y un pie ("Axonometría seccionada ·
@@ -809,7 +809,7 @@ dos secciones se pisen — **identidad acá, modelo allá**.
   - La banda queda muy por debajo del hero, así que el salto del valor final a cero
     al armarse (al cargar) no se ve.
 
-### Axonometría de "Quiénes somos" — la maqueta de Chaná I que gira
+### Axonometría de "Quiénes somos" — las maquetas que giran (Chaná I y Terrazas de Cajal)
 `src/components/Axonometria.astro` + `src/styles/axonometria.css`; las escenas viven
 en `src/lib/axonometria/`.
 
@@ -817,6 +817,60 @@ en `src/lib/axonometria/`.
 estudio), no la "vivienda tipo": el estudio quería que la sección mostrara obra
 propia y no un dibujo genérico. La escena es `chana-i.ts`, armada con las plantas
 del proyecto (PB, tipo, N3, azotea) y la lista de vanos del JSON del showroom.
+
+**Desde el 2026-12-14 hay DOS maquetas y se pasa de una a otra con flechas**:
+al pie, el nombre de la obra entre una flecha "←" y una "→" (`.btn--ghost
+.btn--sm` cuadrados, `.axo-paso`, sin el filete en reposo: lo recuperan en
+hover y con el foco). Recorren las obras **en ciclo**: después de
+la última viene la primera y antes de la primera, la última. Chaná I es la que
+se ve al llegar. ⚠ **No vuelve un selector con un botón por obra** ni la línea
+`estado · barrio · año` en la leyenda: el estudio los pidió fuera (2026-12-14,
+quería los textos mínimos, sólo el nombre para identificar la obra).
+⚠ **El nombre es un RÓTULO de lámina, no un título**: mono chica
+(`--mono-fino`), mayúsculas espaciadas y `--concrete`, como la escala y el
+norte del dibujo. La sección es "Quiénes somos": la maqueta acompaña al texto,
+no presenta una obra. Tampoco va "Arrastrá para girar" (pedido del estudio):
+la mano del cursor (`girar`) ya lo dice.
+- **Terrazas de Cajal** es `cajal.ts`, con los números del modelo 3D del
+  showroom "Terrazas del Cajal 360" (que salió de las láminas PB, N1, N2–N5,
+  N6, N7 y los cortes AA/BB). El frente mira al noreste; en el giro de
+  partida se ven el frente y la medianera oblicua ciega, como en la aérea del
+  render.
+- ⚠ **Lo que no se ve no se modela**: el edificio son TRES prismas macizos
+  (frente, escalón, contrafrente) con las ventanas dibujadas encima, no cinco
+  niveles con tabiques. Volumen propio tiene sólo lo que asoma de las
+  fachadas (losas de balcón, barandas, el marco blanco, la columna de madera,
+  los equipos de aire) y la azotea (SUM, laundry, alero, terraza, torre de
+  tanques, chimeneas).
+- ⚠ **Cada pieza cuesta en cada cuadro del giro**, así que los tramos son tan
+  largos como el motor aguanta sin avisos (barandas de ~4 m, la losa del
+  contrafrente entera, pretiles de ≤ 9 m): con los tramos cortos de Chaná I
+  el armado tardaba un 25% más. Verificado de a 1°, de 0 a 359: cero avisos.
+  Medido en el navegador: armar ~10 ms (Chaná I 8,5) y meterlo al DOM un 27%
+  más que Chaná I (774 nodos contra 558). El SVG del giro 0 son 15,6 KB gzip.
+- Las barandas de reja son un prisma de 4 cm **sin relleno** (estilo con las
+  clases de cara vacías: el motor no dibuja una cara sin clase) más tres
+  planchuelas; como prisma, el pintor las ordena bien en cualquier giro.
+- **Cambiar de obra** trae el SVG del giro 0 de la otra con `fetch` (se pide
+  antes, al apoyar el mouse o el foco en la flecha), corre la lámina 18px
+  hacia el lado al que se va mientras se apaga (`axo-sale`, 0,22 s),
+  reemplaza el dibujo y la nueva entra desde el otro lado (`axo-entra`;
+  `--axo-dir` dice el sentido). Entra completa (`axo-libre`), en el giro 0, y
+  el nombre, su link y el `aria-label` cambian con ella. Si la primera lámina todavía no se había montado cuando se
+  eligió la otra, el montaje por tandas no la pone (`inicial`).
+- Los helpers que comparten las dos escenas (caras visibles, ventanas,
+  hiladas, `banda`, `recortaLinea`) viven en `maqueta.ts`.
+- ⚠ **`lamina.ts` no importa ninguna escena**: el navegador lo baja para
+  rearmar en cada giro, y cada escena es un chunk propio (`ESCENAS` en el
+  script del componente). Lo que arma un SVG en el build vive en su página de
+  `src/pages/` (`axonometria.svg.ts` arma la casa tipo, `maquetas/<slug>.svg.ts`
+  el giro 0 de cada maqueta). Cuando `lamina.ts` importaba la casa y Chaná, el
+  chunk del navegador traía la casa tipo entera (5,6 KB gzip, hoy 2,2) y elegir
+  Cajal bajaba también la escena de Chaná.
+- Sumar una obra: su escena en `src/lib/axonometria/`, su página en
+  `src/pages/maquetas/`, su slug en `SLUGS` (el orden de las flechas) y su
+  entrada en `ESCENAS`
+  (`Axonometria.astro`), y verificar cero avisos en todos los ángulos.
 - **Aislada sobre su tablero y se GIRA 360° arrastrándola** (o con las flechas,
   de a 15°, con el foco en ella). La calle, la vereda, la cebra y el contorno de
   los linderos van dibujados **en el suelo**, sin volumen: con los vecinos en 3D
@@ -827,7 +881,8 @@ del proyecto (PB, tipo, N3, azotea) y la lista de vanos del JSON del showroom.
   norte gira con la maqueta; la escala gráfica no. El viewBox es fijo
   (`marco`, del círculo que barre el tablero) para que no salte al girar.
 - **El SVG que viaja es el del giro 0** (`/maquetas/chana-i.svg`, ~14 KB gzip).
-  El motor y la escena (~18 KB gzip) se piden recién al apoyar el mouse encima, y
+  El motor, `lamina.ts` y la escena (~14 KB gzip entre los cuatro chunks) se
+  piden recién al apoyar el mouse encima, y
   cada ángulo se vuelve a armar en el navegador con `armarLamina({...,
   compacta:false})` — **sin recodificar las rutas** (`compactaRutas` costaba
   25 ms por cuadro; sin él el armado entero son ~14 ms). Medido: 60 fps
@@ -841,17 +896,17 @@ del proyecto (PB, tipo, N3, azotea) y la lista de vanos del JSON del showroom.
   prisma real y no de su caja; y `sueloSombra`, que recorta las sombras contra
   el tablero (convexo, `recortarConvexo`). Las barandas largas se parten en
   paños de ≤3 m: enteras armaban ciclos del pintor al girar.
-- **Debajo, la leyenda** (`.axo-pie`): nombre, `estado · barrio · año` —sale de
-  la ficha, no se escribe a mano— y "Ver obra →" a la ficha. Arriba de ella,
-  "Arrastrá para girar", que se va al tocarla.
+- **Debajo, sólo el rótulo con el nombre de la obra** (`.axo-pie`), que es el
+  link a su ficha y sale de la ficha, no se escribe a mano; a los costados,
+  las flechas.
 - **El cursor tiene un estado propio, `girar`**: el aro chico con dos flechitas
   a los costados. El disco con rótulo de las fotos tapaba lo que se gira.
-- Sigue pendiente sumar **Terrazas de Cajal y Terrazas de Italia** del mismo
-  modo, con un selector entre las tres; hacen falta sus plantas.
+- Sigue pendiente sumar **Terrazas de Italia** del mismo modo (entra sola en
+  el ciclo de las flechas); hacen falta sus plantas.
 
 La **vivienda tipo** (`casa.ts`) sigue en el repo y se sigue sirviendo en
 `/axonometria.svg`, pero ya no la muestra ninguna página. Lo que sigue la
-describe a ella, y vale para el motor que usan las dos:
+describe a ella, y vale para el motor que usan las tres:
 
 Es una **axonometría seccionada de una "vivienda tipo"**
 (genérica, igual que la planta del preloader): planta baja vidriada con un volumen de
@@ -866,7 +921,8 @@ dibujo se edita el modelo, no un SVG.
   (estructura, `CORTES`, `VISTA`, `SOL`), `equipamiento.ts` (muebles y ambientación),
   `niveles.ts` (cotas de nivel) y `lamina.ts` (serializa todo a un string SVG: el
   reparto de la animación por etapas y el grafismo de lámina viven ahí, no en el
-  `.astro`, porque el dibujo se emite como archivo aparte).
+  `.astro`, porque el dibujo se emite como archivo aparte). Las maquetas suman
+  `chana-i.ts`, `cajal.ts` y `maqueta.ts` (lo que comparten).
 - **Ocultamiento = algoritmo del pintor.** Caras con relleno opaco (tono de papel
   según hacia dónde miran: cubierta clara, sur media, este oscura) y las aristas
   encima; lo más cercano se pinta después. El orden es topológico entre cajas cuyos
