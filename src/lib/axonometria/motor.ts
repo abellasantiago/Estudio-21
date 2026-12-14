@@ -110,6 +110,9 @@ export interface Solido {
   /** Detalles pegados a sus caras: se pintan sobre los rellenos, bajo las aristas. */
   extras?: Prim[];
   sinSombra?: boolean;
+  /** Va detrás de todo por construcción (un lindero, del lado opuesto a la
+   *  cámara): se pinta antes que el resto, sin entrar en el orden del pintor. */
+  fondo?: boolean;
 }
 
 /** Algo que no es un prisma (árbol, figura, baranda): caja para ordenar + dibujo. */
@@ -123,6 +126,7 @@ export interface Grupo {
   /** 'contigua': sólo se juntan en un path partes SEGUIDAS de la misma clase —
    *  para grupos cuyas piezas se pisan entre sí y el orden interno importa. */
   fusion?: 'contigua';
+  fondo?: boolean;
 }
 
 export type Item = Solido | Grupo;
@@ -136,6 +140,9 @@ export interface Escena {
   sol: XY;
   /** Rectángulo del suelo donde pueden caer sombras (el borde del zócalo). */
   recorteSombra: readonly [XY, XY];
+  /** Si el zócalo no es un rectángulo alineado a los ejes (una maqueta que
+   *  gira): polígono CONVEXO del suelo, que reemplaza a `recorteSombra`. */
+  sueloSombra?: readonly XY[];
   claseSombra: string;
 }
 
@@ -282,6 +289,38 @@ export function recortar(poly: readonly XY[], [a, b]: readonly [XY, XY]): XY[] {
   return out;
 }
 
+/** Sutherland–Hodgman contra un polígono convexo (en cualquier sentido). */
+export function recortarConvexo(poly: readonly XY[], clip: readonly XY[]): XY[] {
+  let a = 0;
+  for (let i = 0; i < clip.length; i++) {
+    const p = clip[i];
+    const q = clip[(i + 1) % clip.length];
+    a += p[0] * q[1] - q[0] * p[1];
+  }
+  const s = a >= 0 ? 1 : -1;
+  let out: XY[] = [...poly];
+  for (let i = 0; i < clip.length && out.length; i++) {
+    const p = clip[i];
+    const q = clip[(i + 1) % clip.length];
+    const lado = (r: XY) => s * ((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]));
+    const cruce = (m: XY, n: XY): XY => {
+      const t = lado(m) / (lado(m) - lado(n));
+      return [m[0] + (n[0] - m[0]) * t, m[1] + (n[1] - m[1]) * t];
+    };
+    const ent = out;
+    out = [];
+    for (let k = 0; k < ent.length; k++) {
+      const cur = ent[k];
+      const prev = ent[(k + ent.length - 1) % ent.length];
+      if (lado(cur) >= 0) {
+        if (lado(prev) < 0) out.push(cruce(prev, cur));
+        out.push(cur);
+      } else if (lado(prev) >= 0) out.push(cruce(prev, cur));
+    }
+  }
+  return out;
+}
+
 /** Sombra de un prisma: techo y base corridos + las caras laterales barridas. */
 export function sombraPrisma(planta: readonly XY[], z0: number, z1: number, sol: XY): XY[][] {
   const zb = Math.max(0, z0);
@@ -401,9 +440,72 @@ function detras(A: Caja, B: Caja): number {
   return 0;
 }
 
+/** Planta convexa de un ítem: la envolvente de su planta (prisma) o el
+ *  rectángulo de su caja (grupo). */
+function plantaConvexa(it: Item): XY[] {
+  if (it.t === 's') return envolvente(it.planta);
+  const c = it.caja;
+  return [
+    [c.x0, c.y0],
+    [c.x1, c.y0],
+    [c.x1, c.y1],
+    [c.x0, c.y1],
+  ];
+}
+
+/**
+ * Cuando las cajas envolventes se pisan (`detras` da 0) todavía puede haber un
+ * plano VERTICAL que separe a los dos ítems: pasa siempre con fachadas que no
+ * siguen los ejes (una obra real sobre una esquina que no es a escuadra), donde
+ * la caja de un muro oblicuo envuelve medio edificio. Si las plantas convexas
+ * tienen una recta que las separa, el que queda del lado de la cámara no puede
+ * quedar tapado por el otro: el rayo hacia la cámara se aleja de la recta.
+ * Si la recta que los separa corre a lo largo de la mirada, ninguno tapa al
+ * otro: no hay orden que respetar (2).
+ * −1: A va antes · 1: B va antes · 2: da igual · 0: no se pudo decidir.
+ */
+function detrasPlanta(A: XY[], B: XY[], t: XY): number {
+  for (const poly of [A, B]) {
+    for (let i = 0; i < poly.length; i++) {
+      const p = poly[i];
+      const q = poly[(i + 1) % poly.length];
+      let nx = q[1] - p[1];
+      let ny = p[0] - q[0];
+      const len = Math.hypot(nx, ny);
+      if (len < 1e-9) continue;
+      nx /= len;
+      ny /= len;
+      const hacia = nx * t[0] + ny * t[1];
+      let aMin = Infinity;
+      let aMax = -Infinity;
+      let bMin = Infinity;
+      let bMax = -Infinity;
+      for (const v of A) {
+        const d = v[0] * nx + v[1] * ny;
+        aMin = Math.min(aMin, d);
+        aMax = Math.max(aMax, d);
+      }
+      for (const v of B) {
+        const d = v[0] * nx + v[1] * ny;
+        bMin = Math.min(bMin, d);
+        bMax = Math.max(bMax, d);
+      }
+      const separa = aMax <= bMin + 1e-4 || bMax <= aMin + 1e-4;
+      if (!separa) continue;
+      if (Math.abs(hacia) < 1e-6) return 2;
+      if (aMax <= bMin + 1e-4) return hacia > 0 ? -1 : 1; // B más hacia la cámara
+      return hacia > 0 ? 1 : -1;
+    }
+  }
+  return 0;
+}
+
 function ordenPintor(items: Item[], P: Proy): { orden: number[]; avisos: string[] } {
   const n = items.length;
   const cajas = items.map(cajaDe);
+  const plantas: (XY[] | undefined)[] = new Array(n);
+  const plantaDe = (i: number) => (plantas[i] ??= plantaConvexa(items[i]));
+  const tPlanta: XY = [P.T[0], P.T[1]];
   const pant = cajas.map((c) => {
     let a = Infinity;
     let b = Infinity;
@@ -421,7 +523,14 @@ function ordenPintor(items: Item[], P: Proy): { orden: number[]; avisos: string[
     return [a, b, cc, d];
   });
   const prof = cajas.map((c) => P.prof((c.x0 + c.x1) / 2, (c.y0 + c.y1) / 2, (c.z0 + c.z1) / 2));
-  const contornos = cajas.map((c) => contornoPantalla(c, P));
+  // el contorno en pantalla: el de la caja para un grupo, el del prisma real
+  // para un sólido (con un muro oblicuo, la caja envuelve de más y suma
+  // dependencias falsas que arman ciclos)
+  const contornos = items.map((it, i) =>
+    it.t === 's'
+      ? envolvente(plantaDe(i).flatMap(([x, y]) => [P.p(x, y, it.z0), P.p(x, y, it.z1)]))
+      : contornoPantalla(cajas[i], P),
+  );
   const avisos: string[] = [];
   const sig: number[][] = Array.from({ length: n }, () => []);
   const grado = new Array<number>(n).fill(0);
@@ -432,6 +541,8 @@ function ordenPintor(items: Item[], P: Proy): { orden: number[]; avisos: string[
       if (a[2] <= b[0] + 0.01 || b[2] <= a[0] + 0.01 || a[3] <= b[1] + 0.01 || b[3] <= a[1] + 0.01) continue;
       if (!sePisan(contornos[i], contornos[j])) continue;
       let o = detras(cajas[i], cajas[j]);
+      if (o === 0) o = detrasPlanta(plantaDe(i), plantaDe(j), tPlanta);
+      if (o === 2) continue;
       if (o === 0) {
         o = prof[i] >= prof[j] ? -1 : 1;
         avisos.push(`se cortan: ${fmtCaja(cajas[i])} × ${fmtCaja(cajas[j])}`);
@@ -561,7 +672,7 @@ export function dibujar(esc: Escena, vista: Vista): Dibujo {
     const polys =
       it.t === 'g' ? (it.sombra ?? []) : it.sinSombra || it.z1 < 0.05 ? [] : sombraPrisma(it.planta, it.z0, it.z1, esc.sol);
     for (const poly of polys) {
-      const rec = recortar(poly, esc.recorteSombra);
+      const rec = esc.sueloSombra ? recortarConvexo(poly, esc.sueloSombra) : recortar(poly, esc.recorteSombra);
       if (rec.length < 3) continue;
       let pts = rec.map(([x, y]) => P.p(x, y, 0));
       if (Math.abs(areaFirmada(pts)) < 0.05) continue;
@@ -571,12 +682,16 @@ export function dibujar(esc: Escena, vista: Vista): Dibujo {
   }
 
   solido(esc.base, [{ c: esc.claseSombra, trazo: false, d: sombras, fase: 6 }]);
-  const { orden: secuencia, avisos } = ordenPintor(esc.items, P);
-  for (const i of secuencia) {
-    const it = esc.items[i];
+  const pintar = (it: Item) => {
     if (it.t === 's') solido(it);
     else emitir(it.prims(P).map(primD), it.fase, it.fusion === 'contigua');
-  }
+  };
+  const fondo = esc.items.filter((it) => it.fondo);
+  const avisosFondo = ordenPintor(fondo, P);
+  for (const i of avisosFondo.orden) pintar(fondo[i]);
+  const resto = esc.items.filter((it) => !it.fondo);
+  const { orden: secuencia, avisos } = ordenPintor(resto, P);
+  for (const i of secuencia) pintar(resto[i]);
 
-  return { elementos, limites: { x: u0, y: v0, w: u1 - u0, h: v1 - v0 }, avisos };
+  return { elementos, limites: { x: u0, y: v0, w: u1 - u0, h: v1 - v0 }, avisos: [...avisosFondo.avisos, ...avisos] };
 }

@@ -146,8 +146,8 @@ Pages queda como preview/staging gratis y no hace falta tocar nada de esto.
   `src/assets/proyectos/<slug>/` (`portada.*`, `galeria-*.*`), `src/assets/equipo/<slug>.*`
   y `src/assets/showroom/<slug>.*` (la portada de la lámina de entrada al
   showroom 3D) y aparecen solas, sin listarlas. Hasta que existan, se muestra un placeholder.
-  La columna gráfica de "Quiénes somos" **no** es una foto: es la axonometría que se
-  genera en el build (ver "Axonometría de Quiénes somos").
+  La columna gráfica de "Quiénes somos" **no** es una foto: es la maqueta de Chaná I que
+  se genera en el build (ver "Axonometría de Quiénes somos").
 - **Sushi WOK Perú** está terminado (octubre de 2026). Su carpeta de imágenes
   conserva una portada para card, ficha y vista previa del menú, y ocho fotos
   retocadas (`galeria-01` a `galeria-08`) — **las ocho siguen en WebP** y no en
@@ -717,9 +717,10 @@ dos secciones se pisen — **identidad acá, modelo allá**.
   El grid va con el `align-items: stretch` por defecto **a propósito**: así el hueco
   gráfico toma exactamente el alto que marca el texto y el bloque queda parejo sin
   fijar una proporción a mano (medido: 448px y 448px). No poner `align-items: start`.
-- **La columna gráfica es una axonometría seccionada** que se dibuja con el scroll
-  (`Axonometria.astro`, ver la sección siguiente). Va **suelta sobre el papel de la
-  página**: `.pres-visual` no lleva fondo, filete, marcas de registro ni pie. Al
+- **La columna gráfica es la maqueta de Chaná I**, que se dibuja con el scroll y se
+  gira arrastrándola (`Axonometria.astro`, ver la sección siguiente). Va **suelta
+  sobre el papel de la página**: `.pres-visual` no lleva fondo, filete ni marcas de
+  registro; abajo lleva sólo la leyenda de la obra. Al
   principio fue una lámina `--paper-2` con filete y un pie ("Axonometría seccionada ·
   Vivienda tipo"), pero ese recuadro claro contrastaba de más con el fondo y se sacó
   (decisión del 2026-09-15). Tampoco lleva `.reveal`: la animación del dibujo ya hace
@@ -808,9 +809,51 @@ dos secciones se pisen — **identidad acá, modelo allá**.
   - La banda queda muy por debajo del hero, así que el salto del valor final a cero
     al armarse (al cargar) no se ve.
 
-### Axonometría de "Quiénes somos"
-`src/components/Axonometria.astro` + `src/styles/axonometria.css`; la escena vive en
-`src/lib/axonometria/`. Es una **axonometría seccionada de una "vivienda tipo"**
+### Axonometría de "Quiénes somos" — la maqueta de Chaná I que gira
+`src/components/Axonometria.astro` + `src/styles/axonometria.css`; las escenas viven
+en `src/lib/axonometria/`.
+
+**Hoy la columna muestra la MAQUETA de Chaná I** (2026-12-11, decisión del
+estudio), no la "vivienda tipo": el estudio quería que la sección mostrara obra
+propia y no un dibujo genérico. La escena es `chana-i.ts`, armada con las plantas
+del proyecto (PB, tipo, N3, azotea) y la lista de vanos del JSON del showroom.
+- **Aislada sobre su tablero y se GIRA 360° arrastrándola** (o con las flechas,
+  de a 15°, con el foco en ella). La calle, la vereda, la cebra y el contorno de
+  los linderos van dibujados **en el suelo**, sin volumen: con los vecinos en 3D
+  se tapaba la mitad del edificio al darlo vuelta, y los proyectos que no están
+  en esquina (Cajal, Italia) no tendrían cómo mostrarse. Se gira la GEOMETRÍA
+  alrededor del centro del tablero (el mapeo `M` de `chana-i.ts`); cámara, sol
+  y motor quedan quietos, como un plato giratorio bajo una lámpara fija. El
+  norte gira con la maqueta; la escala gráfica no. El viewBox es fijo
+  (`marco`, del círculo que barre el tablero) para que no salte al girar.
+- **El SVG que viaja es el del giro 0** (`/maquetas/chana-i.svg`, ~14 KB gzip).
+  El motor y la escena (~18 KB gzip) se piden recién al apoyar el mouse encima, y
+  cada ángulo se vuelve a armar en el navegador con `armarLamina({...,
+  compacta:false})` — **sin recodificar las rutas** (`compactaRutas` costaba
+  25 ms por cuadro; sin él el armado entero son ~14 ms). Medido: 60 fps
+  arrastrando. Al tocarla queda `axo-libre`, que apaga las animaciones atadas
+  al scroll (un dibujo rearmado saldría a medio trazar).
+- ⚠ **Girar exige que no haya un solo aviso en NINGÚN ángulo**, no sólo en el de
+  partida. Se verificó cada 5° de 0 a 355: cero. Para llegar ahí el motor ganó
+  tres cosas (la casa sale igual píxel a píxel): un separador sobre la planta de
+  los prismas cuando las cajas no alcanzan (`detrasPlanta`), que devuelve "da
+  igual" si el eje separador es paralelo a la mirada; contornos de pantalla del
+  prisma real y no de su caja; y `sueloSombra`, que recorta las sombras contra
+  el tablero (convexo, `recortarConvexo`). Las barandas largas se parten en
+  paños de ≤3 m: enteras armaban ciclos del pintor al girar.
+- **Debajo, la leyenda** (`.axo-pie`): nombre, `estado · barrio · año` —sale de
+  la ficha, no se escribe a mano— y "Ver obra →" a la ficha. Arriba de ella,
+  "Arrastrá para girar", que se va al tocarla.
+- **El cursor tiene un estado propio, `girar`**: el aro chico con dos flechitas
+  a los costados. El disco con rótulo de las fotos tapaba lo que se gira.
+- Sigue pendiente sumar **Terrazas de Cajal y Terrazas de Italia** del mismo
+  modo, con un selector entre las tres; hacen falta sus plantas.
+
+La **vivienda tipo** (`casa.ts`) sigue en el repo y se sigue sirviendo en
+`/axonometria.svg`, pero ya no la muestra ninguna página. Lo que sigue la
+describe a ella, y vale para el motor que usan las dos:
+
+Es una **axonometría seccionada de una "vivienda tipo"**
 (genérica, igual que la planta del preloader): planta baja vidriada con un volumen de
 servicio en sillería, caja alta de hormigón con celosía que vuela 5 m sobre el jardín,
 terraza, pérgola, deck, piscina, paneles solares, equipamiento, árboles y figuras de
@@ -2258,7 +2301,9 @@ En touch no existe.
   Sobre un link o botón el aro crece; sobre una foto u obra
   (`[data-cursor="ver"]`) se vuelve un **disco de papel con un rótulo**
   (`data-cursor-label`: "Ver obra" en las cards y la foto del hero, "Ampliar"
-  en la galería). Sobre campos de texto, iframes y `[data-cursor="no"]` se
+  en la galería). Sobre la maqueta que gira (`[data-cursor="girar"]`) queda
+  el aro chico con dos flechitas de costado: un disco taparía la maqueta.
+  Sobre campos de texto, iframes y `[data-cursor="no"]` se
   esconde y vuelve el cursor del sistema — escribir con un círculo encima del
   caret es peor que no tener cursor propio.
 - Sobre las piezas de noche (`.noche`, Contacto, el pie, la lámina del showroom,

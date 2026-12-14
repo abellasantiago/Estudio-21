@@ -93,6 +93,19 @@
   fill: var(--concrete);
 }
 
+/* ---- maquetas de obra (Chaná I): hormigón, ladrillo, linderos de cartón,
+   calle y vereda ---- */
+.axo .c-h1 { fill: #e4e1da; } .axo .c-h2 { fill: #b1ada4; } .axo .c-h3 { fill: #c5c1b8; }
+.axo .c-l1 { fill: #efe6dc; } .axo .c-l2 { fill: #d2bca8; } .axo .c-l3 { fill: #e0cdbb; }
+.axo .c-n1 { fill: #f9f8f4; } .axo .c-n2 { fill: #e6e3dc; } .axo .c-n3 { fill: #efede7; }
+.axo .c-k1 { fill: #6b675f; } .axo .c-k2 { fill: #4e4b45; } .axo .c-k3 { fill: #5c5952; }
+.axo .c-calle { fill: #e2dfd8; } .axo .c-acera { fill: #f2f0eb; } .axo .c-cebra { fill: #fbfaf7; }
+.axo .c-hueco { fill: #a7adab; }
+.axo .l-nsil { stroke: #8f8b83; stroke-width: 0.6; } .axo .l-nari { stroke: #a7a39b; stroke-width: 0.32; }
+.axo .l-lad { stroke: #b89f88; stroke-width: 0.22; } .axo .l-reja { stroke: #55524b; stroke-width: 0.28; }
+.axo .l-chapa { stroke: #b5afa4; stroke-width: 0.25; } .axo .l-cordon { stroke: #7f7c75; stroke-width: 0.5; }
+.axo .l-farol { stroke: #55524b; stroke-width: 0.55; } .axo .l-farol2 { stroke: #3b3933; stroke-width: 1; }
+
 /* ============================================================
    EL DIBUJO EN LA COLUMNA de "Quiénes somos"
    ------------------------------------------------------------
@@ -105,6 +118,111 @@
   width: 100%;
   height: 100%;
 }
+.axo-marco {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+}
+.axo-marco > .axo-lamina {
+  flex: 1;
+  min-height: 0;
+}
+
+/* ---- la maqueta que gira ----
+   Se toma con el mouse (o con las flechas, con el foco en ella). `pan-y`
+   deja el scroll vertical al navegador en una tablet y el arrastre de
+   costado para el giro. Una vez tocada (`axo-libre`) se apagan las
+   animaciones atadas al scroll: el dibujo se rearma en cada ángulo y saldría
+   a medio trazar. El cursor del sitio tiene su estado propio para esto
+   (`[data-cursor="girar"]`, ver cursor.css); sin él, el del sistema. */
+.axo-lamina[data-axo-giro] {
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: grab;
+  outline: none;
+}
+.axo-lamina.axo-girando {
+  cursor: grabbing;
+}
+.axo-lamina:focus-visible {
+  outline: 1px solid var(--petrol);
+  outline-offset: 6px;
+}
+.axo-libre .axo .g,
+.axo-libre .axo .rf {
+  animation: none;
+  stroke-dasharray: none;
+}
+.axo-pista {
+  margin: 0.2rem 0 0;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: var(--mono-fino);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--concrete);
+  transition: opacity 0.5s ease;
+}
+.axo-pista.is-oculta {
+  opacity: 0;
+}
+
+/* ---- la leyenda: qué obra es y cómo llegar a ella ----
+   Va siempre, también antes de que llegue el dibujo: dice de qué obra es la
+   maqueta, que es lo que la vuelve prueba y no adorno. */
+.axo-pie {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.9rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--line);
+}
+.axo-obra {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0;
+}
+.axo-nombre {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 1.05rem;
+  line-height: 1.1;
+  color: var(--ink);
+}
+.axo-dato {
+  font-family: var(--font-mono);
+  font-size: var(--mono-dato);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.axo-ver {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-family: var(--font-mono);
+  font-size: var(--mono-dato);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--petrol);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.axo-flecha {
+  display: inline-block;
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@media (hover: hover) {
+  .axo-ver:hover .axo-flecha {
+    transform: translateX(4px);
+  }
+}
+
 .axo-lamina > .axo {
   position: absolute;
   inset: 0;
@@ -290,3 +408,14 @@
 :root[data-tema='oscuro'] .axo .l-copa2 { stroke: #98958e; }
 :root[data-tema='oscuro'] .axo .l-bar { stroke: #bab7b1; }
 :root[data-tema='oscuro'] .axo .l-pv { stroke: #8b9291; }
+/* maquetas de obra, de noche (misma regla que arriba) */
+:root[data-tema='oscuro'] .axo .c-h1 { fill: #3f3d37; } :root[data-tema='oscuro'] .axo .c-h2 { fill: #2d2b27; } :root[data-tema='oscuro'] .axo .c-h3 { fill: #35332e; }
+:root[data-tema='oscuro'] .axo .c-l1 { fill: #4a4138; } :root[data-tema='oscuro'] .axo .c-l2 { fill: #3a3129; } :root[data-tema='oscuro'] .axo .c-l3 { fill: #42382f; }
+:root[data-tema='oscuro'] .axo .c-n1 { fill: #3a3832; } :root[data-tema='oscuro'] .axo .c-n2 { fill: #302e29; } :root[data-tema='oscuro'] .axo .c-n3 { fill: #35332e; }
+:root[data-tema='oscuro'] .axo .c-k1 { fill: #8f8b83; } :root[data-tema='oscuro'] .axo .c-k2 { fill: #77736b; } :root[data-tema='oscuro'] .axo .c-k3 { fill: #837f77; }
+:root[data-tema='oscuro'] .axo .c-calle { fill: #2a2925; } :root[data-tema='oscuro'] .axo .c-acera { fill: #36342f; } :root[data-tema='oscuro'] .axo .c-cebra { fill: #4a4842; }
+:root[data-tema='oscuro'] .axo .c-hueco { fill: #1c1f1e; }
+:root[data-tema='oscuro'] .axo .l-nsil { stroke: #8a877f; } :root[data-tema='oscuro'] .axo .l-nari { stroke: #6f6c65; }
+:root[data-tema='oscuro'] .axo .l-lad { stroke: #6e5f50; } :root[data-tema='oscuro'] .axo .l-reja { stroke: #bab7b1; }
+:root[data-tema='oscuro'] .axo .l-chapa { stroke: #6f6b64; } :root[data-tema='oscuro'] .axo .l-cordon { stroke: #a09d96; }
+:root[data-tema='oscuro'] .axo .l-farol { stroke: #bab7b1; } :root[data-tema='oscuro'] .axo .l-farol2 { stroke: #c9c7c0; }

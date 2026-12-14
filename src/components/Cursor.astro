@@ -9,6 +9,8 @@
  *   · link o botón → crece y se aclara;
  *   · `[data-cursor="ver"]` (fotos y obras) → se vuelve un disco de papel con
  *     un rótulo (`data-cursor-label`, por defecto "Ver");
+ *   · `[data-cursor="girar"]` (la maqueta de "Quiénes somos") → el aro chico
+ *     con dos flechitas a los costados: un disco taparía lo que se gira;
  *   · campos de texto, iframes y `[data-cursor="no"]` → se esconde y vuelve
  *     el cursor del sistema (escribir sin la barrita de texto es un castigo,
  *     y dentro de un iframe el mouse ya no le llega a esta página).
@@ -62,6 +64,7 @@ import '../styles/cursor.css';
       if (!t) return;
       cur!.classList.toggle('cur--noche', !!t.closest(NOCHE));
       if (t.closest(TEXTO)) return poner('oculto');
+      if (t.closest('[data-cursor="girar"]')) return poner('girar');
       const ver = t.closest<HTMLElement>('[data-cursor="ver"]');
       if (ver) {
         txt!.textContent = ver.dataset.cursorLabel || 'Ver';

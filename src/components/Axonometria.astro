@@ -1,18 +1,15 @@
 ---
 /*
- * Axonometria — la columna gráfica de "Quiénes somos".
- *
- * Una axonometría seccionada (casa de dos plantas con corte de esquina) que se
- * DIBUJA con el scroll, trazo a trazo y por etapas de obra:
- *   terreno → planta baja → losa y planta alta → cubierta y pérgola →
- *   equipamiento → sombras, vegetación y figuras.
+ * Axonometria — la columna gráfica de "Quiénes somos": la MAQUETA de una obra
+ * del estudio (hoy Chaná I), aislada sobre su tablero, que se dibuja con el
+ * scroll por etapas de obra y después se puede GIRAR 360° arrastrándola.
+ *   terreno → planta baja → niveles → azotea → sombras, árboles y figuras.
  * El dibujo sale de una escena 3D resuelta en build (src/lib/axonometria/).
  *
- * ⚠ El SVG NO viaja en el HTML. Se sirve como archivo (/axonometria.svg, ver
- * src/pages/axonometria.svg.ts) y este componente lo trae con fetch SÓLO cuando
- * hay dos columnas (≥900px), que es donde se ve. Son ~120 KB (~27 KB gzip) que
- * antes bajaba todo el mundo: en mobile la columna va `display:none`, así que
- * cada teléfono se descargaba el 55% del HTML de la home para nada.
+ * ⚠ El SVG NO viaja en el HTML. Se sirve como archivo (/maquetas/<slug>.svg,
+ * ver src/pages/maquetas/) y este componente lo trae SÓLO cuando hay dos
+ * columnas (≥901px), que es donde se ve: en mobile la columna va
+ * `display:none` y cada teléfono se lo bajaría para nada.
  *
  * Cómo se anima (axonometria.css):
  *   · con scroll-driven animations (Chrome/Edge, Safari 26+): atada al scroll
@@ -21,16 +18,50 @@
  *     trancaban el scroll de toda la home;
  *   · sin eso: se dibuja sola, por tiempo, cuando entra en pantalla (script);
  *   · con prefers-reduced-motion: está completa desde el principio.
+ * Cómo gira: ver `girable()` en el script.
  * Sin JS no hay dibujo (no hay quién lo pida): ahí la columna no se reserva
  * —`html:not(.js)` en presentacion.css— y la sección queda a una columna, igual
  * que en mobile.
  */
 import '../styles/axonometria.css';
+import { getCollection } from 'astro:content';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+
+/** La obra de la maqueta: su leyenda sale de la ficha, no se escribe a mano. */
+const SLUG = 'chana-i';
+const ESTADO: Record<string, string> = {
+  'en-proceso': 'En proceso',
+  proximamente: 'Próximamente',
+  terminado: 'Terminado',
+};
+const obra = (await getCollection('proyectos')).find((p) => p.data.slug === SLUG);
+if (!obra) throw new Error(`Axonometria: no existe el proyecto "${SLUG}"`);
+const { nombre, barrio, anio, estado } = obra.data;
 ---
 
-<div class="axo-lamina" data-axo data-axo-src={`${base}/axonometria.svg`}></div>
+<div class="axo-marco">
+  <div
+    class="axo-lamina"
+    data-axo
+    data-axo-src={`${base}/maquetas/${SLUG}.svg`}
+    data-axo-giro
+    tabindex="0"
+    role="group"
+    aria-label={`Maqueta de ${nombre}. Arrastrala o usá las flechas para girarla.`}
+    data-cursor="girar"
+  ></div>
+  <p class="axo-pista" aria-hidden="true">Arrastrá para girar</p>
+  <div class="axo-pie">
+    <p class="axo-obra">
+      <span class="axo-nombre">{nombre}</span>
+      <span class="axo-dato">{ESTADO[estado] ?? estado} · {barrio} · {anio}</span>
+    </p>
+    <a class="axo-ver" href={`${base}/proyectos/${SLUG}/`} data-cursor="link">
+      Ver obra <span class="axo-flecha" aria-hidden="true">→</span>
+    </a>
+  </div>
+</div>
 
 <script>
   /*
@@ -193,6 +224,99 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     dosColumnas.addEventListener('change', () => {
       traer();
       poner();
+    });
+
+    if (lamina.hasAttribute('data-axo-giro')) girable(lamina);
+  }
+
+  /*
+   * La maqueta GIRA: arrastrándola (o con las flechas, con el foco en ella) se
+   * la da vuelta sobre su tablero. No hay 36 dibujos pregrabados: el navegador
+   * trae el motor y la escena (el mismo código que arma el SVG en el build) y
+   * vuelve a armar el dibujo en cada ángulo — unos 14 ms. El SVG que llega
+   * por la red es el del giro 0, así que hasta que alguien la toca no se baja
+   * nada más; el módulo se pide al apoyar el mouse encima.
+   * Al tocarla por primera vez queda `axo-libre`: se apagan las animaciones
+   * atadas al scroll, porque un dibujo recién armado a mitad del recorrido
+   * saldría a medio trazar.
+   */
+  function girable(lamina: HTMLElement) {
+    type Armar = (giro: number) => string;
+    let armar: Promise<Armar> | null = null;
+    const cargar = () =>
+      (armar ??= Promise.all([import('../lib/axonometria/chana-i.ts'), import('../lib/axonometria/lamina.ts')]).then(
+        ([c, l]) => (g: number) => l.armarLamina({ ...c.laminaChanaGiro(g), compacta: false }),
+      ));
+    const pista = lamina.nextElementSibling as HTMLElement | null;
+    const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    let giro = 0;
+    let dibujado = 0;
+    let pendiente = false;
+    let fn: Armar | null = null;
+
+    const pintar = () => {
+      pendiente = false;
+      if (!fn || Math.abs(giro - dibujado) < 0.4) return;
+      dibujado = giro;
+      lamina.innerHTML = fn(((giro % 360) + 360) % 360);
+    };
+    const pedir = () => {
+      if (pendiente) return;
+      pendiente = true;
+      requestAnimationFrame(pintar);
+    };
+    const tomar = async () => {
+      if (!lamina.querySelector('svg')) return false;
+      fn = await cargar();
+      lamina.classList.add('axo-libre');
+      pista?.classList.add('is-oculta');
+      return true;
+    };
+
+    // inercia: al soltar sigue girando con la velocidad que llevaba y frena
+    let vel = 0;
+    let inercia = 0;
+    const frenar = () => {
+      vel *= 0.92;
+      giro += vel;
+      pedir();
+      if (Math.abs(vel) > 0.05) inercia = requestAnimationFrame(frenar);
+    };
+
+    lamina.addEventListener('pointerenter', () => void cargar(), { once: true });
+    lamina.addEventListener('pointerdown', async (e) => {
+      if (e.button !== 0 || !(await tomar())) return;
+      cancelAnimationFrame(inercia);
+      lamina.setPointerCapture(e.pointerId);
+      lamina.classList.add('axo-girando');
+      let x = e.clientX;
+      let t = e.timeStamp;
+      vel = 0;
+      const mover = (m: PointerEvent) => {
+        const dx = m.clientX - x;
+        const dt = Math.max(1, m.timeStamp - t);
+        x = m.clientX;
+        t = m.timeStamp;
+        giro += dx * 0.45;
+        vel = vel * 0.6 + ((dx * 0.45) / dt) * 16 * 0.4;
+        pedir();
+      };
+      const soltar = () => {
+        lamina.removeEventListener('pointermove', mover);
+        lamina.classList.remove('axo-girando');
+        if (!quieto && performance.now() - t < 90) inercia = requestAnimationFrame(frenar);
+      };
+      lamina.addEventListener('pointermove', mover);
+      lamina.addEventListener('pointerup', soltar, { once: true });
+      lamina.addEventListener('pointercancel', soltar, { once: true });
+    });
+    lamina.addEventListener('keydown', async (e) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      if (!(await tomar())) return;
+      giro += e.key === 'ArrowLeft' ? -15 : 15;
+      pedir();
     });
   }
 </script>

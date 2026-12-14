@@ -7,20 +7,44 @@
  * (~27 KB con gzip) que antes bajaban TODOS los teléfonos para no verlos nunca:
  * la columna gráfica va `display:none` por debajo de 900px.
  *
- * El reparto de la animación por etapas de obra y el grafismo de lámina son los
- * mismos de siempre; lo único que cambió es que se serializa a texto en vez de
- * resolverse con JSX.
+ * `armarLamina` es la misma para cualquier escena (la casa tipo, las maquetas
+ * de obra): reparte la animación por etapas de obra y agrega el grafismo de
+ * lámina —escala gráfica y norte—, que cada escena ubica donde le queda bien.
  */
 import { compactaRutas } from '../svg/ruta.ts';
 import { axonometria, VISTA } from './casa.ts';
+import { laminaChanaGiro } from './chana-i.ts';
 import { proyeccion } from './motor.ts';
+import type { Dibujo, Vista, XY } from './motor.ts';
 
 /** Sólo hace falta para el <title>: el resto son números y clases nuestras. */
 const esc = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-export function laminaSVG(): string {
-  const { elementos, limites, avisos } = axonometria();
+export interface Lamina {
+  dibujo: Dibujo;
+  vista: Vista;
+  /** Texto del <title> (lo que lee un lector de pantalla). */
+  titulo: string;
+  /** id del <title>: tiene que ser único en la página. */
+  idTitulo?: string;
+  /** Escala gráfica paralela al eje X, sobre el canto de la maqueta: arranca
+   *  en (x0, y, z) y mide `largo` metros (con rótulos en 0, mitad y final). */
+  escala: { x0: number; y: number; z: number; largo: number };
+  /** Norte: círculo apoyado en el suelo, de radio r, con la flecha hacia
+   *  `dir` (vector unitario en planta; la casa usa +Y). */
+  norte: { c: XY; r: number; dir?: XY };
+  /** viewBox fijo (una maqueta que gira no puede cambiar de encuadre en
+   *  cada ángulo: el dibujo saltaría). Si falta, se ajusta al dibujo. */
+  marco?: { x: number; y: number; w: number; h: number };
+  /** false: rutas absolutas, sin recodificar. Para redibujar en el navegador
+   *  mientras se gira: el SVG no viaja por la red, y recodificar cuesta más
+   *  que todo el resto del armado. */
+  compacta?: boolean;
+}
+
+export function armarLamina({ dibujo, vista, titulo, idTitulo = 'axo-titulo', escala: E, norte, marco, compacta = true }: Lamina): string {
+  const { elementos, limites, avisos } = dibujo;
   if (avisos.length) {
     console.warn(`[axonometría] ${avisos.length} avisos de orden:\n${avisos.join('\n')}`);
   }
@@ -85,27 +109,29 @@ export function laminaSVG(): string {
   const grupo = (k: number, dentro: string) => `<g class="g k${k}">${dentro}</g>`;
 
   // ---- grafismo de lámina, en el plano del terreno --------------------------
-  const P = proyeccion(VISTA);
+  const P = proyeccion(vista);
   const n1 = (v: number) => Math.round(v * 10) / 10;
   const pt = (x: number, y: number, z: number) => P.p(x, y, z).map(n1).join(' ');
 
-  // escala gráfica paralela al canto sur de la maqueta: 0 · 5 · 10 m
-  const ZB = -1.1; // base de la maqueta
-  const yE = -2.1;
+  // escala gráfica paralela al canto sur de la maqueta: 0 · mitad · largo
+  const { x0: xE, y: yE, z: ZB, largo } = E;
   const escala =
-    `M${pt(0, yE, ZB)} ${pt(10, yE, ZB)}` +
-    [0, 2.5, 5, 7.5, 10]
-      .map((x, i) => `M${pt(x, yE, ZB)} ${pt(x, yE - (i % 2 ? 0.28 : 0.55), ZB)}`)
+    `M${pt(xE, yE, ZB)} ${pt(xE + largo, yE, ZB)}` +
+    [0, 0.25, 0.5, 0.75, 1]
+      .map((f, i) => `M${pt(xE + f * largo, yE, ZB)} ${pt(xE + f * largo, yE - (i % 2 ? 0.28 : 0.55), ZB)}`)
       .join('');
-  const rotulos = [0, 5, 10].map((x) => {
-    const [u, v] = P.p(x, yE - 1.95, ZB);
-    return { u: n1(u), v: n1(v), t: x === 10 ? '10 m' : String(x) };
+  const rotulos = [0, 0.5, 1].map((f) => {
+    const [u, v] = P.p(xE + f * largo, yE - 1.95, ZB);
+    const m = f * largo;
+    return { u: n1(u), v: n1(v), t: f === 1 ? `${m} m` : String(m) };
   });
 
   // norte: un círculo apoyado en el suelo (en axonometría, una elipse) con la
-  // flecha hacia +Y — fuera del zócalo, en el hueco de arriba a la izquierda
-  const cN: [number, number] = [-3.4, 24.2];
-  const RN = 1.3;
+  // flecha hacia el norte — fuera del zócalo, en un hueco del dibujo
+  const { c: cN, r: RN, dir = [0, 1] } = norte;
+  const perp: XY = [dir[1], -dir[0]];
+  // a lo largo de la flecha (a) y de costado (b), en metros desde el centro
+  const ab = (a: number, b: number) => pt(cN[0] + a * dir[0] + b * perp[0], cN[1] + a * dir[1] + b * perp[1], 0);
   const circuloN =
     'M' +
     Array.from({ length: 33 }, (_, i) => {
@@ -113,31 +139,24 @@ export function laminaSVG(): string {
       return pt(cN[0] + RN * Math.cos(a), cN[1] + RN * Math.sin(a), 0);
     }).join(' ');
   const flechaN =
-    `M${pt(cN[0], cN[1] - RN * 0.75, 0)} ${pt(cN[0], cN[1] + RN * 1.3, 0)}` +
-    `M${pt(cN[0] - 0.38, cN[1] + RN * 0.72, 0)} ${pt(cN[0], cN[1] + RN * 1.3, 0)} ${pt(
-      cN[0] + 0.38,
-      cN[1] + RN * 0.72,
-      0,
-    )}`;
-  const [uN, vN] = P.p(cN[0], cN[1] + RN * 2.35, 0);
+    `M${ab(-RN * 0.75, 0)} ${ab(RN * 1.3, 0)}` + `M${ab(RN * 0.72, -0.38)} ${ab(RN * 1.3, 0)} ${ab(RN * 0.72, 0.38)}`;
+  const [uN, vN] = P.p(cN[0] + RN * 2.35 * dir[0], cN[1] + RN * 2.35 * dir[1], 0);
 
   // viewBox: el dibujo + el grafismo, con aire alrededor
-  const xs = [limites.x, limites.x + limites.w, P.p(cN[0] - RN, cN[1], 0)[0], P.p(0, yE - 2, ZB)[0] - 4];
-  const ys = [limites.y, limites.y + limites.h, vN - 11, P.p(10, yE - 2, ZB)[1] + 6];
+  const xs = [limites.x, limites.x + limites.w, P.p(cN[0] - RN, cN[1], 0)[0], P.p(xE, yE - 2, ZB)[0] - 4];
+  const ys = [limites.y, limites.y + limites.h, vN - 11, P.p(xE + largo, yE - 2, ZB)[1] + 6];
   const x0 = Math.min(...xs) - 6;
   const x1 = Math.max(...xs) + 6;
   const y0 = Math.min(...ys) - 6;
   const y1 = Math.max(...ys) + 6;
-  const viewBox = `${n1(x0)} ${n1(y0)} ${n1(x1 - x0)} ${n1(y1 - y0)}`;
+  const viewBox = marco
+    ? `${n1(marco.x)} ${n1(marco.y)} ${n1(marco.w)} ${n1(marco.h)}`
+    : `${n1(x0)} ${n1(y0)} ${n1(x1 - x0)} ${n1(y1 - y0)}`;
 
-  const titulo =
-    'Axonometría seccionada de una casa de dos plantas: planta baja vidriada, ' +
-    'dormitorio y baño en la planta alta, terraza, pérgola y piscina.';
-
-  return compactaRutas(
+  const svg =
     `<svg class="axo" viewBox="${viewBox}" preserveAspectRatio="xMidYMid meet"` +
-    ` xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="axo-titulo">` +
-    `<title id="axo-titulo">${esc(titulo)}</title>` +
+    ` xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="${idTitulo}">` +
+    `<title id="${idTitulo}">${esc(titulo)}</title>` +
     `<style>${reglasPasos}</style>` +
     grupos.map((g) => grupo(g.k, g.items.map(unPath).join(''))).join('') +
     grupo(
@@ -153,6 +172,26 @@ export function laminaSVG(): string {
         .map((r) => `<text class="axo-txt" x="${r.u}" y="${r.v}" text-anchor="middle">${r.t}</text>`)
         .join(''),
     ) +
-    `</svg>`,
-  );
+    `</svg>`;
+  return compacta ? compactaRutas(svg) : svg;
+}
+
+/** La lámina de la casa tipo (la de siempre). */
+export function laminaSVG(): string {
+  return armarLamina({
+    dibujo: axonometria(),
+    vista: VISTA,
+    titulo:
+      'Axonometría seccionada de una casa de dos plantas: planta baja vidriada, ' +
+      'dormitorio y baño en la planta alta, terraza, pérgola y piscina.',
+    escala: { x0: 0, y: -2.1, z: -1.1, largo: 10 },
+    norte: { c: [-3.4, 24.2], r: 1.3 },
+  });
+}
+
+/** La maqueta de Chaná I, aislada sobre su tablero, en su giro de partida.
+ *  Es la que se sirve como archivo; al girarla, el navegador la vuelve a armar
+ *  con `laminaChanaGiro` (ver Axonometria.astro). */
+export function laminaChanaSVG(): string {
+  return armarLamina(laminaChanaGiro(0));
 }
