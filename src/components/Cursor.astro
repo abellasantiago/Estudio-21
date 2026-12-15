@@ -4,9 +4,9 @@
  * (`hover:hover` + `pointer:fine`) y sin `prefers-reduced-motion`; en touch,
  * con menos movimiento o sin JS no existe y queda el cursor del sistema.
  *
- * Es un punto que va pegado al mouse y un aro que lo sigue con inercia. El
- * aro cambia según lo que hay debajo:
- *   · link o botón → crece y se aclara;
+ * Es un punto pegado al mouse, sin inercia ni aro en reposo (2026-12-15,
+ * pedido del estudio). Según lo que hay debajo:
+ *   · link o botón → el punto crece;
  *   · `[data-cursor="ver"]` (fotos y obras) → se vuelve un disco de papel con
  *     un rótulo (`data-cursor-label`, por defecto "Ver");
  *   · `[data-cursor="girar"]` (la maqueta de "Quiénes somos") → el aro chico
@@ -76,8 +76,8 @@ import '../styles/cursor.css';
 
     function cuadro(): void {
       andando = false;
-      ax += (x - ax) * 0.2;
-      ay += (y - ay) * 0.2;
+      ax = x;
+      ay = y;
       punto!.style.transform = `translate3d(${x}px, ${y}px, 0)`;
       aro!.style.transform = `translate3d(${ax.toFixed(1)}px, ${ay.toFixed(1)}px, 0)`;
       const imanesSiguen = moverImanes();

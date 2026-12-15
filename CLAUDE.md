@@ -950,8 +950,8 @@ la mano del cursor (`girar`) ya lo dice.
 - **Debajo, sólo el rótulo con el nombre de la obra** (`.axo-pie`), que es el
   link a su ficha y sale de la ficha, no se escribe a mano; a los costados,
   las flechas.
-- **El cursor tiene un estado propio, `girar`**: el aro chico con dos flechitas
-  a los costados. El disco con rótulo de las fotos tapaba lo que se gira.
+- **El cursor tiene un estado propio, `girar`**: dos flechitas de costado, sin aro. Un disco con rótulo
+  como el de las fotos tapaba lo que se gira.
 
 **El motor** (lo que sigue vale para las tres maquetas, y para las que vengan).
 Hasta el 2026-12-14 hubo además una "vivienda tipo" genérica (`casa.ts`, con
@@ -2424,12 +2424,13 @@ páginas. **Sólo con mouse de verdad** (`(hover:hover) and (pointer:fine)`) y s
 `prefers-reduced-motion`; ahí pone `html.cur-on` y esconde el cursor del sistema.
 En touch no existe.
 
-- Un **punto** que va pegado al puntero y un **aro** que lo sigue con inercia.
-  Sobre un link o botón el aro crece; sobre una foto u obra
+- Un **punto** pegado al puntero, **sin aro en reposo y sin inercia**
+  (2026-12-15, pedido del estudio: el aro con retraso no les gustaba). Sobre un
+  link o botón el punto crece; sobre una foto u obra
   (`[data-cursor="ver"]`) se vuelve un **disco de papel con un rótulo**
   (`data-cursor-label`: "Ver obra" en las cards y la foto del hero, "Ampliar"
   en la galería). Sobre la maqueta que gira (`[data-cursor="girar"]`) queda
-  el aro chico con dos flechitas de costado: un disco taparía la maqueta.
+  dos flechitas de costado de costado: un disco taparía la maqueta.
   Sobre campos de texto, iframes y `[data-cursor="no"]` se
   esconde y vuelve el cursor del sistema — escribir con un círculo encima del
   caret es peor que no tener cursor propio.
