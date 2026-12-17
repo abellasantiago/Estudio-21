@@ -2,10 +2,11 @@
  * SEO técnico del build: Open Graph y JSON-LD de cada página de `dist/`.
  * Sin servidor ni navegador: lee los HTML.
  *
- * Anda con cualquier `base`: la deduce del canonical de la home. Para
- * probarlo contra el build de GitHub Pages (base '/Estudio-21'):
- *   GITHUB_ACTIONS=true npx astro build --outDir <carpeta>
- *   E21_DIST=<carpeta>/ node --test tests/build/seo.test.mjs
+ * Anda con cualquier `base`: la deduce del canonical de la home o, si no hay
+ * (la vista previa va toda con noindex y sin canonical), de `E21_BASE`. Para
+ * probarlo contra el build de la vista previa de GitHub Pages:
+ *   E21_BASE=/Estudio-21 E21_VISTA_PREVIA=1 npx astro build --outDir <carpeta>
+ *   E21_BASE=/Estudio-21 E21_DIST=<carpeta>/ node --test tests/build/seo.test.mjs
  *
  * Requiere `npm run build` antes.
  */
@@ -51,7 +52,9 @@ const meta = (html, prop) =>
 /** La base del sitio ('/' o '/Estudio-21/'), según el canonical de la home. */
 const home = paginas.find((p) => p.ruta === '/index.html');
 const canonicalHome = home?.html.match(/<link[^>]*rel="canonical"[^>]*href="([^"]+)"/)?.[1];
-const BASE = canonicalHome ? new URL(canonicalHome).pathname : '/';
+const BASE = canonicalHome
+  ? new URL(canonicalHome).pathname
+  : (process.env.E21_BASE || '/').replace(/\/?$/, '/');
 
 /** ¿Esta URL absoluta del sitio apunta a un archivo que existe en dist? */
 function existeEnDist(abs) {

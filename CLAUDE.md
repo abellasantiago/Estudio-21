@@ -106,15 +106,54 @@ trabajo pendiente de mergear. Un push a `main` también publica el sitio.
 **GitHub Pages** vía Actions (`.github/workflows/deploy.yml`): cada push a `main`
 buildea y publica automáticamente en `https://abellasantiago.github.io/Estudio-21/`
 (hay que habilitar `Settings → Pages → Source: GitHub Actions` una vez, del lado de
-GitHub). `astro.config.mjs` setea `base: '/Estudio-21'` **solo** cuando
-`process.env.GITHUB_ACTIONS === 'true'`; fuera de ahí (`npm run build` local, o el
-build en el hosting del dominio real) `base` es `'/'`. Por eso **todo link o asset
+GitHub). **Esa dirección es una VISTA PREVIA de trabajo**: nadie entra por ahí y el
+sitio oficial va a ser `https://estudio21arq.com/` (hoy todavía es el WordPress
+viejo; cómo se va a publicar el nuevo no está decidido).
+
+La vista previa se arma con **dos variables que pone `deploy.yml`** en el paso de
+build, y no mirando si el build corre en GitHub (así era hasta el 2026-12-17: el
+sitio definitivo también podría publicarse desde GitHub y no debe heredarlas):
+- **`E21_BASE=/Estudio-21`** → `base` (el sitio vive en una subcarpeta del dominio).
+- **`E21_VISTA_PREVIA=1`** → **todas las páginas con `robots: noindex` y sin
+  canonical** (`BaseHead.astro`, vía `vite.define` en `astro.config.mjs`), para
+  que Google no tome la vista previa por una copia del sitio oficial.
+Sin ellas (`npm run build` local, o el sitio definitivo) `base` es `'/'` y las
+páginas se indexan. `site` es siempre `https://estudio21arq.com`, el dominio
+definitivo: por eso en la vista previa el canonical, la `og:image` y el sitemap
+apuntan a direcciones que hoy no existen (el WordPress no las tiene), y un link
+a la vista previa compartido por WhatsApp sale sin foto. Se acepta: nadie la
+comparte, y el día de la mudanza todo eso pasa a ser cierto sin tocar nada.
+Por eso **todo link o asset
 interno escrito a mano debe ir prefijado con `` `${import.meta.env.BASE_URL...}` ``**
 (patrón: `const base = import.meta.env.BASE_URL.replace(/\/$/, '')` en el frontmatter,
 `href={`${base}/algo`}`) en vez de `href="/algo"` — un absoluto hardcodeado se rompe
 en Pages porque el sitio no vive en la raíz del dominio. Las imágenes que pasan por
-`<Image>/<Picture>` de Astro ya resuelven el base solas. Cuando haya dominio propio,
-Pages queda como preview/staging gratis y no hace falta tocar nada de esto.
+`<Image>/<Picture>` de Astro ya resuelven el base solas.
+
+### El día de la mudanza a `estudio21arq.com`
+Todavía no se sabe dónde se va a publicar el sitio definitivo (GitHub Pages con
+dominio propio, Cloudflare Pages, Netlify, el hosting actual…). Pase lo que pase,
+hay que hacer esto:
+1. **Build del sitio definitivo SIN `E21_BASE` ni `E21_VISTA_PREVIA`**: con
+   `base` en `'/'` y sin noindex. ⚠ Si se publica desde el mismo `deploy.yml`
+   con dominio propio, hay que **borrar esas dos variables** del paso de build:
+   con ellas el sitio sale entero con `/Estudio-21` adelante (roto) y con
+   noindex (invisible para Google). Si la vista previa se quiere conservar en
+   paralelo, va en otro workflow.
+2. **Redirecciones 301 desde las URLs del WordPress.** Hoy un proyecto vive en
+   `estudio21arq.com/<slug>/` y en el sitio nuevo es `/proyectos/<slug>/`. Sin
+   las redirecciones, los links que ya circulan y lo que Google tiene guardado
+   dan 404. Cómo se escriben depende del hosting (`_redirects` en Netlify y
+   Cloudflare Pages; GitHub Pages no tiene redirecciones de servidor: ahí
+   haría falta una página por URL vieja con `meta refresh` + canonical).
+   Antes de mudar, sacar la lista completa de URLs del WordPress (su sitemap).
+3. **Verificar después de publicar**: que `/sitemap-index.xml`, el canonical
+   y la `og:image` de la home y de una ficha respondan 200; probar la vista
+   previa de un link en WhatsApp; y dar de alta el dominio en Google Search
+   Console con el sitemap nuevo.
+4. `public/robots.txt` ya apunta a `https://estudio21arq.com/sitemap-index.xml`:
+   no hay que tocarlo si el dominio queda ése.
+5. Los headers de caché de `/_astro/` (ver "Pendientes antes de publicar").
 
 ## Contenido y datos
 
@@ -677,10 +716,34 @@ clara (ver "Temas"), y su propio fondo `#0E0D0C`.
     acercamiento (0,9) y gana el foco a la izquierda. Sin lienzo, las verticales
     se achican igual con `scale` (`--al`, sólo en el escritorio).
   - **La primera foto (Chaná I) va `eager` + `fetchpriority=high`** — es la
-    imagen grande de la carga; las otras seis bajan recién cuando el hero quedó
-    a la vista (el script les cambia `loading`).
+    imagen grande de la carga. **Las otras seis bajan DE A UNA** (2026-12-17,
+    `pedir` en `hero.ts`): al entrar se pide la segunda y, cada vez que cambia
+    la obra, la siguiente a ésa, así siempre hay una esperando. En un teléfono
+    nunca se piden más; con mouse (donde se puede saltar a cualquier obra por
+    el índice) el resto baja también, pero una detrás de otra y con el
+    navegador libre (`requestIdleCallback`).
+    ⚠ **El `loading="lazy"` solo no alcanza**: las siete están apiladas DENTRO
+    de la pantalla (transparentes) y el lazy mira la posición, no la opacidad,
+    así que bajaban las siete de entrada. Por eso una foto no pedida va con
+    `display:none` (`.hx-foto:not(.is-pedida) picture`) y el script le pone
+    `.is-pedida`.
+    ⚠ Y **cada foto se decodifica con `img.decode()` antes de subirla al
+    lienzo**: `texImage2D` con una imagen sin decodificar la decodificaba en el
+    hilo principal, de una.
+    Medido (Chrome por CDP, CPU ×4, caché fría, A/B intercalado, mediana de 3):
+    en un teléfono 412×915 a 2,6×, los primeros 5 s pasaron de **3.435 a
+    1.414 KB**, el bloqueo del hilo principal de 1.826 a 822 ms y el peor
+    tirón de **1.218 a 170 ms**; en una compu 1440×900 a 2×, el peor tirón de
+    1.099 a 401 ms (lo que queda es el armado inicial de la página, el
+    arranque del lienzo —~165 ms, la compilación del shader— y el del
+    layout, no las fotos).
   - El `sizes` multiplica por la proporción de cada foto contra su caja (~1 en
-    escritorio, ~0,46 en el teléfono), igual que las cards.
+    escritorio, ~0,46 en el teléfono), igual que las cards, **y divide por la
+    densidad de pantalla por encima de 1,5** (tramos `min-resolution` de 2, 2,625
+    y 3): el lienzo dibuja a 1,5× como máximo, así que pedir para 2,6× era bajar
+    casi el doble de píxeles de los que llegan a la pantalla. Lo que se nota es
+    el respaldo sin lienzo (menos movimiento o sin WebGL), que en un teléfono de
+    3× queda a 1,5×, debajo del velo.
   - El lienzo se dibuja a `devicePixelRatio` **topado en 1,5** y sólo con el hero
     a la vista y la pestaña visible.
 - **La luz que sigue al cursor** es un disco de 1100px que se MUEVE con
@@ -2663,10 +2726,12 @@ para otro ejecutable). Nada de Playwright ni Puppeteer.
   página). Necesita un `npm run build` local (con `base` = `/`). Los dos que
   recorren `dist/` saltean `showroom/`, que es un sitio de terceros con
   plantillas que se resuelven en el navegador — ver "Showroom 3D".
-  `tests/build/seo.test.mjs` deduce el `base` del canonical, así que también
-  se puede correr contra el build de Pages:
-  `GITHUB_ACTIONS=true npx astro build --outDir <carpeta>` y después
-  `E21_DIST=<carpeta>/ node --test tests/build/seo.test.mjs`.
+  `tests/build/seo.test.mjs` deduce el `base` del canonical (o, si no hay,
+  de `E21_BASE`), así que también se puede correr contra el build de la vista
+  previa: `E21_BASE=/Estudio-21 E21_VISTA_PREVIA=1 npx astro build --outDir
+  <carpeta>` y después `E21_BASE=/Estudio-21 E21_DIST=<carpeta>/ node --test
+  tests/build/seo.test.mjs`. ⚠ En Git Bash hace falta `MSYS_NO_PATHCONV=1`
+  delante: si no, convierte `/Estudio-21` en una ruta de Windows.
 - `npm test` — todo, incluido `tests/e2e/`, que pide `npm run build && npm run
   preview` en otra terminal (o `E21_URL`); sin servidor esas pruebas se saltean
   y lo dicen. Cubren: humo de las 11 páginas en escritorio, celular y con menos
@@ -2891,7 +2956,11 @@ escritorio, que siempre recibió el archivo justo.
 
 ## Pendientes antes de publicar
 
-- **Dominio real** en `site` (`astro.config.mjs`) + `public/robots.txt` — de ahí salen canonical, sitemap y URLs absolutas de OG (y los `@id`/`url` del JSON-LD). Hoy es el placeholder `estudio21arq.com`: mientras siga así, todo eso apunta a un dominio que no es el del sitio.
+- **Mudar el sitio a `estudio21arq.com`**: `site` ya es ése (es el dominio
+  definitivo, hoy todavía con el WordPress viejo). Falta decidir dónde se
+  publica y seguir los pasos de "Deploy" → "El día de la mudanza"
+  (sobre todo: el build definitivo sin las variables de la vista previa, y las
+  redirecciones 301 desde las URLs del WordPress).
 - **Caché de largo plazo para `/_astro/`** — no se puede desde el repo. GitHub
   Pages manda `Cache-Control: max-age=600` a TODO, incluidos los archivos de
   `/_astro/`, que llevan hash en el nombre y nunca cambian: a los 10 minutos el

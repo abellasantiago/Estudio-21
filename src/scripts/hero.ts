@@ -173,7 +173,23 @@ function crearLienzo(
   let perdido = false;
   const DUR = 1500;
 
+  // Antes de subir una foto a la GPU se DECODIFICA aparte (`decode()`, fuera
+  // del hilo principal): `texImage2D` con una imagen sin decodificar la
+  // decodifica ahí mismo, de una y en el hilo principal — con un AVIF de
+  // 2000px eso eran cientos de milisegundos de teléfono trabado.
+  const decodificando: boolean[] = imgs.map(() => false);
   function subir(i: number): void {
+    const img = imgs[i];
+    if (!img || !img.complete || !img.naturalWidth || perdido || decodificando[i]) return;
+    decodificando[i] = true;
+    const listo = () => {
+      decodificando[i] = false;
+      subirYa(i);
+    };
+    if (img.decode) img.decode().then(listo, listo);
+    else listo();
+  }
+  function subirYa(i: number): void {
     const img = imgs[i];
     if (!img || !img.complete || !img.naturalWidth || perdido) return;
     if (!tex[i]) tex[i] = g.createTexture();
@@ -307,6 +323,41 @@ export function initHero(): void {
   const fino = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
   let act = 0;
 
+  /* ---------- las fotos, de a una ----------
+     Al cargar baja sólo la primera (Hero.astro); la que sigue se pide al
+     entrar y, cada vez que cambia la obra, la siguiente a ésa: siempre hay
+     una esperando, y en un teléfono nunca bajan las siete. Con mouse se
+     puede saltar a cualquier obra pasando por el índice, así que ahí el resto
+     baja también, pero DE A UNA y con el navegador libre: cada foto espera a
+     que termine la anterior. */
+  const pedidas = fotos.map((f) => f.classList.contains('is-pedida'));
+  function pedir(i: number): void {
+    i = ((i % N) + N) % N;
+    if (pedidas[i]) return;
+    pedidas[i] = true;
+    fotos[i]!.classList.add('is-pedida');
+    const img = imgs[i];
+    if (img) img.loading = 'eager';
+  }
+  const ocioso = (fn: () => void) =>
+    'requestIdleCallback' in window ? window.requestIdleCallback(fn, { timeout: 3000 }) : setTimeout(fn, 300);
+  function precargarResto(): void {
+    const i = pedidas.indexOf(false);
+    if (i < 0) return;
+    // espera a que la última pedida haya llegado (o fallado) antes de seguir
+    const enCurso = imgs.find((img, k) => pedidas[k] && !img.complete);
+    if (enCurso) {
+      const seguir = () => precargarResto();
+      enCurso.addEventListener('load', seguir, { once: true });
+      enCurso.addEventListener('error', seguir, { once: true });
+      return;
+    }
+    ocioso(() => {
+      pedir(i);
+      precargarResto();
+    });
+  }
+
   /* ---------- la entrada ---------- */
   let entro = false;
   function entrar(): void {
@@ -314,8 +365,9 @@ export function initHero(): void {
     entro = true;
     hx!.classList.add('hx--in');
     window.setTimeout(() => hx!.classList.add('hx--listo'), 2800);
-    // las demás fotos bajan recién ahora: no compiten con la carga
-    for (const img of imgs) if (img.loading === 'lazy') img.loading = 'eager';
+    // recién ahora baja la segunda foto: no compite con la carga
+    pedir(1);
+    if (fino) precargarResto();
     if (!reduce) hx!.classList.add('is-auto');
   }
   const w = window as unknown as { __e21HeroReady?: boolean };
@@ -344,6 +396,8 @@ export function initHero(): void {
     i = ((i % N) + N) % N;
     if (i === act) return;
     act = i;
+    pedir(i); // por si se saltó a una que todavía no estaba
+    pedir(i + 1);
     items.forEach((it, k) => it.classList.toggle('is-act', k === i));
     fotos.forEach((f, k) => f.classList.toggle('is-act', k === i));
     if (ver) ver.href = items[i]!.href;

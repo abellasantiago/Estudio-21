@@ -60,6 +60,12 @@
   opacity: 1;
   transform: scale(1.02);
 }
+/* Una foto que el script todavía no pidió no existe para el navegador: con
+   `display:none` el lazy-load no la baja. Sin eso bajaban las siete de
+   entrada, porque están apiladas dentro de la pantalla (ver Hero.astro). */
+.hx-foto:not(.is-pedida) picture {
+  display: none;
+}
 .hx-foto picture {
   display: block;
   width: 100%;

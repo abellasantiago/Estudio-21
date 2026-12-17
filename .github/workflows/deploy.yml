@@ -48,8 +48,15 @@ jobs:
           restore-keys: |
             astro-assets-
 
+      # Esto publica la VISTA PREVIA (abellasantiago.github.io/Estudio-21/):
+      # en una subcarpeta y sin indexar. Si algún día se publica el sitio
+      # DEFINITIVO desde acá, con estudio21arq.com, se borran estas dos
+      # variables (ver CLAUDE.md → "Deploy" → "El día de la mudanza").
       - name: Build
         run: npm run build
+        env:
+          E21_BASE: /Estudio-21
+          E21_VISTA_PREVIA: '1'
 
       - name: Setup Pages
         uses: actions/configure-pages@v5

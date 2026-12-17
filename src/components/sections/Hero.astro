@@ -17,7 +17,14 @@
  *     al cursor y el acercamiento lento. Ver el script de abajo.
  *
  * La primera foto (Chaná I) es la imagen grande de la carga: va eager y con
- * prioridad alta. Las demás bajan recién cuando el hero quedó a la vista.
+ * prioridad alta. Las demás NO bajan con la página: van con `display:none`
+ * hasta que el script las pide (`.is-pedida`), y el script pide nada más la
+ * siguiente a la que se ve — en una compu con mouse, además, el resto de a
+ * una cuando el navegador está libre (ver `pedir` en hero.ts).
+ * ⚠ El `loading="lazy"` solo NO alcanzaba: las siete fotos están apiladas
+ * DENTRO de la pantalla (transparentes, pero ahí), y el lazy del navegador
+ * mira la posición, no la opacidad: bajaban las siete de entrada — 3,1 MB en
+ * un teléfono, medido.
  */
 import { getCollection } from 'astro:content';
 import { Picture } from 'astro:assets';
@@ -79,11 +86,26 @@ const letras = (t: string) => Array.from(t).map((c) => (c === ' ' ? ' ' : c));
 // Una foto más ancha que su caja llena el ALTO y se pasa de ancho, así que el
 // `sizes` se multiplica por esa proporción, como en las cards (ver "Fotos" en
 // CLAUDE.md). El 1,08 es el acercamiento del lienzo.
+// Y se divide por la densidad de pantalla por encima de 1,5: el lienzo, que es
+// lo que se ve, dibuja a `devicePixelRatio` topado en 1,5 (`medir` en
+// hero.ts), así que en un teléfono de 2,6× pedir para 2,6× era bajar casi el
+// doble de píxeles de los que llegan a la pantalla. `sizes` no sabe de
+// densidades, pero sí de media queries: un tramo por escalón común.
+const DPR_TOPE = 1.5;
+const DENSIDADES = [3, 2.625, 2] as const;
 const sizesDe = (img: ImageMetadata) => {
   const ar = img.width / img.height;
-  const fM = Math.max(1, ar / 0.46) * 1.08;
-  const fD = Math.max(1, ar / 1) * 1.08;
-  return `(max-width: 900px) ${Math.round(100 * fM)}vw, ${Math.round(62 * fD)}vw`;
+  const fM = Math.max(1, ar / 0.46) * 1.08 * 100;
+  const fD = Math.max(1, ar / 1) * 1.08 * 62;
+  // de mayor a menor densidad: gana el primer tramo que coincide
+  const tramos = (q: string, vw: number) =>
+    DENSIDADES.map((d) => `${q}(min-resolution: ${d - 0.125}dppx) ${Math.round((vw * DPR_TOPE) / d)}vw`);
+  return [
+    ...tramos('(max-width: 900px) and ', fM),
+    `(max-width: 900px) ${Math.round(fM)}vw`,
+    ...tramos('', fD),
+    `${Math.round(fD)}vw`,
+  ].join(', ');
 };
 
 // la entrada al showroom 3D (la ventana del hero viejo, 2026-12-06): el primer
@@ -99,7 +121,7 @@ const swHref = conShowroom ? `${base}/showroom/${conShowroom.data.slug}/` : '';
     <div class="hx-fotos" data-hx-fotos>
       {
         slides.map((s, i) => (
-          <div class={`hx-foto${i === 0 ? ' is-act' : ''}`} data-i={i}>
+          <div class={`hx-foto${i === 0 ? ' is-act is-pedida' : ''}`} data-i={i}>
             <Picture
               src={s.portada}
               formats={['avif', 'webp']}
