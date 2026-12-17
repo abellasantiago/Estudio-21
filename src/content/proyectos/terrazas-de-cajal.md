@@ -13,7 +13,7 @@ portadaFoco: "50% 50%"
 portadaZoom: 1
 ---
 
-Terrazas de Cajal es un edificio de cinco plantas en Ramón y Cajal 2462, en La
+Terrazas de Cajal es un edificio de cinco pisos de unidades en Ramón y Cajal 2462, en La
 Blanqueada: una zona residencial consolidada, a pocos metros de Av. Luis Alberto
 de Herrera y Av. Rivera, con fácil acceso a centros educativos, al Montevideo
 Shopping y al Parque Batlle.

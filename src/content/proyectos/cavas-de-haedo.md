@@ -8,7 +8,7 @@ direccion: Diego Lamas 1388
 coords: [-56.1526, -34.90362]
 anio: 2022
 unidades: 6
-metros: 480 # ESTIMADO (~80 m²/unidad, promedio de los otros proyectos); no es dato oficial
+metros: 509
 portadaFoco: "50% 50%"
 portadaZoom: 1
 ---

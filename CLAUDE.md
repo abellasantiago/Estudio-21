@@ -2307,7 +2307,7 @@ como siempre y no se pierde nada.
     `Place` (Sushi WOK). Dirección y `geo` salen del frontmatter, las mismas del
     mapa. Antes las diez eran `Residence`, el restaurante incluido.
   · **Nada inventado**: sin código postal, coordenadas ni horarios del estudio,
-    y sin m² (uno de los diez es una estimación). Si un dato no está en
+    y sin m². Si un dato no está en
     `site.ts` o en el frontmatter, no va.
 - **La 404 lleva `robots: noindex` y no lleva canonical** (prop `noindex` de
   `BaseLayout`), y su título es un `<h1>`. Tenía canonical a `/404/`, una URL que
@@ -2900,10 +2900,8 @@ escritorio, que siempre recibió el archivo justo.
   Netlify, Cloudflare Pages: `/_astro/*` con `public, max-age=31536000,
   immutable`; el HTML sin caché largo). Es lo único que Lighthouse sigue
   marcando en rendimiento ("uses-long-cache-ttl").
-- **m² de Cavas de Haedo**: es **estimado** (~80 m²/unidad, promedio de los
-  otros proyectos), no es dato oficial. Es el único que queda estimado: los
-  años y los m² de Villa Platero, Vila Rodona y Chaná I los dio el estudio
-  (los tres entregan en 2028).
+- **m² de Cavas de Haedo**: 509, dato real confirmado por el estudio
+  (2026-12-17); ya no queda ningún m² estimado.
 - **`formEndpoint`** en `src/data/site.ts` (hoy `null`): sin eso el formulario
   de Contacto abre el cliente de mail del visitante en vez de mandarse solo.
   Es lo primero de esta lista. Ver "Contacto".
