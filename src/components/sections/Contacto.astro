@@ -96,7 +96,7 @@ const [mailUsuario, mailDominio] = site.email.split('@');
               <div class="cf-chips">
                 {INTERESES.map((op, i) => (
                   <span class="cf-chip">
-                    <input class="sr-only" type="radio" name="Interés" id={`cf-i${i}`} value={op} />
+                    <input class="sr-only" type="radio" name="Asunto" id={`cf-i${i}`} value={op} />
                     <label for={`cf-i${i}`}>{op}</label>
                   </span>
                 ))}
@@ -192,7 +192,7 @@ const [mailUsuario, mailDominio] = site.email.split('@');
       const cuerpo = [
         `Nombre: ${campo('Nombre')}`,
         `Email: ${campo('email')}`,
-        campo('Interés') ? `Interés: ${campo('Interés')}` : '',
+        campo('Asunto') ? `Asunto: ${campo('Asunto')}` : '',
         '',
         campo('Mensaje') || '(sin mensaje)',
       ]
@@ -217,7 +217,7 @@ const [mailUsuario, mailDominio] = site.email.split('@');
       // El mail tiene que leerse como el de una persona: su nombre de
       // remitente y un asunto en castellano.
       const datos = new FormData(form);
-      const interes = campo('Interés');
+      const interes = campo('Asunto');
       datos.set('from_name', campo('Nombre'));
       datos.set(
         'subject',

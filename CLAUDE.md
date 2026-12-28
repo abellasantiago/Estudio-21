@@ -1413,8 +1413,9 @@ sin una decisión nueva del estudio**.
     cambiar el remitente es pago): el script pone de remitente el nombre de quien
     escribe y de asunto "Consulta por invertir", "Consulta por un proyecto" o
     "Consulta desde la web", y "Responder" le llega a su `email`. Los `name` de
-    los campos (`Nombre`, `Interés`, `Mensaje`) son los títulos que se leen en el
-    mail. Con `formEndpoint` en `null` el formulario no se rompe: arma el correo
+    los campos (`Nombre`, `Asunto`, `Mensaje`) son los títulos que se leen en el
+    mail, y ⚠ **van sin tildes**: Web3Forms los decodifica mal ("Interés" llegaba
+    como "InterÃ©s"). Con `formEndpoint` en `null` el formulario no se rompe: arma el correo
     y lo abre en el cliente de mail del visitante.
   - **Sin JS se manda igual**: con servicio, el `action` es el POST de siempre
     y se ve la página de gracias del servicio; sin servicio, el `action` es un

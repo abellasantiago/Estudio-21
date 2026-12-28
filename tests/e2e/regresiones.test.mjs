@@ -207,6 +207,8 @@ test('formulario: el mail sale a nombre de quien escribe', { skip: saltear, time
     const campos = Object.fromEntries(
       [...cuerpo.matchAll(/name="([^"]+)"\r\n\r\n([^\r]*)/g)].map((m) => [m[1], m[2]]),
     );
+    // Web3Forms decodifica mal los nombres de campo con tildes.
+    assert.deepEqual(Object.keys(campos).filter((k) => /[^\x20-\x7e]/.test(k)), []);
     assert.equal(campos.from_name, 'Ana Perez');
     assert.equal(campos.subject, 'Consulta por invertir');
     assert.equal(campos.email, 'ana@example.com');
