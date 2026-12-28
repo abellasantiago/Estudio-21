@@ -1404,14 +1404,14 @@ sin una decisión nueva del estudio**.
   - **El encabezado de la lámina es sólo "Dejanos tus datos"**: tuvo a la
     derecha un rótulo mono "24 h hábiles" y se sacó (2026-11-12, decisión del
     estudio).
-  - ⚠ **A dónde se manda: `formEndpoint` en `src/data/site.ts`, hoy en
-    `null`.** El sitio es estático (GitHub Pages): no hay servidor propio que
-    reciba un POST, así que lo recibe un servicio que lo reenvía por mail
-    (Formspree, 50 consultas al mes gratis; Web3Forms, 250). **Mientras sea
-    `null` el formulario no se rompe**: arma el correo con los datos ya
-    escritos y lo abre en el cliente de mail del visitante. Eso es un respaldo,
-    no un envío —puede no haber cliente configurado—, así que es lo primero a
-    completar antes de publicar.
+  - **A dónde se manda: a Formspree** (`formEndpoint` en `src/data/site.ts`,
+    desde el 2026-12-28; 50 consultas al mes gratis). El sitio es estático
+    (GitHub Pages): no hay servidor propio que reciba un POST, así que lo recibe
+    ese servicio y lo reenvía por mail; la casilla de destino se cambia en la
+    cuenta de Formspree. ⚠ Se manda por `fetch`, y Formspree rechaza esos envíos
+    si el formulario tiene activado su reCAPTCHA. Con `null` el formulario no se
+    rompe: arma el correo con los datos ya escritos y lo abre en el cliente de
+    mail del visitante, que es un respaldo y no un envío.
   - **Sin JS se manda igual**: con servicio, el `action` es el POST de siempre
     y se ve la página de gracias del servicio; sin servicio, el `action` es un
     `mailto:` con `enctype="text/plain"`. **Con JS no se sale nunca de la
@@ -1434,11 +1434,9 @@ sin una decisión nueva del estudio**.
   - El aviso de resultado se oculta con **`:empty`** y no con una clase: así la
     región viva (`role="status"`) existe desde el principio y el lector de
     pantalla anuncia el cambio apenas se le escribe el texto.
-  - ⚠ **El plazo de respuesta sigue en un solo lugar: el aviso de éxito**
-    ("Te respondemos a <mail> dentro de las 24 horas hábiles", en el script
-    de `Contacto.astro`). Es una promesa del estudio, no una decisión de
-    diseño: si no se contesta en ese plazo, el formulario es peor que no
-    tenerlo. Confirmarla antes de publicar o sacarla también de ahí.
+  - **El sitio no promete un plazo de respuesta**: el aviso de éxito dice "Te
+    respondemos a <mail> a la brevedad" (2026-12-28, decisión del estudio; antes
+    decía "dentro de las 24 horas hábiles"). No volver a poner un número.
 - **Los canales directos**, debajo del texto: tres filas, en este orden — **Escribinos** (el mail real
   `estudiodearquitectos21@gmail.com`), **WhatsApp** (`099 421 576`) y **Dónde
   estamos** (la dirección del estudio). El mail va primero porque la lista es
@@ -2812,8 +2810,8 @@ KB de arriba siguen sirviendo de orden de magnitud porque las dominan las fotos.
 CLS 0 en todas; TBT ≤ 114 ms (móvil, Sushi WOK, igual que antes). Accesibilidad
 100 y SEO 100 en todas, salvo **SEO 66 en la 404, a propósito** (`noindex`).
 **Buenas prácticas 78–79 en la home sobre HTTPS** por el formulario de Contacto:
-con `formEndpoint` en `null` su `action` es `mailto:` y Chrome lo marca como
-envío inseguro. Se va solo al completar ese pendiente (sobre HTTP no aparece).
+cuando se midió, `formEndpoint` era `null`, su `action` era `mailto:` y Chrome lo
+marca como envío inseguro. Con Formspree ya no debería aparecer (sin volver a medir).
 
 **Costo de frame al scrollear.** Trazas de Chrome (`Tracing` por CDP) con GPU
 real —no headless, que rasteriza por software y tapa las diferencias—, a
@@ -2950,9 +2948,10 @@ escritorio, que siempre recibió el archivo justo.
 
 ## Pendientes antes de publicar
 
-- **Terminar la mudanza a `estudio21arq.com`**: el código ya está listo; falta
-  cargar el dominio en GitHub, publicar y cambiar los DNS (ver "Deploy" →
-  "Dominio y mudanza desde el WordPress").
+- **Cerrar la mudanza a `estudio21arq.com`**: el sitio está publicado ahí desde el
+  2026-12-28. Falta tildar "Enforce HTTPS" en GitHub cuando emita el certificado
+  y dar de alta el dominio en Google Search Console (ver "Deploy" → "Dominio y
+  mudanza desde el WordPress").
 - **Caché de largo plazo para `/_astro/`** — no se puede desde el repo. GitHub
   Pages manda `Cache-Control: max-age=600` a TODO, incluidos los archivos de
   `/_astro/`, que llevan hash en el nombre y nunca cambian: a los 10 minutos el
@@ -2963,9 +2962,6 @@ escritorio, que siempre recibió el archivo justo.
   marcando en rendimiento ("uses-long-cache-ttl").
 - **m² de Cavas de Haedo**: 509, dato real confirmado por el estudio
   (2026-12-17); ya no queda ningún m² estimado.
-- **`formEndpoint`** en `src/data/site.ts` (hoy `null`): sin eso el formulario
-  de Contacto abre el cliente de mail del visitante en vez de mandarse solo.
-  Es lo primero de esta lista. Ver "Contacto".
 - **Instagram** en `src/data/site.ts` (hoy `null`): si se completa, aparece solo como una fila más de Contacto.
 - **Confirmar con el estudio que las direcciones exactas se publican**: la ficha
   muestra calle y número bajo el mapa (`direccion` en el frontmatter). Si para

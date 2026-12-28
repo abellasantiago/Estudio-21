@@ -191,11 +191,7 @@ pisar nada: `node scripts/generar-marca.mjs <carpeta>`.
 
 ## Antes de publicar (PENDIENTE)
 
-- [ ] **Dominio:** cargar `estudio21arq.com` en GitHub Pages y apuntar los DNS
-      (pasos en "Deploy", en [`CLAUDE.md`](CLAUDE.md)).
-- [ ] **Formulario de Contacto:** completar `formEndpoint` en `src/data/site.ts`
-      (Formspree o Web3Forms). Mientras sea `null`, el formulario abre el
-      cliente de mail del visitante en vez de mandarse solo.
+- [ ] **Dominio:** tildar "Enforce HTTPS" en GitHub Pages cuando esté el certificado.
 - [ ] **m² de Cavas de Haedo:** hoy es una estimación, no un dato del estudio.
 - [ ] **Instagram** en `src/data/site.ts` (si se completa, aparece solo en Contacto).
 - [ ] La lista completa y su porqué están en "Pendientes antes de publicar", en

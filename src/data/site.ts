@@ -29,15 +29,14 @@ export const site = {
   // PENDIENTE: completar si querés sumarlo al sitio.
   instagram: null as string | null, // ej. 'https://instagram.com/...'
   // A dónde manda el formulario de Contacto. El sitio es estático (GitHub
-  // Pages): no hay servidor propio que reciba un POST, así que lo recibe un
-  // servicio que lo reenvía por mail — Formspree (50 consultas al mes gratis)
-  // o Web3Forms (250). Se crea la cuenta con `email` de acá arriba y se pega
-  // la URL que dan, de la forma 'https://formspree.io/f/XXXXXXX'.
-  // MIENTRAS SEA null el formulario NO se rompe: arma el correo con los datos
-  // ya escritos y lo abre en el cliente de mail del visitante. Eso es un
-  // respaldo, no un envío (puede no haber cliente configurado), así que es lo
-  // primero a completar antes de publicar.
-  formEndpoint: null as string | null,
+  // Pages): no hay servidor propio que reciba un POST, así que lo recibe
+  // Formspree (50 consultas al mes gratis), que lo reenvía por mail. A qué
+  // casilla llega se configura en la cuenta de Formspree, no acá. No es un
+  // secreto: viaja en el HTML.
+  // Con `null` el formulario no se rompe: arma el correo con los datos ya
+  // escritos y lo abre en el cliente de mail del visitante. Es un respaldo, no
+  // un envío (puede no haber cliente configurado).
+  formEndpoint: 'https://formspree.io/f/mgaydone' as string | null,
   // Imagen por defecto para compartir (Open Graph / Twitter), en public/.
   // 1200×630, logo sobre papel; la genera scripts/generar-marca.mjs (BaseHead
   // declara esas medidas y le suma el `base`). Para proyectos con portada,

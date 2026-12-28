@@ -7,10 +7,9 @@
  * oscura apoyada sobre la tinta de la sección. En una columna el orden pasa a
  * texto → formulario → canales: en el teléfono la acción va antes que los datos.
  *
- * A DÓNDE SE MANDA: ver `formEndpoint` en src/data/site.ts. Mientras no haya
- * servicio contratado, el formulario arma el correo y lo abre en el cliente de
- * mail del visitante — que no es lo mismo que mandarlo, pero tampoco es la
- * página en blanco de antes.
+ * A DÓNDE SE MANDA: a Formspree, ver `formEndpoint` en src/data/site.ts. Si
+ * fuera `null`, el formulario arma el correo y lo abre en el cliente de mail del
+ * visitante — que no es lo mismo que mandarlo, pero no se rompe.
  */
 import '../../styles/contacto.css';
 import { site, whatsappHref } from '../../data/site';
@@ -214,7 +213,7 @@ const [mailUsuario, mailDominio] = site.email.split('@');
         if (!r.ok) throw new Error(String(r.status));
         const nombre = campo('nombre').split(' ')[0];
         form.classList.add('es-enviado');
-        decir(`Listo${nombre ? `, ${nombre}` : ''}. Te respondemos a ${campo('email')} dentro de las 24 horas hábiles.`);
+        decir(`Listo${nombre ? `, ${nombre}` : ''}. Te respondemos a ${campo('email')} a la brevedad.`);
       } catch {
         if (boton) boton.disabled = false;
         decir(`No pudimos enviarlo. Escribinos a ${correo} o por WhatsApp.`, true);
