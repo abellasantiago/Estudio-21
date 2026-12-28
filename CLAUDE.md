@@ -1930,19 +1930,17 @@ encerrado. Donde el marco no entra (un teléfono) se navega como siempre, y
 ahí la vuelta la pone el propio showroom.
 
 - **Se publica desde `public/showroom/<slug>/`**, que Astro copia a `dist/` tal
-  cual, sin tocar un byte. Son **117 archivos y 18 MB** (en `dist/`, 21 MB: las
-  fotos de la entrada se suman aparte). Funciona ahí porque **todas sus rutas
+  cual, sin tocar un byte. Son **106 archivos y 17 MB** (las fotos de la entrada
+  se suman aparte). Funciona ahí porque **todas sus rutas
   internas son relativas**, así que le da igual colgar de `/` o de
   `/Estudio-21/` — no hay que prefijarle el `base` a nada, al revés que
   cualquier link escrito a mano del sitio.
 - **Es código de terceros y se trata como tal.** No se refactoriza, no se le
   pasa el formateador y no se le corren las herramientas del sitio encima; los
   únicos cambios locales van marcados con un comentario `<!-- e21: … -->` para
-  que se puedan rehacer si llega una versión nueva. Hoy hay **cuatro**:
+  que se puedan rehacer si llega una versión nueva. Hoy hay **tres**:
   · el favicon y el apple-touch-icon apuntan a los del sitio
     (`../../favicon-48.png`, etc.), así la pestaña no cambia de icono al entrar;
-  · el pie de su sección Contacto decía "Sitio: estudio21arq.com" apuntando a
-    un dominio que no existe, y hoy apunta a `../../`;
   · el bloque **`e21: MODO EMBEBIDO`**, al final del `<body>`: el único punto
     de contacto con el sitio que lo embebe. Está todo junto a propósito — si
     llega una versión nueva se vuelve a pegar ese bloque y no hay nada más que
@@ -1954,13 +1952,19 @@ ahí la vuelta la pone el propio showroom.
     dibuja: con la clase puesta recién al final, la portada se dibujaba un
     instante y el navegador se traía **288 KB que dentro del marco no se ven
     nunca** (medido: la carga pasó de 4.770 a 4.482 KB).
-- ⚠ **Al traerlo del artifact hay que sacarle el envoltorio de la plataforma.**
-  El `index.html` que entrega el artifact viene con un
-  `<!doctype html><html><head>…<body>` de más al principio y un
-  `</body></html>` al final, alrededor del documento real. Dejarlos puesto no
-  "se ve igual": el navegador reparsea el `<head>` verdadero dentro del
-  `<body>` y el import map puede quedar fuera de lugar. Lo que se copió son
-  las líneas 2..5287 del fuente del artifact.
+- **La fuente es el repo `Chana-I-Showroom`, carpeta `site/`** (vecino de éste
+  en el disco; hoy está copiado el `main` del 2026-12-28, commit `91f9615`, la
+  misma versión que el artifact `1798474989-b322`). Para traer una versión nueva:
+  · copiar `site/` acá con `rsync --delete`, **menos lo que no se publica**:
+    `a/fonts/`, `build/`, `unused/`, los `show_*` y los `.py`. El `--delete`
+    importa: cuando cambia una imagen o textura le cambian el nombre, y la
+    vieja queda huérfana;
+  · volver a pegar los tres parches `e21:` de la versión anterior;
+  · copiar el render del atardecer que use (`img/r/hero-dia*.webp`) a
+    `src/assets/showroom/chana-i.webp`, que es la foto de la lámina;
+  · buildear y correr `tests/e2e/showroom.test.mjs`.
+  ⚠ **No sacarlo del artifact publicado**: viene envuelto en un `<html>` de más
+  de la plataforma, y el import map puede quedar fuera de lugar.
 - ⚠ **Las herramientas del build saltean esa carpeta, por nombre.** Hay dos
   listas `SIN_TOCAR = ['showroom']`, con el mismo motivo y por separado:
   · `scripts/lib/minificar-inline.mjs` — la integración `e21:minificar-inline`
@@ -2002,7 +2006,7 @@ manda.
   `getPortadaShowroom` en `lib/images.ts`). Sin la foto el componente no se
   monta. Hoy sólo la tiene Chaná I.
 - **La portada es el render del atardecer del propio showroom**
-  (`img/r/hero-dia.webp`, copiado a `src/assets/showroom/chana-i.webp`): la
+  (`img/r/hero-dia2.webp`, copiado a `src/assets/showroom/chana-i.webp`): la
   imagen de la lámina es literalmente lo que se ve del otro lado. Queda en WebP
   —`optimizar-fotos.mjs` la saltea— porque el AVIF salía más pesado (ver la
   regla `MIN_AHORRO` en "Fotos").
@@ -2176,7 +2180,7 @@ no entra— navegar con el telón.
   quedan quietos en su lugar. Desde que va en la lámina no se volvió a pasar
   el auditor de píxeles.
 - **Cerrar destruye el iframe**, y no lo esconde: es lo que libera el contexto
-  WebGL y los 18 MB de modelo — escondido, el showroom seguiría dibujando
+  WebGL y los 17 MB de modelo — escondido, el showroom seguiría dibujando
   detrás mientras se lee la ficha. Cerrar desde adentro es el camino inverso:
   la foto vuelve a tapar la escena, **se destruye el iframe antes de encoger**
   (así el encogimiento no comparte el hilo con el motor 3D), el rectángulo
@@ -2244,8 +2248,8 @@ uno solo activo por vez:
   afuera, pedirle un segundo click es absurdo), se esconde su wordmark (el
   marco ya dice "Chaná I — Showroom": si no, el nombre queda dos veces), se le
   pasa al marco el progreso real de carga y se le avisa cuando Escape no lo usó
-  nadie de ese lado (su visor de renders y su ficha de unidad se lo quedan
-  primero, y eso está bien).
+  nadie de ese lado (su visor de renders, su estudio de sol y su ficha de
+  unidad se lo quedan primero, y eso está bien).
 
 ⚠ **El marco no lee el DOM del showroom**: todo lo que necesita saber viaja por
 `postMessage`, y el contrato son **cinco mensajes** — `hola` (señal de vida, lo
@@ -2694,7 +2698,7 @@ verificado que no se pueda scrollear en x de
   peso del artefacto de deploy, no del visitante— y es el precio de esa comodidad.
 - **`dist/` pesa ~213 MB y eso NO es lo que baja un visitante.** Son todas las
   variantes de todas las fotos (cada ancho en avif y en webp) más los originales
-  emitidos, y 21 MB del showroom 3D; cada visitante baja una sola variante de
+  emitidos, y 20 MB del showroom 3D; cada visitante baja una sola variante de
   cada foto que mira, y el showroom sólo si entra. El número a vigilar es el de
   "Fotos — formato, peso y entrega", no el de `du -sh dist`.
 
@@ -2787,13 +2791,14 @@ para otro ejecutable). Nada de Playwright ni Puppeteer.
   arma la secuencia que hay que probar), que con mouse siga entrando en un click,
   y que en siete tamaños —teléfonos, tablet y acostado— el hero entre entero y
   sin pisarse con el WhatsApp.
-  Y `tests/e2e/showroom.test.mjs`, el marco del showroom 3D: diez pruebas,
+  Y `tests/e2e/showroom.test.mjs`, el marco del showroom 3D: once pruebas,
   cada una reproduciendo un fallo que se confirmó en Chrome antes de
   corregirlo — que el showroom cargue en el rectángulo de la lámina y recién
   al avisar `listo` crezca (con recorrido intermedio, no de golpe), que abrir
   no mueva la ficha (el navbar y el paralaje de la lámina), que sus controles reciban el puntero y el foco (el `inert` que se
   comía el marco entero), que cerrar devuelva la ficha igual (scroll, inert,
-  foco, historial), el Escape reenviado desde adentro del iframe, el camino con
+  foco, historial), el Escape reenviado desde adentro del iframe (y que no cierre
+  el marco si lo usó el estudio de sol), el camino con
   menos movimiento, el camino que navega en un teléfono, y que el showroom
   suelto tenga vuelta al sitio sin taparse el menú, y que `/showroom/<slug>/`
   se sirva en `npm run dev` (esa última levanta su propio servidor de

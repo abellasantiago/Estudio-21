@@ -267,6 +267,39 @@ test('Escape desde adentro del iframe cierra el marco', { skip: saltear, timeout
 });
 
 // ---------------------------------------------------------------------------
+// Con el estudio de sol abierto, Escape lo cierra a ÉL: el marco se queda. El
+// bloque embebido lo reconoce por la clase `solon` del <body>, que la pone el
+// showroom: si una versión nueva la renombra, esta prueba avisa.
+// ---------------------------------------------------------------------------
+test('Escape con el estudio de sol abierto no cierra el marco', { skip: saltear, timeout: 60000 }, async () => {
+  const pag = await pagina();
+  try {
+    await pag.ir(BASE + '/showroom/chana-i/?embed=1', { esperaMs: 700 });
+    const r = await pag.evaluar(`(async () => {
+      const w = (ms) => new Promise((r) => setTimeout(r, ms));
+      let cierres = 0;
+      addEventListener('message', (e) => { if (e.data && e.data.t === 'cerrar') cierres++; });
+      const escape = async () => {
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        await w(150);
+        return cierres;
+      };
+      document.body.classList.add('solon');
+      const abierto = await escape();
+      document.body.classList.remove('solon');
+      const cerrado = await escape();
+      const html = await (await fetch(location.pathname)).text();
+      return { abierto, cerrado, clase: html.includes("classList.toggle('solon'") };
+    })()`);
+    assert.equal(r.abierto, 0, 'Escape cerró el marco con el estudio de sol abierto');
+    assert.equal(r.cerrado, 1, 'Escape no cerró el marco con el estudio de sol cerrado');
+    assert.equal(r.clase, true, 'el showroom ya no marca el estudio de sol con la clase `solon`');
+  } finally {
+    await pag.cerrarChrome();
+  }
+});
+
+// ---------------------------------------------------------------------------
 // Con menos movimiento no hay crecimiento ni telón: carga en la lámina y, al
 // estar listo, pasa a la ventana de una. Lo que no puede pasar es que no abra.
 // ---------------------------------------------------------------------------
