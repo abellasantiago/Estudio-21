@@ -147,9 +147,13 @@ en una copia que no viva en la raíz del dominio. Las imágenes que pasan por
   que no tiene equivalente (las notas del blog) da 404 a propósito. Lo cuida
   `tests/build/redirecciones.test.mjs`.
 - **Verificar después de publicar**: que `/sitemap-index.xml`, el canonical
-  y la `og:image` de la home y de una ficha respondan 200; probar la vista
-  previa de un link en WhatsApp; y dar de alta el dominio en Google Search
-  Console con el sitemap nuevo.
+  y la `og:image` de la home y de una ficha respondan 200; y probar la vista
+  previa de un link en WhatsApp.
+- **Google Search Console**: `estudio21arq.com` es una propiedad de tipo
+  Dominio (cubre `www` y http/https) en la cuenta de Google del estudio, con
+  `sitemap-index.xml` enviado (2026-12-28). ⚠ Se verifica con un registro `TXT`
+  `google-site-verification=…` en los DNS de Porkbun: si se borra, se pierde el
+  acceso a la propiedad.
 
 ## Contenido y datos
 
@@ -2955,9 +2959,8 @@ escritorio, que siempre recibió el archivo justo.
 
 ## Pendientes antes de publicar
 
-- **Cerrar la mudanza a `estudio21arq.com`**: el sitio está publicado ahí desde el
-  2026-12-28, ya con HTTPS. Falta dar de alta el dominio en Google Search
-  Console (ver "Deploy" → "Dominio y mudanza desde el WordPress").
+- **Revisar en Google Search Console que las 11 páginas queden indexadas** (se
+  pidió la indexación de todas el 2026-12-28).
 - **Caché de largo plazo para `/_astro/`** — no se puede desde el repo. GitHub
   Pages manda `Cache-Control: max-age=600` a TODO, incluidos los archivos de
   `/_astro/`, que llevan hash en el nombre y nunca cambian: a los 10 minutos el
