@@ -551,11 +551,11 @@ test('el showroom del sitio: Edificio y Unidades, y los links viejos caen parado
 });
 
 // ---------------------------------------------------------------------------
-// La barra de cristal (scripts/showroom/e21-barra.html): la gota va a donde
-// está el mouse, vuelve a la sección activa y la franja, ahora invisible, no
-// se queda con el puntero de la escena que se ve detrás.
+// La barra de cristal (scripts/showroom/e21-barra.html): la gota marca la
+// sección activa y sólo se mueve al hacer click, no al pasar el mouse; y la
+// franja, ahora invisible, no se queda con el puntero de la escena de atrás.
 // ---------------------------------------------------------------------------
-test('la barra del showroom: la gota sigue al mouse y vuelve a la sección', { skip: saltear, timeout: 60000 }, async () => {
+test('la barra del showroom: la gota se mueve con el click, no con el mouse', { skip: saltear, timeout: 60000 }, async () => {
   const pag = await pagina();
   try {
     await pag.ir(BASE + '/showroom/chana-i/', { esperaMs: 500 });
@@ -593,11 +593,12 @@ test('la barra del showroom: la gota sigue al mouse y vuelve a la sección', { s
       return [r.left + r.width / 2, r.top + r.height / 2];
     })()`);
     await mover(x, y);
-    assert.equal(await gota(), 'Unidades', 'la gota no fue a donde está el mouse');
-    await mover(x, 500);
-    assert.equal(await gota(), 'Edificio', 'la gota no volvió a la sección activa');
-    await pag.evaluar(`location.hash = 'plantas-n1'`);
-    assert.equal(await gota(), 'Unidades', 'la gota no siguió al cambio de sección');
+    assert.equal(await gota(), 'Edificio', 'la gota se fue con el mouse sin que hubiera click');
+    for (const type of ['mousePressed', 'mouseReleased']) {
+      await pag.enviar('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });
+    }
+    for (let i = 0; i < 50 && (await pag.evaluar(`location.hash`)) !== '#plantas-n1'; i++) await pag.esperar(100);
+    assert.equal(await gota(), 'Unidades', 'la gota no fue a la sección del click');
     const r = await pag.evaluar(`({
       actual: document.querySelector('#nav [aria-current]')?.textContent,
       vacio: !document.elementFromPoint(300, 28)?.closest('#topbar'),

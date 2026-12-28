@@ -2274,9 +2274,10 @@ no entra— navegar con el telón.
 tres). La franja blanca del showroom completo no existe en el del sitio: cada
 control —Edificio/Unidades al centro, día/noche a la derecha y, en el celular,
 la hamburguesa y el rótulo— va en su propia **cápsula de vidrio** sobre la escena.
-- Entre Edificio y Unidades hay una **gota** que se estira hasta la que tiene
-  el mouse (o el foco) y vuelve a la sección activa, con un reflejo que acompaña
-  al puntero. Con menos movimiento salta sin estirarse.
+- Entre Edificio y Unidades hay una **gota** que marca la sección en la que uno
+  está y se estira hasta la otra **sólo al cambiar de sección** (pedido del
+  estudio: pasar el mouse no la mueve). El hover deja un reflejo que acompaña al
+  puntero y un tinte leve. Con menos movimiento salta sin estirarse.
 - **Es sólo una capa**: links, rutas y la clase `on` los sigue manejando el
   showroom; el bloque los observa (`MutationObserver`) porque el módulo que los
   escribe corre después.
@@ -2865,7 +2866,7 @@ para otro ejecutable). Nada de Playwright ni Puppeteer.
   suelto tenga vuelta al sitio sin taparse el menú, que la tarjeta del hero se
   expanda sin mover la marca y el marco nazca de ella, que el showroom del sitio
   tenga sus dos secciones y los links viejos caigan en una que existe, que la gota
-  de su barra siga al mouse y vuelva, y que `/showroom/<slug>/`
+  de su barra se mueva con el click y no con el mouse, y que `/showroom/<slug>/`
   se sirva en `npm run dev` (esa última levanta su propio servidor de
   desarrollo, así que corre aunque no haya preview; ⚠ en Windows falla con
   `spawn npx ENOENT`, porque `npx` es un `.cmd` y sólo arranca con shell —

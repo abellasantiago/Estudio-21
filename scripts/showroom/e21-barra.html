@@ -5,8 +5,8 @@
 
      La franja blanca de arriba desaparece y cada control queda en su propia
      cápsula de vidrio, flotando sobre la escena. Entre Edificio y Unidades hay
-     una gota que se estira hasta la que tiene el mouse (o el foco) y vuelve a
-     la sección en la que uno está.
+     una gota que marca la sección en la que uno está: se estira hasta la otra
+     sólo al cambiar de sección. Pasar el mouse no la mueve; deja un reflejo.
 
      Es sólo una capa encima: los links, sus rutas y la clase `on` los sigue
      manejando el showroom. Sin este script la sección activa se marca igual
@@ -19,7 +19,7 @@
     --v-letra:#3d4149;--v-letra-on:#16181c;
     --v-gota:linear-gradient(180deg,#fff,rgba(255,255,255,.78));
     --v-gota-canto:inset 0 0 0 1px rgba(255,255,255,.9),0 3px 10px rgba(20,25,35,.18),0 1px 2px rgba(20,25,35,.14);
-    --v-luz:rgba(255,255,255,.75)}
+    --v-luz:rgba(255,255,255,.75);--v-roce:rgba(22,24,28,.06)}
   /* De noche el vidrio se oscurece. Sólo en Edificio: en Unidades la planta
      va siempre de día, sobre fondo claro, aunque afuera haya quedado de noche. */
   body.night.r-edificio #topbar{
@@ -28,14 +28,14 @@
     --v-letra:rgba(255,255,255,.84);--v-letra-on:#fff;
     --v-gota:linear-gradient(180deg,rgba(255,255,255,.32),rgba(255,255,255,.15));
     --v-gota-canto:inset 0 0 0 1px rgba(255,255,255,.2),inset 0 1px 0 rgba(255,255,255,.55),0 3px 12px rgba(0,0,0,.35);
-    --v-luz:rgba(255,255,255,.22)}
+    --v-luz:rgba(255,255,255,.1);--v-roce:rgba(255,255,255,.04)}
   #topbar #nav,#topbar .lightseg,#topbar .wm,#topbar #burger{pointer-events:auto;border:0;border-radius:999px;
     background:var(--v-fondo);box-shadow:var(--v-canto);
     backdrop-filter:blur(18px) saturate(1.7);-webkit-backdrop-filter:blur(18px) saturate(1.7);transition:box-shadow .4s}
 
   /* centrada en la ventana, haya o no rótulo a la izquierda */
   #topbar #nav{position:absolute;left:50%;top:8px;transform:translateX(-50%);flex:none;gap:0;padding:4px;isolation:isolate}
-  #topbar #nav a{z-index:2;font-size:13px;font-weight:550;line-height:18px;padding:8px 20px;color:var(--v-letra);background:none;transition:color .25s}
+  #topbar #nav a{z-index:2;font-size:13px;font-weight:550;line-height:18px;padding:8px 20px;color:var(--v-letra);background:none;transition:color .25s,background .25s}
   #topbar #nav a.on,#topbar #nav a:hover,#topbar #nav a:focus-visible{color:var(--v-letra-on)}
   #topbar #nav a.on::after{display:none}
   #topbar #nav:not(.e21-gota) a.on{background:var(--v-gota);box-shadow:var(--v-gota-canto)}
@@ -54,6 +54,7 @@
   #topbar #burger i{background:var(--v-letra-on);box-shadow:0 -6px 0 var(--v-letra-on),0 6px 0 var(--v-letra-on)}
   @media (hover:hover){
     .e21-gota:hover .e21-luz{opacity:1}
+    #topbar #nav a:not(.on):hover{background:var(--v-roce)}
     #topbar .lightseg button:not(.on):hover{color:var(--v-letra-on);background:var(--v-luz)}
   }
   #topbar a:focus-visible,#topbar button:focus-visible{outline:2px solid #1E5C56;outline-offset:2px}
@@ -70,7 +71,6 @@
   lente.className = 'e21-lente'; luz.className = 'e21-luz';
   luz.innerHTML = '<i></i>';
   lente.setAttribute('aria-hidden', 'true'); luz.setAttribute('aria-hidden', 'true');
-  var mira = null;   /* el link que tiene el mouse o el foco */
 
   function ir(a, seco) {
     if (!a || !a.offsetWidth) { lente.style.width = '0'; return; }   /* sin sección (el vuelo) o menú de celular */
@@ -92,7 +92,7 @@
     nav.querySelectorAll('a').forEach(function (a) {
       if (a === on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
-    ir(mira || on, seco);
+    ir(on, seco);
   }
   /* Los links los escribe el módulo del showroom, que corre después de esto:
      la gota se arma cuando aparecen. */
@@ -108,16 +108,9 @@
   }).observe(nav, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
   armar();
 
-  nav.addEventListener('pointerover', function (e) {
-    var a = e.pointerType === 'mouse' && e.target.closest('a');
-    if (a && a !== mira) { mira = a; ir(a); }
-  });
   nav.addEventListener('pointermove', function (e) {
     luz.firstChild.style.transform = 'translateX(' + (e.clientX - nav.getBoundingClientRect().left) + 'px)';
   });
-  nav.addEventListener('pointerleave', function () { mira = null; acomodar(); });
-  nav.addEventListener('focusin', function (e) { if (e.target.matches('a:focus-visible')) { mira = e.target; ir(mira); } });
-  nav.addEventListener('focusout', function () { mira = null; acomodar(); });
   addEventListener('resize', function () { acomodar(true); });
   if (document.fonts) document.fonts.ready.then(function () { acomodar(true); });
 })();
