@@ -191,7 +191,7 @@ pisar nada: `node scripts/generar-marca.mjs <carpeta>`.
 
 ## Antes de publicar (PENDIENTE)
 
-- [ ] **Dominio:** tildar "Enforce HTTPS" en GitHub Pages cuando esté el certificado.
+- [ ] **Google Search Console:** dar de alta `estudio21arq.com` y su sitemap.
 - [ ] **m² de Cavas de Haedo:** hoy es una estimación, no un dato del estudio.
 - [ ] **Instagram** en `src/data/site.ts` (si se completa, aparece solo en Contacto).
 - [ ] La lista completa y su porqué están en "Pendientes antes de publicar", en

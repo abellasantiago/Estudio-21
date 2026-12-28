@@ -136,7 +136,9 @@ en una copia que no viva en la raíz del dominio. Las imágenes que pasan por
   hay que borrarlo: si queda, parte de los visitantes sigue viendo el WordPress.
 - **Orden:** primero el dominio en GitHub, después el push, y al final los DNS.
   El certificado HTTPS lo emite GitHub cuando los DNS ya apuntan ahí (hasta
-  24 h); recién entonces se puede tildar "Enforce HTTPS".
+  24 h); recién entonces se puede tildar "Enforce HTTPS" (hoy está tildado). Si
+  pasan horas y no sale, sacar el dominio en esa pantalla ("Remove") y volver a
+  guardarlo destraba el pedido.
 - **Redirecciones desde las URLs del WordPress**: `src/data/redirecciones.mjs`
   (salió de su sitemap) y `src/pages/[...viejo].astro`, que arma una página
   mínima por dirección con `meta refresh` de 0 segundos y canonical a la nueva
@@ -2954,9 +2956,8 @@ escritorio, que siempre recibió el archivo justo.
 ## Pendientes antes de publicar
 
 - **Cerrar la mudanza a `estudio21arq.com`**: el sitio está publicado ahí desde el
-  2026-12-28. Falta tildar "Enforce HTTPS" en GitHub cuando emita el certificado
-  y dar de alta el dominio en Google Search Console (ver "Deploy" → "Dominio y
-  mudanza desde el WordPress").
+  2026-12-28, ya con HTTPS. Falta dar de alta el dominio en Google Search
+  Console (ver "Deploy" → "Dominio y mudanza desde el WordPress").
 - **Caché de largo plazo para `/_astro/`** — no se puede desde el repo. GitHub
   Pages manda `Cache-Control: max-age=600` a TODO, incluidos los archivos de
   `/_astro/`, que llevan hash en el nombre y nunca cambian: a los 10 minutos el
