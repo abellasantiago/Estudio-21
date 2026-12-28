@@ -600,12 +600,15 @@
   display: inline-block;
   overflow: hidden;
   vertical-align: top;
-  padding-bottom: 0.1em;
-  margin-bottom: -0.1em;
+  margin-bottom: -0.24em;
 }
+/* El lugar de lo que baja del renglón (la "g") va en cada copia y no en la
+   ventana: así el 100% que sube cada una es el alto de la ventana entera. Si
+   no, la "g" salía cortada y arriba asomaba el resto de la copia apagada. */
 .hx-r > span,
 .hx-r::after {
   display: block;
+  padding-bottom: 0.24em;
   transition:
     transform 0.75s var(--hx-ease),
     color 0.6s ease;

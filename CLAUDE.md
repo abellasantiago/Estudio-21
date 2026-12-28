@@ -686,6 +686,8 @@ clara (ver "Temas"), y su propio fondo `#0E0D0C`.
     número y aparece a la izquierda el dato (`estado · barrio · año`).
   - **El rodillo**: cada letra del nombre tiene dos copias apiladas; al
     activarse suben escalonadas (16 ms por letra) y queda a la vista la clara.
+    El aire de lo que baja del renglón (la "g", la "j") va como `padding` en
+    cada copia, no en la ventana que recorta: si no, salen cortadas.
   - El dato va en una **caja de ancho cero en `rtl`** para que se derrame hacia
     la izquierda sin correr el nombre; ⚠ el texto va adentro en `ltr`, si no
     "Próximamente · Cordón · 2028" se lee al revés. El nombre activo se corre a
