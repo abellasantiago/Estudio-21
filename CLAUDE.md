@@ -104,56 +104,50 @@ ya están incorporadas y eliminadas tanto localmente como en el remoto; no hay
 trabajo pendiente de mergear. Un push a `main` también publica el sitio.
 
 **GitHub Pages** vía Actions (`.github/workflows/deploy.yml`): cada push a `main`
-buildea y publica automáticamente en `https://abellasantiago.github.io/Estudio-21/`
-(hay que habilitar `Settings → Pages → Source: GitHub Actions` una vez, del lado de
-GitHub). **Esa dirección es una VISTA PREVIA de trabajo**: nadie entra por ahí y el
-sitio oficial va a ser `https://estudio21arq.com/` (hoy todavía es el WordPress
-viejo; cómo se va a publicar el nuevo no está decidido).
+buildea y publica el **sitio definitivo, `https://estudio21arq.com/`**: con
+`base` en `'/'` e indexable. El dominio se carga en `Settings → Pages → Custom
+domain` del repo (publicando con Actions no hace falta un archivo `CNAME`), y
+`abellasantiago.github.io/Estudio-21/` redirige solo hacia él.
 
-La vista previa se arma con **dos variables que pone `deploy.yml`** en el paso de
-build, y no mirando si el build corre en GitHub (así era hasta el 2026-12-17: el
-sitio definitivo también podría publicarse desde GitHub y no debe heredarlas):
-- **`E21_BASE=/Estudio-21`** → `base` (el sitio vive en una subcarpeta del dominio).
+**Una copia de trabajo en otra dirección** se arma con dos variables de entorno
+del build:
+- **`E21_BASE=/carpeta`** → `base` (el sitio vive en una subcarpeta del dominio).
 - **`E21_VISTA_PREVIA=1`** → **todas las páginas con `robots: noindex` y sin
   canonical** (`BaseHead.astro`, vía `vite.define` en `astro.config.mjs`), para
-  que Google no tome la vista previa por una copia del sitio oficial.
-Sin ellas (`npm run build` local, o el sitio definitivo) `base` es `'/'` y las
-páginas se indexan. `site` es siempre `https://estudio21arq.com`, el dominio
-definitivo: por eso en la vista previa el canonical, la `og:image` y el sitemap
-apuntan a direcciones que hoy no existen (el WordPress no las tiene), y un link
-a la vista previa compartido por WhatsApp sale sin foto. Se acepta: nadie la
-comparte, y el día de la mudanza todo eso pasa a ser cierto sin tocar nada.
+  que Google no tome la copia por el sitio oficial.
 Por eso **todo link o asset
 interno escrito a mano debe ir prefijado con `` `${import.meta.env.BASE_URL...}` ``**
 (patrón: `const base = import.meta.env.BASE_URL.replace(/\/$/, '')` en el frontmatter,
 `href={`${base}/algo`}`) en vez de `href="/algo"` — un absoluto hardcodeado se rompe
-en Pages porque el sitio no vive en la raíz del dominio. Las imágenes que pasan por
+en una copia que no viva en la raíz del dominio. Las imágenes que pasan por
 `<Image>/<Picture>` de Astro ya resuelven el base solas.
 
-### El día de la mudanza a `estudio21arq.com`
-Todavía no se sabe dónde se va a publicar el sitio definitivo (GitHub Pages con
-dominio propio, Cloudflare Pages, Netlify, el hosting actual…). Pase lo que pase,
-hay que hacer esto:
-1. **Build del sitio definitivo SIN `E21_BASE` ni `E21_VISTA_PREVIA`**: con
-   `base` en `'/'` y sin noindex. ⚠ Si se publica desde el mismo `deploy.yml`
-   con dominio propio, hay que **borrar esas dos variables** del paso de build:
-   con ellas el sitio sale entero con `/Estudio-21` adelante (roto) y con
-   noindex (invisible para Google). Si la vista previa se quiere conservar en
-   paralelo, va en otro workflow.
-2. **Redirecciones 301 desde las URLs del WordPress.** Hoy un proyecto vive en
-   `estudio21arq.com/<slug>/` y en el sitio nuevo es `/proyectos/<slug>/`. Sin
-   las redirecciones, los links que ya circulan y lo que Google tiene guardado
-   dan 404. Cómo se escriben depende del hosting (`_redirects` en Netlify y
-   Cloudflare Pages; GitHub Pages no tiene redirecciones de servidor: ahí
-   haría falta una página por URL vieja con `meta refresh` + canonical).
-   Antes de mudar, sacar la lista completa de URLs del WordPress (su sitemap).
-3. **Verificar después de publicar**: que `/sitemap-index.xml`, el canonical
-   y la `og:image` de la home y de una ficha respondan 200; probar la vista
-   previa de un link en WhatsApp; y dar de alta el dominio en Google Search
-   Console con el sitemap nuevo.
-4. `public/robots.txt` ya apunta a `https://estudio21arq.com/sitemap-index.xml`:
-   no hay que tocarlo si el dominio queda ése.
-5. Los headers de caché de `/_astro/` (ver "Pendientes antes de publicar").
+### Dominio y mudanza desde el WordPress
+- **`estudio21arq.com` está registrado en Porkbun** (cuenta "estudio21arq",
+  transferido desde DonWeb el 2026-12-27, vence en enero de 2028) y desde el
+  2026-12-28 usa los nameservers de Porkbun: los DNS se editan ahí.
+- **El hosting de DonWeb sigue siendo el del correo** `@estudio21arq.com`
+  (registros `mail`, `mx1`, los dos `MX`, SPF, DKIM y DMARC). ⚠ No se tocan al
+  mudar la web, y dar de baja ese hosting corta esas casillas.
+- **La web se muda cambiando sólo los registros del dominio pelado y `www`**:
+  los cuatro `A` (`185.199.108.153` a `.111.153`) y los cuatro `AAAA`
+  (`2606:50c0:8000::153` a `8003::153`) de GitHub Pages en lugar de los de
+  DonWeb, y `www` como `CNAME` a `abellasantiago.github.io`. ⚠ El `AAAA` viejo
+  hay que borrarlo: si queda, parte de los visitantes sigue viendo el WordPress.
+- **Orden:** primero el dominio en GitHub, después el push, y al final los DNS.
+  El certificado HTTPS lo emite GitHub cuando los DNS ya apuntan ahí (hasta
+  24 h); recién entonces se puede tildar "Enforce HTTPS".
+- **Redirecciones desde las URLs del WordPress**: `src/data/redirecciones.mjs`
+  (salió de su sitemap) y `src/pages/[...viejo].astro`, que arma una página
+  mínima por dirección con `meta refresh` de 0 segundos y canonical a la nueva
+  —GitHub Pages no tiene redirecciones de servidor—. No se usan los `redirects`
+  de Astro porque su plantilla suma un `noindex`. Quedan fuera del sitemap, y lo
+  que no tiene equivalente (las notas del blog) da 404 a propósito. Lo cuida
+  `tests/build/redirecciones.test.mjs`.
+- **Verificar después de publicar**: que `/sitemap-index.xml`, el canonical
+  y la `og:image` de la home y de una ficha respondan 200; probar la vista
+  previa de un link en WhatsApp; y dar de alta el dominio en Google Search
+  Console con el sitemap nuevo.
 
 ## Contenido y datos
 
@@ -2956,11 +2950,9 @@ escritorio, que siempre recibió el archivo justo.
 
 ## Pendientes antes de publicar
 
-- **Mudar el sitio a `estudio21arq.com`**: `site` ya es ése (es el dominio
-  definitivo, hoy todavía con el WordPress viejo). Falta decidir dónde se
-  publica y seguir los pasos de "Deploy" → "El día de la mudanza"
-  (sobre todo: el build definitivo sin las variables de la vista previa, y las
-  redirecciones 301 desde las URLs del WordPress).
+- **Terminar la mudanza a `estudio21arq.com`**: el código ya está listo; falta
+  cargar el dominio en GitHub, publicar y cambiar los DNS (ver "Deploy" →
+  "Dominio y mudanza desde el WordPress").
 - **Caché de largo plazo para `/_astro/`** — no se puede desde el repo. GitHub
   Pages manda `Cache-Control: max-age=600` a TODO, incluidos los archivos de
   `/_astro/`, que llevan hash en el nombre y nunca cambian: a los 10 minutos el

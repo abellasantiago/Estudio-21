@@ -34,7 +34,7 @@ const {
   jsonLd,
   noindex: noindexPagina = false,
 } = Astro.props;
-// En la vista previa de GitHub Pages no se indexa NINGUNA página (ver
+// En una vista previa (E21_VISTA_PREVIA) no se indexa NINGUNA página (ver
 // astro.config.mjs): es una copia de trabajo, no el sitio oficial.
 const noindex = noindexPagina || import.meta.env.E21_VISTA_PREVIA;
 // og-default.png mide 1200×630 (lo genera scripts/generar-marca.mjs): si la

@@ -1,0 +1,38 @@
+---
+/*
+ * Las direcciones del WordPress viejo (ver src/data/redirecciones.mjs): una
+ * página mínima por cada una que lleva a la nueva.
+ *
+ * Google trata un `meta refresh` de 0 segundos como una redirección
+ * permanente. No se usan los `redirects` de Astro porque su plantilla suma un
+ * `noindex`, que contradice al canonical, y va en inglés.
+ */
+import { redirecciones } from '../data/redirecciones.mjs';
+
+export function getStaticPaths() {
+  return Object.entries(redirecciones).map(([viejo, destino]) => ({
+    params: { viejo },
+    props: { destino },
+  }));
+}
+
+const { destino } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const href = `${base}${destino}`;
+// El canonical va sin el ancla: una sección no es una página aparte.
+const canonical = new URL(href.split('#')[0], Astro.site).href;
+---
+
+<!doctype html>
+<html lang="es-UY">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Estudio 21</title>
+    <meta http-equiv="refresh" content={`0;url=${href}`} />
+    <link rel="canonical" href={canonical} />
+  </head>
+  <body>
+    <p>Esta página se mudó: <a href={href}>ir a la nueva</a>.</p>
+  </body>
+</html>

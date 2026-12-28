@@ -191,8 +191,8 @@ pisar nada: `node scripts/generar-marca.mjs <carpeta>`.
 
 ## Antes de publicar (PENDIENTE)
 
-- [ ] **Dominio:** cambiar `site` en [`astro.config.mjs`](astro.config.mjs) y la
-      línea `Sitemap:` en [`public/robots.txt`](public/robots.txt) por el dominio real.
+- [ ] **Dominio:** cargar `estudio21arq.com` en GitHub Pages y apuntar los DNS
+      (pasos en "Deploy", en [`CLAUDE.md`](CLAUDE.md)).
 - [ ] **Formulario de Contacto:** completar `formEndpoint` en `src/data/site.ts`
       (Formspree o Web3Forms). Mientras sea `null`, el formulario abre el
       cliente de mail del visitante en vez de mandarse solo.
@@ -205,20 +205,10 @@ pisar nada: `node scripts/generar-marca.mjs <carpeta>`.
 
 ## Deploy (hosting estático)
 
-El sitio se compila a HTML/CSS/JS en `dist/`. **Hoy se publica en GitHub Pages**
-con `.github/workflows/deploy.yml`: cada push a `main` buildea y publica en
-`https://abellasantiago.github.io/Estudio-21/` (en ese build `base` es
-`/Estudio-21`; ver "Deploy" en `CLAUDE.md`).
-
-Para el dominio propio conviene un hosting que permita headers de caché
-(Cloudflare Pages, Netlify o Vercel; los tres detectan Astro solos):
-
-- Build command: `npm run build`
-- Output directory: `dist`
-- Node version: 22 o superior
-
-> Acordate de configurar el dominio real (ver PENDIENTE) para que `canonical`,
-> el `sitemap.xml` y los previews de Open Graph usen las URLs correctas.
+El sitio se compila a HTML/CSS/JS en `dist/`. Cada push a `main` buildea y publica
+en **GitHub Pages** (`.github/workflows/deploy.yml`) el sitio definitivo,
+`https://estudio21arq.com/`. Los DNS, el correo y las redirecciones desde el
+WordPress viejo están explicados en "Deploy", en [`CLAUDE.md`](CLAUDE.md).
 
 ---
 
