@@ -7,7 +7,7 @@
  * oscura apoyada sobre la tinta de la sección. En una columna el orden pasa a
  * texto → formulario → canales: en el teléfono la acción va antes que los datos.
  *
- * A DÓNDE SE MANDA: a Formspree, ver `formEndpoint` en src/data/site.ts. Si
+ * A DÓNDE SE MANDA: a Web3Forms, ver `formEndpoint` en src/data/site.ts. Si
  * fuera `null`, el formulario arma el correo y lo abre en el cliente de mail del
  * visitante — que no es lo mismo que mandarlo, pero no se rompe.
  */
@@ -59,6 +59,17 @@ const [mailUsuario, mailDominio] = site.email.split('@');
           <h3>Dejanos tus datos</h3>
         </div>
 
+        {/* Lo que Web3Forms usa para armar el mail. El script reemplaza el
+            remitente por el nombre de quien escribe y el asunto según lo que
+            le interesa; estos valores son los que viajan sin JS. */}
+        {endpoint && (
+          <>
+            <input type="hidden" name="access_key" value={site.formAccessKey} />
+            <input type="hidden" name="from_name" value="Consulta web" />
+            <input type="hidden" name="subject" value="Consulta desde la web" />
+          </>
+        )}
+
         <div class="cf-cuerpo">
           <div class="cf-campos">
             <p class="cf-campo">
@@ -68,7 +79,7 @@ const [mailUsuario, mailDominio] = site.email.split('@');
                   al menos un carácter que no sea espacio (anda sin JS). */}
               <input
                 id="cf-nombre"
-                name="nombre"
+                name="Nombre"
                 type="text"
                 autocomplete="name"
                 required
@@ -85,7 +96,7 @@ const [mailUsuario, mailDominio] = site.email.split('@');
               <div class="cf-chips">
                 {INTERESES.map((op, i) => (
                   <span class="cf-chip">
-                    <input class="sr-only" type="radio" name="interes" id={`cf-i${i}`} value={op} />
+                    <input class="sr-only" type="radio" name="Interés" id={`cf-i${i}`} value={op} />
                     <label for={`cf-i${i}`}>{op}</label>
                   </span>
                 ))}
@@ -93,16 +104,16 @@ const [mailUsuario, mailDominio] = site.email.split('@');
             </fieldset>
             <p class="cf-campo">
               <label for="cf-msg">Mensaje (opcional)</label>
-              <textarea id="cf-msg" name="mensaje" rows="3"></textarea>
+              <textarea id="cf-msg" name="Mensaje" rows="3"></textarea>
             </p>
           </div>
 
           {/* Trampa para robots: un campo que una persona nunca ve ni tabula.
-              Si viene lleno, la consulta se descarta. Es lo que evita tener
+              Si viene marcado, Web3Forms descarta la consulta. Es lo que evita tener
               que ponerle un CAPTCHA a un formulario de cuatro campos. */}
           <p class="cf-trampa" aria-hidden="true">
             <label for="cf-sitio">No completar</label>
-            <input id="cf-sitio" name="_gotcha" type="text" tabindex="-1" autocomplete="off" />
+            <input id="cf-sitio" name="botcheck" type="checkbox" tabindex="-1" autocomplete="off" />
           </p>
 
           <div class="cf-pie">
@@ -177,13 +188,13 @@ const [mailUsuario, mailDominio] = site.email.split('@');
     // No es un envío —puede no haber cliente configurado—, así que el
     // formulario NO se da por mandado: queda en pantalla con el aviso.
     const abrirCorreo = () => {
-      const asunto = `Consulta desde el sitio — ${campo('nombre')}`;
+      const asunto = `Consulta desde el sitio — ${campo('Nombre')}`;
       const cuerpo = [
-        `Nombre: ${campo('nombre')}`,
+        `Nombre: ${campo('Nombre')}`,
         `Email: ${campo('email')}`,
-        campo('interes') ? `Interés: ${campo('interes')}` : '',
+        campo('Interés') ? `Interés: ${campo('Interés')}` : '',
         '',
-        campo('mensaje') || '(sin mensaje)',
+        campo('Mensaje') || '(sin mensaje)',
       ]
         .filter((l, i) => l !== '' || i === 3)
         .join('\n');
@@ -203,15 +214,26 @@ const [mailUsuario, mailDominio] = site.email.split('@');
       decir('Enviando…');
       const corte = new AbortController();
       const tope = window.setTimeout(() => corte.abort(), ESPERA_MAX_MS);
+      // El mail tiene que leerse como el de una persona: su nombre de
+      // remitente y un asunto en castellano.
+      const datos = new FormData(form);
+      const interes = campo('Interés');
+      datos.set('from_name', campo('Nombre'));
+      datos.set(
+        'subject',
+        interes === 'Invertir' || interes === 'Un proyecto'
+          ? `Consulta por ${interes.toLowerCase()}`
+          : 'Consulta desde la web',
+      );
       try {
         const r = await fetch(endpoint, {
           method: 'POST',
-          body: new FormData(form),
+          body: datos,
           headers: { Accept: 'application/json' },
           signal: corte.signal,
         });
         if (!r.ok) throw new Error(String(r.status));
-        const nombre = campo('nombre').split(' ')[0];
+        const nombre = campo('Nombre').split(' ')[0];
         form.classList.add('es-enviado');
         decir(`Listo${nombre ? `, ${nombre}` : ''}. Te respondemos a ${campo('email')} a la brevedad.`);
       } catch {

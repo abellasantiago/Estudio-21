@@ -180,6 +180,43 @@ test('formulario: envío correcto y error del servicio', { skip: saltear, timeou
   }
 });
 
+test('formulario: el mail sale a nombre de quien escribe', { skip: saltear, timeout: 60000 }, async () => {
+  const pag = await pagina(1440, 900, conEndpoint);
+  try {
+    await pag.enviar('Fetch.enable', { patterns: [{ urlPattern: ENDPOINT + '*' }] });
+    let cuerpo = '';
+    pag.on('Fetch.requestPaused', (p) => {
+      cuerpo = p.request.postData ?? '';
+      pag.enviar('Fetch.fulfillRequest', {
+        requestId: p.requestId,
+        responseCode: 200,
+        responseHeaders: [{ name: 'Access-Control-Allow-Origin', value: '*' }],
+        body: Buffer.from('{"success":true}').toString('base64'),
+      });
+    });
+    await pag.ir(BASE + '/#contacto', { esperaMs: 800 });
+    await pag.evaluar(`(async () => {
+      const f = document.getElementById('formContacto');
+      f.querySelector('#cf-nombre').value = 'Ana Perez';
+      f.querySelector('#cf-mail').value = 'ana@example.com';
+      f.querySelector('#cf-i0').checked = true;
+      f.querySelector('button[type=submit]').click();
+      await new Promise((r) => setTimeout(r, 1200));
+    })()`);
+    // El cuerpo es multipart: cada campo es `name="x"`, línea vacía y valor.
+    const campos = Object.fromEntries(
+      [...cuerpo.matchAll(/name="([^"]+)"\r\n\r\n([^\r]*)/g)].map((m) => [m[1], m[2]]),
+    );
+    assert.equal(campos.from_name, 'Ana Perez');
+    assert.equal(campos.subject, 'Consulta por invertir');
+    assert.equal(campos.email, 'ana@example.com');
+    assert.match(campos.access_key, /^[0-9a-f-]{36}$/);
+    assert.ok(!('botcheck' in campos), 'la casilla trampa no tiene que viajar sin marcar');
+  } finally {
+    await pag.cerrarChrome();
+  }
+});
+
 test('formulario: un nombre de puros espacios no pasa la validación', { skip: saltear, timeout: 60000 }, async () => {
   const pag = await pagina();
   try {

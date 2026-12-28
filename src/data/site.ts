@@ -30,13 +30,14 @@ export const site = {
   instagram: null as string | null, // ej. 'https://instagram.com/...'
   // A dónde manda el formulario de Contacto. El sitio es estático (GitHub
   // Pages): no hay servidor propio que reciba un POST, así que lo recibe
-  // Formspree (50 consultas al mes gratis), que lo reenvía por mail. A qué
-  // casilla llega se configura en la cuenta de Formspree, no acá. No es un
-  // secreto: viaja en el HTML.
-  // Con `null` el formulario no se rompe: arma el correo con los datos ya
-  // escritos y lo abre en el cliente de mail del visitante. Es un respaldo, no
-  // un envío (puede no haber cliente configurado).
-  formEndpoint: 'https://formspree.io/f/mgaydone' as string | null,
+  // Web3Forms, que lo reenvía por mail. La casilla de destino es la de la cuenta
+  // a la que pertenece `formAccessKey`. La clave es pública (viaja en el HTML):
+  // no es un secreto.
+  // Con `formEndpoint` en `null` el formulario no se rompe: arma el correo con
+  // los datos ya escritos y lo abre en el cliente de mail del visitante. Es un
+  // respaldo, no un envío (puede no haber cliente configurado).
+  formEndpoint: 'https://api.web3forms.com/submit' as string | null,
+  formAccessKey: 'bab4f182-0fa5-4457-9c4e-589e750b359d',
   // Imagen por defecto para compartir (Open Graph / Twitter), en public/.
   // 1200×630, logo sobre papel; la genera scripts/generar-marca.mjs (BaseHead
   // declara esas medidas y le suma el `base`). Para proyectos con portada,

@@ -1404,14 +1404,18 @@ sin una decisión nueva del estudio**.
   - **El encabezado de la lámina es sólo "Dejanos tus datos"**: tuvo a la
     derecha un rótulo mono "24 h hábiles" y se sacó (2026-11-12, decisión del
     estudio).
-  - **A dónde se manda: a Formspree** (`formEndpoint` en `src/data/site.ts`,
-    desde el 2026-12-28; 50 consultas al mes gratis). El sitio es estático
-    (GitHub Pages): no hay servidor propio que reciba un POST, así que lo recibe
-    ese servicio y lo reenvía por mail; la casilla de destino se cambia en la
-    cuenta de Formspree. ⚠ Se manda por `fetch`, y Formspree rechaza esos envíos
-    si el formulario tiene activado su reCAPTCHA. Con `null` el formulario no se
-    rompe: arma el correo con los datos ya escritos y lo abre en el cliente de
-    mail del visitante, que es un respaldo y no un envío.
+  - **A dónde se manda: a Web3Forms** (`formEndpoint` y `formAccessKey` en
+    `src/data/site.ts`, desde el 2026-12-28). El sitio es estático (GitHub
+    Pages): no hay servidor propio que reciba un POST, así que lo recibe ese
+    servicio y lo reenvía a la casilla de la cuenta dueña de la clave, que es
+    pública. **Los arquitectos quieren que el mail se lea como el de una
+    persona**, no como el aviso de un servicio (por eso se dejó Formspree, donde
+    cambiar el remitente es pago): el script pone de remitente el nombre de quien
+    escribe y de asunto "Consulta por invertir", "Consulta por un proyecto" o
+    "Consulta desde la web", y "Responder" le llega a su `email`. Los `name` de
+    los campos (`Nombre`, `Interés`, `Mensaje`) son los títulos que se leen en el
+    mail. Con `formEndpoint` en `null` el formulario no se rompe: arma el correo
+    y lo abre en el cliente de mail del visitante.
   - **Sin JS se manda igual**: con servicio, el `action` es el POST de siempre
     y se ve la página de gracias del servicio; sin servicio, el `action` es un
     `mailto:` con `enctype="text/plain"`. **Con JS no se sale nunca de la
@@ -1426,10 +1430,10 @@ sin una decisión nueva del estudio**.
     `{String.raw`…`}` porque Astro se come la barra invertida de un atributo
     literal): con `required` solo, un nombre de puros espacios pasaba la
     validación y llegaba una consulta sin nombre.
-  - **Contra el spam, un campo trampa** (`_gotcha`, fuera de pantalla, sin
-    tabulación ni lectura), **no un CAPTCHA**: resolver un cuadriculado de
+  - **Contra el spam, un campo trampa** (`botcheck`, una casilla fuera de
+    pantalla, sin tabulación ni lectura), **no un CAPTCHA**: resolver un cuadriculado de
     semáforos para mandar cuatro campos es exactamente lo que un sitio premium
-    no hace, y además los dos servicios ya lo soportan. Va con `position`
+    no hace, y además Web3Forms ya lo soporta. Va con `position`
     fuera de pantalla y NO con `display:none`, que algunos robots detectan.
   - El aviso de resultado se oculta con **`:empty`** y no con una clase: así la
     región viva (`role="status"`) existe desde el principio y el lector de
@@ -2811,7 +2815,7 @@ CLS 0 en todas; TBT ≤ 114 ms (móvil, Sushi WOK, igual que antes). Accesibilid
 100 y SEO 100 en todas, salvo **SEO 66 en la 404, a propósito** (`noindex`).
 **Buenas prácticas 78–79 en la home sobre HTTPS** por el formulario de Contacto:
 cuando se midió, `formEndpoint` era `null`, su `action` era `mailto:` y Chrome lo
-marca como envío inseguro. Con Formspree ya no debería aparecer (sin volver a medir).
+marca como envío inseguro. Con un servicio configurado ya no debería aparecer (sin volver a medir).
 
 **Costo de frame al scrollear.** Trazas de Chrome (`Tracing` por CDP) con GPU
 real —no headless, que rasteriza por software y tapa las diferencias—, a
