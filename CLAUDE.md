@@ -582,7 +582,8 @@ El `.nav` **no** usa `.wrap` (el contenedor centrado a `--maxw`
 del resto del sitio): con esa centrado el margen crece mucho más rápido que el ancho
 de pantalla y en monitores anchos (1920+) el logo quedaba lejos del borde. En su
 lugar `padding-inline: 9vw 8vw`, para que el logo y los links queden a una
-distancia del borde que crece con la pantalla pero sin despegarse.
+distancia del borde que crece con la pantalla pero sin despegarse. En ≤760px va
+al `--gutter`, alineado con el contenido.
 En la home el header **flota sobre el hero en todos los anchos**
 (`html[data-immersive-page] #header`, en `header.css`): `position:fixed`, sin
 panel ni logo (el hero ya dice "Estudio 21"), con los links, el botón de tema y
@@ -761,14 +762,37 @@ clara (ver "Temas"), y su propio fondo `#0E0D0C`.
   siempre de `ShowroomMarco` (`[data-sre-rect]` la miniatura, desde donde
   crece el marco; `[data-sre-foto]`, `[data-sre-velo]`, `[data-sre-cuerpo]`).
   Toma el primer proyecto con `showroom: true` y portada de showroom.
+- **Con el dedo: el primer toque ELIGE la obra (cambia la foto) y el segundo
+  entra a su ficha** (2026-12-28, pedido del estudio). La obra que ya está en
+  pantalla —elegida o porque llegó el avance solo— entra con un toque; si llegó
+  hace menos de 0,7 s, ese toque sólo la elige.
+  - ⚠ **"Ya estaba activa" se decide en `pointerdown`, no en `click`**: después
+    de un toque el navegador inventa `mouseenter` y `focus` antes del `click`,
+    y para entonces la obra tocada ya figura como activa. Por lo mismo el hover
+    y las pausas se escuchan con eventos de puntero (`pointerType === 'mouse'`)
+    y el foco sólo si es `:focus-visible`.
+  - La señal es **la flecha en su aro**, que en touch reemplaza al número de la
+    obra activa (`.hx-aro`); el aro se completa con el tiempo que le queda.
+    Elegida a mano (`.is-elegida`) el aro queda lleno y el avance en pausa
+    hasta que el hero sale de la pantalla.
+  - Un click sin dedo (mouse, teclado, lector de pantalla) navega siempre.
 - **Pie**: "Desplazá" con su gota, el contador `01 / 07` (rueda al
   cambiar) y "Todos los proyectos →".
 - **901–1150px**: la tarjeta del showroom se compacta (miniatura más chica,
   sin la flecha).
 - **≤900px**: la foto va a sangre detrás de todo, la marca arriba y el índice
   abajo, sin el dato de cada obra; el pie va a la izquierda
-  (abajo a la derecha está el WhatsApp). En pantallas de ≤720px de alto se
-  esconde la entrada al showroom, que no entra.
+  (abajo a la derecha está el WhatsApp, y el índice termina por encima de él:
+  `--hx-wa`). Los renglones del índice miden de 31 a 46px según el alto (iban al
+  alto de la letra, 23px en un teléfono chico) y los nombres apagados van al 56%
+  de papel, no al 34%: sin hover no hay con qué encenderlos.
+  - ⚠ **Las medidas verticales van en `svh` (`--alto`), no en `vh`**: en un
+    iPhone `vh` cuenta la pantalla sin las barras de Safari.
+  - La entrada al showroom se compacta en ≤720px de alto y se esconde recién
+    en <640: un iPhone común con las barras de Safari mide ~660 y con el corte
+    viejo (720) no la veía nunca.
+- **Teléfono acostado** (`landscape` y ≤500px de alto, cualquier ancho): marca e
+  índice lado a lado, sin la tarjeta del showroom, y el hero entra entero.
 
 ### Quiénes somos — presentación (`#nosotros`)
 `src/components/sections/Presentacion.astro` + `src/styles/presentacion.css`.
@@ -1237,6 +1261,8 @@ sin una decisión nueva del estudio**.
     escribe `pintarDesliza()` con `--frac`/`--pos`, derivado del scroll de la
     tira sin estado propio. La card actual es la alineada al borde izquierdo, y
     al tope de la tira la última (con el snap, la última nunca llega a alinearse).
+  - **Los filtros van en dos filas de dos**, de 42px: sueltos, "Terminados" caía
+    solo en un segundo renglón.
   - **Filtrar devuelve la tira al principio**; y **volver de una ficha trae la
     card a la vista DENTRO de la tira** antes de centrarla en la pantalla — si
     no, quedaba fuera a la derecha y la foto que vuelve de la ficha no tenía dónde
@@ -1622,7 +1648,8 @@ y al pie, sólo en los proyectos que lo tienen, la **entrada al showroom 3D**
   `border-top` en `--ink` (marcado `<dl>` con `<dt>`/`<dd>`). La **primera celda
   va sin `padding-left`** para que su valor caiga sobre la misma línea que el
   título, la portada y el filete —lo mismo que hace `.pres-cifra:first-child` en
-  la home—; en dos columnas (≤900px) son las celdas impares. Las **etiquetas van
+  la home—; en dos columnas (≤900px, teléfono incluido, con los m² solos en la
+  última fila) son las celdas impares. Las **etiquetas van
   en `--ink-soft`**, no en el gris de los eyebrows: son las que dejan leer los
   valores.
   El valor tiene tres tratamientos: el dato, **"Pendiente"** (gris claro: se lee
@@ -2006,7 +2033,9 @@ Cuatro cosas que parecen detalle y no lo son:
   en dos elementos a propósito: una animación le gana a una declaración normal,
   así que en el mismo nodo el hover no se vería nunca.
 - **En ≤900px la lámina se DESARMA**: banda 16/9 arriba y el texto debajo, sobre
-  tinta plana. No es sólo estética — con la foto de fondo a pantalla angosta la
+  tinta plana. ⚠ Ahí deja de ser flex, así que `.sre-cuerpo` y `.sre-accion`
+  (que son `<span>`) llevan `display:block`: inline, el margen lateral se
+  aplicaba sólo al primer renglón y el título quedaba contra el borde. No es sólo estética — con la foto de fondo a pantalla angosta la
   caja queda vertical, y con `object-fit:cover` una foto 16/9 adentro de una
   caja 4/5 se rasteriza a ~2,5× el ancho de la caja: un teléfono bajaba el
   escalón de 2400px para pintar 350. Apilada, el ancho de archivo es el de la
@@ -2746,6 +2775,11 @@ para otro ejecutable). Nada de Playwright ni Puppeteer.
   y el ancho del documento con emulación TÁCTIL en 320, 768, 844×390 y 1024, que
   es donde un elemento oculto fuera de pantalla ensancha la página y el
   escritorio no lo muestra).
+  `tests/e2e/movil.test.mjs`, el sitio con el dedo: el primer y el segundo toque
+  del hero (con toques de verdad, `Input.synthesizeTapGesture`: `.click()` no
+  arma la secuencia que hay que probar), que con mouse siga entrando en un click,
+  y que en siete tamaños —teléfonos, tablet y acostado— el hero entre entero y
+  sin pisarse con el WhatsApp.
   Y `tests/e2e/showroom.test.mjs`, el marco del showroom 3D: diez pruebas,
   cada una reproduciendo un fallo que se confirmó en Chrome antes de
   corregirlo — que el showroom cargue en el rectángulo de la lámina y recién

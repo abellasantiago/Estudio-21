@@ -319,6 +319,13 @@
   .sre-lamina .marks {
     display: none;
   }
+  /* `block`: en el escritorio es ítem de un flex y no hace falta, pero acá la
+     lámina deja de ser flex y un <span> suelto es inline — el margen lateral
+     se aplicaba sólo al primer renglón y el título quedaba contra el borde */
+  .sre-cuerpo,
+  .sre-accion {
+    display: block;
+  }
   .sre-cuerpo {
     max-width: none;
     padding-top: clamp(1.2rem, 3vw, 1.8rem);

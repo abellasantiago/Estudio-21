@@ -29,4 +29,8 @@
 @media(max-width:600px){
   .phases{grid-template-columns:1fr}
   .phase{border-right:0!important;padding-left:0;padding-right:0!important;border-bottom:1px solid var(--line)}
+  /* los 24ch son para la columna angosta del escritorio; acá dejaban media
+     pantalla vacía y un renglón de más por fase */
+  .phase p{max-width:38ch}
+  .phase:last-child{border-bottom:0;padding-bottom:0}
 }

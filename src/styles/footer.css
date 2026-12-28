@@ -13,3 +13,7 @@ footer{background:var(--ink);color:var(--concrete-soft);padding-block:2.4rem;bor
 .foot-datos{margin-top:.9rem;font-family:var(--font-mono);font-size:var(--mono-fino);letter-spacing:.05em;color:var(--concrete-soft);line-height:1.6}
 .foot-datos a{color:inherit;text-decoration:underline;text-decoration-color:rgba(255,255,255,.22);text-underline-offset:2px}
 @media(hover:hover){.foot-datos a:hover{color:var(--paper-2);text-decoration-color:var(--paper-2)}}
+
+/* Al final de la página el botón de WhatsApp queda justo sobre estas líneas y
+   tapaba el link: el texto le deja su lugar. */
+@media(max-width:600px){.foot-datos span{display:block;padding-right:3.6rem}}

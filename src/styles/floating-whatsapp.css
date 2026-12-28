@@ -32,3 +32,14 @@
   .wa-float{transition:none}
   .wa-float:hover{transform:none}
 }
+
+/* con el menú del celular abierto se corre: tapaba el año del último proyecto
+   de la lista */
+.wa-float{visibility:visible}
+@media(max-width:760px){
+  .wa-float{transition:transform .28s cubic-bezier(.2,.7,.3,1), background .28s ease, box-shadow .28s ease, opacity .25s ease, visibility 0s}
+  body.menu-open .wa-float{opacity:0;visibility:hidden;transform:scale(.8);transition:opacity .2s ease, transform .2s ease, visibility 0s .2s}
+}
+@media(max-width:760px) and (prefers-reduced-motion:reduce){
+  .wa-float,body.menu-open .wa-float{transition:none}
+}

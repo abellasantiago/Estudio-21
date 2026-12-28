@@ -132,7 +132,9 @@
    la sección, como en `.phase` de nosotros.css. */
 @media(max-width:600px){
   .team-grid .person{padding:1.1rem .8rem 1.3rem;gap:.25rem}
-  .team-grid .person:nth-child(2n+1){padding-left:0}
+  /* −1px: la celda izquierda lleva además la línea divisoria, y sin
+     descontarla su retrato salía 1px más angosto (y los nombres, corridos) */
+  .team-grid .person:nth-child(2n+1){padding-left:0;padding-right:calc(.8rem - 1px)}
   .team-grid .person:nth-child(2n){padding-right:0}
   .person .portrait{margin-bottom:.7rem}
   .person .pname{font-size:.98rem;line-height:1.25}

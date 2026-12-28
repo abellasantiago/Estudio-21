@@ -25,4 +25,4 @@ resuelven como casitas independientes.
   tres dormitorios con dos baños.
 - **Espacio exterior:** patio o terraza propia y parrillero individual en todas
   las unidades.
-- **Régimen:** Ley de Vivienda Promovida N.º 18.795.
+- **Régimen:** Ley de Vivienda Promovida N.º 18.795.

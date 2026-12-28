@@ -7,6 +7,8 @@
  *      número activo (`hx-avance`): en su `animationend` se pasa a la
  *      siguiente. Así pausar es pausar una animación (`.is-pausa`) y no hay un
  *      temporizador que se desincronice de lo que se ve.
+ *      Con el DEDO no hay "pasar por encima": el primer toque sobre una obra
+ *      la elige (cambia la foto) y el segundo entra a su ficha.
  *   2. EL LIENZO. Un WebGL de un solo triángulo que pinta la foto activa con
  *      `cover` (y el foco de `portadaFoco`, el mismo que usan las cards), y
  *      hace el pase entre dos fotos con un borde de ruido que entra desde la
@@ -392,10 +394,12 @@ export function initHero(): void {
     nuevo.animate(k, o).finished.then(() => viejo.remove(), () => viejo.remove());
   }
 
+  let desde = 0; // cuándo pasó a estar activa la obra de ahora
   function activar(i: number): void {
     i = ((i % N) + N) % N;
     if (i === act) return;
     act = i;
+    desde = performance.now();
     pedir(i); // por si se saltó a una que todavía no estaba
     pedir(i + 1);
     items.forEach((it, k) => it.classList.toggle('is-act', k === i));
@@ -405,9 +409,42 @@ export function initHero(): void {
     lienzo?.ir(i);
   }
 
+  /* EL TOQUE. El navegador, después de un toque, inventa los eventos del mouse
+     (`mouseenter`, `focus`) justo antes del `click`: por eso "ya estaba activa"
+     se decide al APOYAR el dedo, y el hover se escucha con eventos de puntero,
+     que dicen si fue un mouse de verdad.
+       · la obra no estaba en pantalla → el toque la elige y no navega;
+       · ya estaba (la eligió un toque anterior, o el avance solo) → entra.
+     El margen de RECIEN es por el avance solo: si la obra cambió justo debajo
+     del dedo, ese toque era para mirarla y no para entrar.
+     Un click sin dedo (mouse, teclado, lector de pantalla) navega siempre. */
+  const RECIEN = 700;
+  let toque: { k: number; entra: boolean } | null = null;
   items.forEach((it, k) => {
-    it.addEventListener('mouseenter', () => activar(k));
-    it.addEventListener('focus', () => activar(k));
+    it.addEventListener('pointerenter', (e) => {
+      if (e.pointerType === 'mouse') activar(k);
+    });
+    it.addEventListener('focus', () => {
+      if (it.matches(':focus-visible')) activar(k);
+    });
+    it.addEventListener('pointerdown', (e) => {
+      const elegida = hx.classList.contains('is-elegida');
+      toque =
+        e.pointerType === 'mouse'
+          ? null
+          : { k, entra: k === act && (elegida || performance.now() - desde > RECIEN) };
+    });
+    it.addEventListener('pointercancel', () => (toque = null));
+    it.addEventListener('click', (e) => {
+      const t = toque;
+      toque = null;
+      if (!t || t.k !== k || t.entra) return;
+      e.preventDefault();
+      activar(k);
+      // elegida a mano: se queda ahí (sin avance solo) hasta salir del hero
+      hx.classList.add('is-elegida');
+      pausa('toque', true);
+    });
   });
   hx.addEventListener('animationend', (e) => {
     if ((e as AnimationEvent).animationName === 'hx-avance') activar(act + 1);
@@ -421,11 +458,19 @@ export function initHero(): void {
     else pausas.delete(motivo);
     hx.classList.toggle('is-pausa', pausas.size > 0);
   };
-  indice?.addEventListener('mouseenter', () => pausa('indice', true));
-  indice?.addEventListener('mouseleave', () => pausa('indice', false));
-  ver?.addEventListener('mouseenter', () => pausa('foto', true));
-  ver?.addEventListener('mouseleave', () => pausa('foto', false));
-  hx.addEventListener('focusin', () => pausa('foco', true));
+  // sólo con mouse: el `mouseenter` que inventa un toque dejaba el avance en
+  // pausa hasta que se tocara otra cosa. Y el foco, sólo el del teclado.
+  const conMouse = (el: HTMLElement | null, motivo: string) => {
+    el?.addEventListener('pointerenter', (e) => {
+      if (e.pointerType === 'mouse') pausa(motivo, true);
+    });
+    el?.addEventListener('pointerleave', () => pausa(motivo, false));
+  };
+  conMouse(indice, 'indice');
+  conMouse(ver, 'foto');
+  hx.addEventListener('focusin', (e) => {
+    if ((e.target as Element).matches(':focus-visible')) pausa('foco', true);
+  });
   hx.addEventListener('focusout', (e) => {
     if (!hx.contains((e as FocusEvent).relatedTarget as Node)) pausa('foco', false);
   });
@@ -572,6 +617,11 @@ export function initHero(): void {
       ([e]) => {
         visible = !!e?.isIntersecting;
         pausa('fuera', !visible);
+        if (!visible) {
+          // al volver, el índice retoma su avance
+          hx.classList.remove('is-elegida');
+          pausa('toque', false);
+        }
         if (visible) {
           ultimo = performance.now();
           despertar();

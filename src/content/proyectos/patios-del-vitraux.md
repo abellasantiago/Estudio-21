@@ -19,6 +19,6 @@ comerciales y educativas y a espacios verdes como el Parque Rodó.
 
 - **Tipologías:** cuatro unidades de un dormitorio en planta baja; en planta
   alta, tres de dos y una de tres dormitorios con dos baños.
-- **Régimen:** Ley de Vivienda Promovida N.º 18.795.
+- **Régimen:** Ley de Vivienda Promovida N.º 18.795.
 - **Beneficios fiscales:** exoneración de ITP, de IRPF/IRAE sobre los alquileres
   y del Impuesto al Patrimonio.

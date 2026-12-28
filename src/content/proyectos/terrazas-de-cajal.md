@@ -22,4 +22,4 @@ Shopping y al Parque Batlle.
   individual— y 5 de dos dormitorios.
 - **Cocheras:** 10
 - **Amenities:** barbacoa con terraza, coworking y laundry.
-- **Régimen:** Ley de Vivienda Promovida N.º 18.795.
+- **Régimen:** Ley de Vivienda Promovida N.º 18.795.

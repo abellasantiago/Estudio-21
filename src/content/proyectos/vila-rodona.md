@@ -22,6 +22,6 @@ Martín, a minutos del Shopping Nuevo Centro, del Parque del Prado y del Rosedal
 - **Cocheras:** una por dúplex.
 - **Amenities:** salón de usos múltiples cerrado y equipado, con parrillero y
   terraza solárium en la azotea.
-- **Régimen:** Ley de Vivienda Promovida N.º 18.795.
+- **Régimen:** Ley de Vivienda Promovida N.º 18.795.
 - **Beneficios fiscales:** exoneración de ITP, de IRPF/IRAE sobre los alquileres
   y del Impuesto al Patrimonio.

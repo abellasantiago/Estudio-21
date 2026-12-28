@@ -160,6 +160,7 @@
 @media(max-width:600px){
   .crow{grid-template-columns:1fr;gap:.3rem}
   .crow .arrow{display:none}
+  .cf-chip label{min-height:42px}
   /* El mail son 33 caracteres: a 1.1rem no entra en 280px de ancho útil y el
      `overflow-wrap:anywhere` lo partía dejando un "om" suelto en la segunda
      línea. Acá se achica lo justo para que entre entero. Sólo ≤600px: de ahí

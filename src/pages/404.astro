@@ -24,6 +24,11 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 </BaseLayout>
 
 <style>
+  /* la página es corta: que el pie quede abajo y no a media pantalla */
+  .block {
+    min-height: 70vh;
+    min-height: 70svh;
+  }
   /* El botón es el primitivo `.btn` de global.css; acá sólo su ubicación. */
   .back-home {
     margin-top: 2.4rem;

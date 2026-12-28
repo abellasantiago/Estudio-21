@@ -171,7 +171,18 @@ html.vt-sin-portada .proj-cover{view-transition-name:none}
   /* en dos columnas las que tocan el borde izquierdo son las impares */
   .ficha .cell:nth-child(odd){padding-left:0}
 }
+/* Teléfono: sigue de a dos. En una columna eran cinco filas altísimas —una
+   pantalla entera— para cinco datos cortos. La quinta celda (m²) queda sola en
+   su fila y la toma entera. */
 @media(max-width:600px){
-  .ficha{grid-template-columns:1fr}
-  .ficha .cell{border-right:0!important;padding-inline:0}
+  .ficha .cell{padding-block:1.15rem 1.25rem}
+  .ficha .cell:last-child{grid-column:1/-1}
+  .ficha .fv{font-size:1.25rem;margin-top:.65rem}
+  .ficha .fv:is(.fv-loc,.no-aplica){font-size:1.05rem;line-height:1.19}
+  .back-link{padding-block:.6rem;margin-block:-.6rem}
+}
+@media(max-width:359px){
+  .ficha .cell{padding-right:.4rem}
+  .ficha .fv{font-size:1.1rem}
+  .ficha .fv:is(.fv-loc,.no-aplica){font-size:.98rem}
 }

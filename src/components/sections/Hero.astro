@@ -264,10 +264,18 @@ const swHref = conShowroom ? `${base}/showroom/${conShowroom.data.slug}/` : '';
                 </span>
               </span>
               <span class="hx-num" aria-hidden="true">
-                {pad(i + 1)}
+                <span class="hx-num-n">{pad(i + 1)}</span>
                 <i class="hx-barra">
                   <i />
                 </i>
+                {/* sólo con el dedo (hero.css): la obra que está en pantalla
+                    cambia su número por una flecha —"tocá de nuevo para
+                    entrar"— y el aro que la rodea es el tiempo que le queda */}
+                <svg class="hx-aro" viewBox="0 0 28 28">
+                  <circle cx="14" cy="14" r="13" />
+                  <circle class="hx-aro-t" cx="14" cy="14" r="13" pathLength="1" />
+                  <path d="M9 14h10M15 10l4 4-4 4" />
+                </svg>
               </span>
             </a>
           </li>

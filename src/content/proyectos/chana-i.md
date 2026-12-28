@@ -25,4 +25,4 @@ la zona. Se desarrolla en subsuelo, planta baja y tres niveles.
 - **Amenities:** jardines y, en el último piso, salón de usos múltiples con
   barbacoa y coworking.
 - **Estructura:** hormigón armado con muros de hormigón celular.
-- **Régimen:** Ley de Vivienda Promovida N.º 18.795.
+- **Régimen:** Ley de Vivienda Promovida N.º 18.795.

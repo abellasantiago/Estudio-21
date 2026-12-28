@@ -408,7 +408,12 @@ body.menu-open .burger span:nth-child(3){top:21px;transform:rotate(-45deg)}
 :root[data-tema="oscuro"] .brand .mark-img{filter:invert(.93)}
 
 @media(max-width:760px){
+  /* el logo y la hamburguesa, al ras del margen de la página: los 9vw/8vw de
+     escritorio los dejaban 15px más adentro que todo lo de abajo */
+  .nav{padding-inline:var(--gutter)}
+  .brand{align-self:stretch}
   .nav-acciones{margin-left:auto;gap:.15rem}
+  .tema-btn{width:44px;height:44px}
 }
 
 /* ---------- el header sobre el hero de la home ----------
@@ -432,5 +437,10 @@ html[data-immersive-page] #header:not(.past-hero){
 }
 html[data-immersive-page] #header:not(.past-hero) .brand{opacity:0;pointer-events:none;transition:opacity .45s ease}
 html[data-immersive-page] #header:not(.past-hero) :is(.nav-links,.nav-acciones){pointer-events:auto}
+/* con el menú del celular abierto la barra se cierra: transparente, quedaba una
+   franja de foto entre el borde de la pantalla y el panel */
+@media(max-width:760px){
+  html[data-immersive-page] body.menu-open #header:not(.past-hero){background:var(--paper);transition-duration:.2s}
+}
 /* el logo invertido del oscuro no aplica acá (está oculto), pero sí al
    volver: lo maneja la regla del tema */

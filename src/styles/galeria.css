@@ -3,7 +3,7 @@
    ============================================================ */
 
 .galeria{margin-top:clamp(3rem,6vw,5rem)}
-.gal-head{display:flex;align-items:baseline;justify-content:space-between;gap:1.5rem}
+.gal-head{display:flex;align-items:center;justify-content:space-between;gap:1.5rem}
 /* --concrete y no --concrete-soft: en soft daba 2,93:1 sobre el papel, por
    debajo del 4,5:1 que pide WCAG AA para texto normal. */
 .gal-count{font-family:var(--font-mono);font-size:var(--mono-dato);letter-spacing:.12em;text-transform:uppercase;color:var(--concrete)}
@@ -85,6 +85,8 @@
   transition:opacity .25s ease,border-color .2s ease,background .2s ease;
 }
 .gal-arrow svg{width:7px;height:11px}
+/* el dibujo mide 30px pero el dedo tiene 44 */
+.gal-arrow::before{content:"";position:absolute;inset:-7px;border-radius:50%}
 .gal-arrow:hover{border-color:var(--ink);background:var(--paper-2)}
 .gal-arrow.prev{left:.5rem}
 .gal-arrow.next{right:.5rem}
@@ -174,7 +176,9 @@ html.gal-open{overflow:hidden}
 
 @media(max-width:700px){
   .lbox-img{max-width:94vw;max-height:68vh;max-height:68svh}
-  .lbox-close{top:0;right:0;transform:translate(35%,-115%)}
+  /* al ras de la foto: corrido un 35% quedaba pegado al borde de la pantalla */
+  .lbox-close{top:0;right:0;width:2.75rem;height:2.75rem;transform:translate(0,calc(-100% - .5rem))}
+  .lbox-btn{width:2.75rem;height:2.75rem}
 }
 
 /* ============================================================
