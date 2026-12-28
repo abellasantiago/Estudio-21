@@ -8,6 +8,9 @@ import type { ImageMetadata } from 'astro';
  *   Proyectos:  src/assets/proyectos/<slug>/portada.jpg   -> portada
  *               src/assets/proyectos/<slug>/galeria-01.jpg -> galería
  *   Equipo:     src/assets/equipo/<slug>.jpg               -> retrato
+ *   Compartir:  src/assets/compartir/<slug>.jpg             -> la imagen que
+ *               muestra WhatsApp al pasar el link de la ficha
+ *               (scripts/generar-og.mjs)
  *   Showroom:   src/assets/showroom/<slug>.webp            -> portada de la
  *               lámina de entrada al showroom 3D de ese proyecto
  *               src/assets/showroom/<slug>-previa.mp4       -> vista previa de
@@ -35,6 +38,10 @@ const previaFiles = import.meta.glob<string>('/src/assets/showroom/*-previa.mp4'
   eager: true,
   query: '?url',
   import: 'default',
+});
+
+const compartirFiles = import.meta.glob<{ default: ImageMetadata }>('/src/assets/compartir/*.jpg', {
+  eager: true,
 });
 
 const isPortada = (path: string) => /\/portada\.[^/]+$/i.test(path);
@@ -68,6 +75,11 @@ export function getGaleria(slug: string): ImageMetadata[] {
   return filesDeProyecto(slug)
     .filter(([path]) => isGaleria(path) && !isPortada(path))
     .map(([, img]) => img);
+}
+
+/** Imagen para compartir la ficha (Open Graph), de 1200×630. */
+export function getCompartir(slug: string): ImageMetadata | undefined {
+  return compartirFiles[`/src/assets/compartir/${slug}.jpg`]?.default;
 }
 
 /** Retrato de un integrante del equipo por slug. */

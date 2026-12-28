@@ -64,7 +64,7 @@ function existeEnDist(abs) {
 }
 
 // og:image y la `image`/`logo` del JSON-LD son URLs absolutas que arma el
-// build. La de marca (og-default.png) se armaba sin el `base`: en el build de
+// build. La de marca (`ogImage` en site.ts) se armaba sin el `base`: en el build de
 // GitHub Pages apuntaba a la raíz del dominio, fuera del sitio publicado,
 // mientras el logo y las portadas sí lo llevaban.
 test('og:image y las imágenes del JSON-LD apuntan a archivos del sitio', () => {
@@ -104,4 +104,23 @@ test('cada referencia @id del JSON-LD apunta a un nodo de la misma página', () 
     for (const r of refs) if (!ids.has(r)) rotas.push(`${ruta}: ${r}`);
   }
   assert.deepEqual(rotas, []);
+});
+
+// La vista previa de WhatsApp: cada ficha lleva su lámina de 1200×630 (la hace
+// scripts/generar-og.mjs, a mano). Al sumar una obra es fácil olvidarse de
+// correrlo: la ficha cae a la portada, que en un chat sale recortada.
+test('la home y cada ficha tienen su imagen para compartir, de 1200×630 y menos de 300 KB', () => {
+  const malas = [];
+  const fichas = paginas.filter((p) => /^\/proyectos\/[^/]+\/index\.html$/.test(p.ruta) && meta(p.html, 'og:image'));
+  assert.ok(fichas.length > 0, 'no se encontró ninguna ficha en dist/');
+  for (const { ruta, html } of [home, ...fichas]) {
+    const abs = meta(html, 'og:image');
+    const medidas = `${meta(html, 'og:image:width')}×${meta(html, 'og:image:height')}`;
+    if (medidas !== '1200×630') malas.push(`${ruta}: ${medidas} (¿falta correr scripts/generar-og.mjs?)`);
+    else {
+      const kb = statSync(join(DIST, decodeURIComponent(new URL(abs).pathname.slice(BASE.length)))).size / 1024;
+      if (kb > 300) malas.push(`${ruta}: ${Math.round(kb)} KB`);
+    }
+  }
+  assert.deepEqual(malas, []);
 });

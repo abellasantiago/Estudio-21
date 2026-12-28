@@ -85,8 +85,8 @@ src/
 │  ├─ axonometria.svg.ts     la lámina como archivo aparte (sólo la pide ≥901px)
 │  └─ 404.astro
 └─ styles/               global.css (tokens) + un .css por componente
-public/                  robots.txt, favicon.png, favicon-48.png, apple-touch-icon.png, og-default.png
-scripts/                 tareas a mano: optimizar-fotos, bajar-mapa, generar-marca
+public/                  robots.txt, favicon.png, favicon-48.png, apple-touch-icon.png, og-estudio21.jpg
+scripts/                 tareas a mano: optimizar-fotos, bajar-mapa, generar-marca, generar-og
 scripts/lib/             utilidades suyas, y minificar-inline.mjs, que SÍ corre en el build
 tests/                   unit/ · build/ (lee dist/) · e2e/ (Chrome por CDP)
 design/estudio21-home.html   diseño original (fuente de verdad visual)
@@ -172,20 +172,22 @@ modelo (`casa.ts`, `equipamiento.ts`) y no un archivo gráfico.
 
 ## Piezas de marca (favicon, icono de iOS, imagen para compartir)
 
-No se editan a mano: se generan del logo original con la paleta del sitio.
+No se editan a mano:
 
 ```bash
 node scripts/generar-marca.mjs
 ```
 
-Lee el artwork de `src/assets/marca/` (`banner_negro.png`, el lockup, e
-`icono-21.png`, el icono) y escribe en `public/`: `favicon.png` y
-`apple-touch-icon.png` (512×512, el icono de siempre remapeado a tinta y papel)
-y `og-default.png` (1200×630, el logo sobre papel con el "21" fantasma, las
-marcas de registro y la bajada en mono). Usa las mismas tipografías del sitio,
-convirtiendo los `.woff` de Fontsource a `.ttf` al vuelo
-(`scripts/lib/woff-a-ttf.mjs`), porque Pango no lee `woff2`. Para probar sin
-pisar nada: `node scripts/generar-marca.mjs <carpeta>`.
+escribe en `public/` los iconos (`favicon.png`, `favicon-48.png` y
+`apple-touch-icon.png`), el "21" de siempre remapeado a tinta y papel.
+
+```bash
+node scripts/generar-og.mjs
+```
+
+escribe las imágenes que muestra WhatsApp al compartir un link (1200×630):
+`public/og-estudio21.jpg`, la de la home, y `src/assets/compartir/<slug>.jpg`,
+una por obra. Hay que correrlo al sumar una obra. Necesita Chrome instalado. A los dos se les puede pasar una carpeta para probar sin pisar nada.
 
 ---
 

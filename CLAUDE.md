@@ -236,10 +236,10 @@ en una copia que no viva en la raíz del dominio. Las imágenes que pasan por
   baja la costa, los barrios de la Intendencia y las avenidas, y escribe
   `src/data/mapa/montevideo.json`. Se corre **a mano**, no en el build. Ver
   "Mapa de situación".
-- **Piezas de marca derivadas** (`scripts/generar-marca.mjs`): `public/favicon.png`,
-  `apple-touch-icon.png` y `og-default.png` **no se editan a mano** — se generan del
-  logo real (`src/assets/marca/banner_negro.png`) con la paleta del sitio. Ver
-  "Marca" más abajo.
+- **Piezas de marca derivadas**: `public/favicon.png`, `favicon-48.png` y
+  `apple-touch-icon.png` (`scripts/generar-marca.mjs`) y las imágenes para
+  compartir, `public/og-estudio21.jpg` y `src/assets/compartir/<slug>.jpg`
+  (`scripts/generar-og.mjs`), **no se editan a mano**. Ver "Marca" más abajo.
 
 ## Fotos — formato, peso y entrega
 
@@ -2450,10 +2450,10 @@ como siempre y no se pierde nada.
   ahí se vuelve a donde uno estaba (ver "Transiciones entre páginas").
 - **SEO/accesibilidad:** `BaseHead` (meta únicos, canonical, OG/Twitter, JSON-LD),
   sitemap, robots.txt; skip-link, focus-visible, `alt`, y todo respeta
-  `prefers-reduced-motion`. OG: la home usa `og-default.png` (con el `base`
+  `prefers-reduced-motion`. OG: la home usa `og-estudio21.jpg` (con el `base`
   delante, como cualquier archivo de `public/`; sin él, en Pages apuntaba fuera
-  del sitio); cada proyecto con
-  portada usa la suya (ver `ProjectLayout`), y las dos declaran
+  del sitio); cada proyecto usa
+  la suya, con su nombre (ver "Marca"), y las dos declaran
   `og:image:width/height/alt` (así WhatsApp/Facebook arman la vista previa sin
   bajar la imagen para medirla).
 - **Títulos y descripciones de las fichas** (2026-12-03): el título lleva el
@@ -2507,45 +2507,40 @@ para previsualizar sin pisar `public/`):
   y no achicando el de 512. Es el que usa la pestaña: `BaseHead` declara los dos
   tamaños y el navegador elige el que le queda. Antes cada primera visita bajaba
   los 26 KB del de 512 para pintar 16×16.
-- **`og-default.png`** (1200×630, antes 1920×1080 en blanco y negro con otro
-  tagline): logo en `--ink` sobre `--paper`, con la "luz de estudio" del hero, el
-  "21" fantasma en `--paper-deep`, las marcas de registro del sitio y la bajada
-  "ARQUITECTURA Y DESARROLLO · MONTEVIDEO, URUGUAY" en mono, con la regla petróleo
-  del `.eyebrow`.
+
+Los iconos se guardan con `effort: 10`, que en sharp suma **una paleta de 256
+colores en silencio**: ahí es exacto (dos tonos y su antialias) y los baja de 25,4
+a 11,0 KB. En una imagen con degradés no lo sería.
+
+**Las imágenes para compartir** (las que muestra WhatsApp al pegar un link) son
+once, de 1200×630 (2026-12-28, pedido del estudio), y las genera
+`node scripts/generar-og.mjs`, a mano (con una carpeta como argumento, para
+previsualizar):
+- **La de la home, `public/og-estudio21.jpg`**, es el hero: "ESTUDIO", el "21" de
+  metal con su eco petróleo y "ARQUITECTURA Y DESARROLLO" en una sola columna, y a
+  la derecha Chaná I al atardecer (`src/assets/showroom/chana-i.webp`).
+- **Una por obra, `src/assets/compartir/<slug>.jpg`**: la marca chica arriba, el
+  nombre grande en metal, el filete petróleo y "barrio, Montevideo", con la portada
+  a la derecha fundida contra el negro. **Sin estado ni año**, que cambian y
+  dejarían la imagen vieja. El encuadre de cada portada está elegido a mano
+  (`ENCUADRES`). La ficha la toma sola (`getCompartir` en `lib/images.ts`); sin
+  ella cae a la portada. El JSON-LD lleva siempre la portada, sin texto.
+- ⚠ **Hay que correrlo al sumar una obra** o si cambia su portada, su nombre o su
+  barrio. `tests/build/seo.test.mjs` avisa si a una ficha le falta la suya.
+- **Las dibuja el Chrome instalado**, no sharp: usan las fuentes y las
+  proporciones de `hero.css`, copiadas en el script. ⚠ Si cambia la marca del
+  hero, cambia ahí.
+- **En un chat se ven a ~300px de ancho**: nada de letra chica.
+- ⚠ **Van en JPEG y por debajo de 300 KB** (el script corta si se pasa): más
+  pesadas, WhatsApp puede no mostrarlas.
+- ⚠ **Las redes guardan la imagen por URL.** Las de las obras llevan hash y se
+  renuevan solas; si cambia la de la home, hay que cambiarle el nombre (y a
+  `ogImage` en `src/data/site.ts`).
+- Donde una app las recorta a un cuadrado, el texto queda cortado a la izquierda.
 
 Las **fuentes** son `src/assets/marca/banner_negro.png` (el lockup) e
 `icono-21.png` (el icono): son artwork, no se generan — si hay que rehacer una
-pieza se toca el script, no el PNG de salida.
-
-Las cuatro piezas se escriben con la **compresión PNG al máximo**, y los dos
-ajustes de sharp no son lo mismo: `compressionLevel: 9` es sin pérdida de
-verdad (sólo le da más tiempo al zlib), mientras que **`effort: 10` le suma una
-paleta de 256 colores EN SILENCIO** — el archivo sale indexado y eso ya es una
-decisión de calidad, no de compresión. Por eso los iconos van con paleta, donde
-es **exacto** (son dos tonos y su antialias, mucho menos de 256 colores:
-verificado píxel a píxel) y bajan de **25,4 a 11,0 KB**, y la og:image **no**,
-porque lleva el degradé de la "luz de estudio" y una paleta cambiaría 24.333 de
-3.024.000 bytes (máximo 4/255) justo donde un degradé grande la delata; queda en
-**175,4 KB** con los mismos píxeles de antes. No es peso que pague un visitante
-—son el icono de la pestaña y lo que baja WhatsApp para armar la vista previa de
-un link— pero es gratis.
-
-⚠ **Hoy el script NO se puede correr tal cual en esta máquina**: tira
-`Fontconfig error: Cannot load default config file` y, sin fontconfig, Pango no
-encuentra ninguna fuente y cae a una genérica — las piezas salen con la
-tipografía equivocada (se ve clarísimo en el "21" fantasma y en la bajada mono
-de la og:image). Las que están en `public/` son las buenas; si hay que
-regenerarlas, primero hay que arreglar fontconfig y comparar el resultado contra
-las actuales antes de pisarlas.
-
-Dos detalles que hay que respetar si se toca el script:
-- **Las tipografías salen de los `.woff` de Fontsource convertidos a `.ttf` al vuelo**
-  (`scripts/lib/woff-a-ttf.mjs`, WOFF1 = sfnt con cada tabla en zlib). Pango **no lee
-  `woff2`** y falla en silencio cayendo a Arial, así que si se cambia a `woff2` las
-  piezas salen con otra tipografía sin avisar.
-- El artwork viene con alpha ~254, no 255: al quedarse con el calado hay que aplicar
-  una rampa (`repintar(..., { calado:true })`), si no queda un velo de 1/255 y se ve
-  un rectángulo fantasma alrededor del "21".
+pieza se toca el script, no el archivo de salida.
 
 ## Temas — oscuro y claro
 

@@ -6,7 +6,7 @@ import BaseLayout from './BaseLayout.astro';
 import Galeria from '../components/Galeria.astro';
 import Mapa from '../components/Mapa.astro';
 import ShowroomEntrada from '../components/ShowroomEntrada.astro';
-import { getPortada, getGaleria, getPortadaShowroom } from '../lib/images';
+import { getPortada, getGaleria, getCompartir, getPortadaShowroom } from '../lib/images';
 import { vecinos } from '../lib/proyectos';
 import { site } from '../data/site';
 import '../styles/project-page.css';
@@ -60,9 +60,22 @@ const estadoFrase = {
   terminado: 'proyecto terminado',
 }[estado];
 
-// Imagen OG de la página: la portada del proyecto si existe; si no, la del sitio.
-const og = portada ? await getImage({ src: portada, width: 1200, format: 'jpg' }) : undefined;
-const ogImage = og?.src;
+// Imagen OG de la página (la vista previa de WhatsApp): la lámina con el nombre
+// de la obra que genera scripts/generar-og.mjs, tal cual sale (ya está medida y
+// comprimida). Si una obra todavía no la tiene, su portada; si no, la del sitio.
+// El JSON-LD lleva siempre la portada: ahí va la foto de la obra, sin texto.
+const portadaJpg = portada ? await getImage({ src: portada, width: 1200, format: 'jpg' }) : undefined;
+const lamina = getCompartir(slug);
+const og = lamina
+  ? { src: lamina.src, width: lamina.width, height: lamina.height, alt: `${nombre}, de Estudio 21` }
+  : portadaJpg
+    ? {
+        src: portadaJpg.src,
+        width: Number(portadaJpg.attributes.width),
+        height: Number(portadaJpg.attributes.height),
+        alt: `Portada del proyecto ${nombre}`,
+      }
+    : undefined;
 
 /*
  * Título y descripción para buscadores y vistas previas.
@@ -116,7 +129,7 @@ const description = primerParrafo
  */
 const url = new URL(Astro.url.pathname, Astro.site).href;
 const siteUrl = new URL(import.meta.env.BASE_URL, Astro.site).href;
-const ogAbs = og ? new URL(og.src, Astro.site).href : undefined;
+const portadaAbs = portadaJpg ? new URL(portadaJpg.src, Astro.site).href : undefined;
 const obra = {
   '@context': 'https://schema.org',
   '@type': unidades != null ? 'ApartmentComplex' : 'Place',
@@ -124,7 +137,7 @@ const obra = {
   name: nombre,
   url,
   ...(primerParrafo ? { description: primerParrafo } : {}),
-  ...(ogAbs ? { image: ogAbs } : {}),
+  ...(portadaAbs ? { image: portadaAbs } : {}),
   address: {
     '@type': 'PostalAddress',
     ...(direccion ? { streetAddress: direccion } : {}),
@@ -149,7 +162,7 @@ const pagina = {
   isPartOf: { '@id': `${siteUrl}#sitio` },
   publisher: { '@id': `${siteUrl}#estudio` },
   about: { '@id': obra['@id'] },
-  ...(ogAbs ? { primaryImageOfPage: ogAbs } : {}),
+  ...(portadaAbs ? { primaryImageOfPage: portadaAbs } : {}),
 };
 const jsonLd = [pagina, obra];
 
@@ -247,10 +260,10 @@ const ficha = [
 <BaseLayout
   title={title}
   description={description}
-  image={ogImage}
-  imageWidth={og?.attributes.width ? Number(og.attributes.width) : undefined}
-  imageHeight={og?.attributes.height ? Number(og.attributes.height) : undefined}
-  imageAlt={og ? `Portada del proyecto ${nombre}` : undefined}
+  image={og?.src}
+  imageWidth={og?.width}
+  imageHeight={og?.height}
+  imageAlt={og?.alt}
   jsonLd={jsonLd}>
   {/* La foto que llega desde la card aterriza en la portada: el primer cuadro
       de la ficha (el que captura la transición) espera a que la portada exista

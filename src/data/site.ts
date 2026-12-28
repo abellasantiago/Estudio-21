@@ -39,10 +39,10 @@ export const site = {
   formEndpoint: 'https://api.web3forms.com/submit' as string | null,
   formAccessKey: 'bab4f182-0fa5-4457-9c4e-589e750b359d',
   // Imagen por defecto para compartir (Open Graph / Twitter), en public/.
-  // 1200×630, logo sobre papel; la genera scripts/generar-marca.mjs (BaseHead
-  // declara esas medidas y le suma el `base`). Para proyectos con portada,
-  // cada página usa su propia portada como imagen OG (ver ProjectLayout).
-  ogImage: '/og-default.png',
+  // 1200×630, la marca del hero y Chaná I de noche; la genera
+  // scripts/generar-og.mjs (BaseHead declara esas medidas y le suma el `base`).
+  // Cada ficha usa la suya, con el nombre de la obra (ver ProjectLayout).
+  ogImage: '/og-estudio21.jpg',
 } as const;
 
 /**

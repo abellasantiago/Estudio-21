@@ -10,7 +10,7 @@ interface Props {
   description: string;
   /** Ruta o URL de la imagen para compartir. Por defecto, la del sitio. */
   image?: string;
-  /** Medidas y texto alternativo de esa imagen (por defecto, los de og-default.png). */
+  /** Medidas y texto alternativo de esa imagen (por defecto, los de og-estudio21.jpg). */
   imageWidth?: number;
   imageHeight?: number;
   imageAlt?: string;
@@ -37,7 +37,7 @@ const {
 // En una vista previa (E21_VISTA_PREVIA) no se indexa NINGUNA página (ver
 // astro.config.mjs): es una copia de trabajo, no el sitio oficial.
 const noindex = noindexPagina || import.meta.env.E21_VISTA_PREVIA;
-// og-default.png mide 1200×630 (lo genera scripts/generar-marca.mjs): si la
+// og-estudio21.jpg mide 1200×630 (la genera scripts/generar-og.mjs): si la
 // página no trae imagen propia, se declaran esas medidas. Con las medidas en
 // el HTML, Facebook/WhatsApp/LinkedIn arman la vista previa en el primer
 // intento en vez de bajar la imagen para medirla.
@@ -46,7 +46,7 @@ const imageWidth = Astro.props.imageWidth ?? (esImagenDelSitio ? 1200 : undefine
 const imageHeight = Astro.props.imageHeight ?? (esImagenDelSitio ? 630 : undefined);
 const imageAlt =
   Astro.props.imageAlt ??
-  (esImagenDelSitio ? `${site.nombre} — Arquitectura y desarrollo · Montevideo, Uruguay` : undefined);
+  (esImagenDelSitio ? `${site.nombre} — Arquitectura y desarrollo. El edificio Chaná I, en Montevideo, al atardecer` : undefined);
 
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
 const ogImage = new URL(image, Astro.site).href;
