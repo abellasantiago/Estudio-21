@@ -765,6 +765,35 @@ clara (ver "Temas"), y su propio fondo `#0E0D0C`.
   siempre de `ShowroomMarco` (`[data-sre-rect]` la miniatura, desde donde
   crece el marco; `[data-sre-foto]`, `[data-sre-velo]`, `[data-sre-cuerpo]`).
   Toma el primer proyecto con `showroom: true` y portada de showroom.
+  - **Al pasar el mouse se expande y muestra una vista previa** (2026-12-28,
+    pedido del estudio): crece hacia la derecha, hacia arriba y hacia abajo
+    (`--ab-baja`, 9,5% del alto: hasta donde el hero está libre), y la miniatura
+    se vuelve un video de 11 s del showroom con tres tomas (elegidas por el
+    estudio): el edificio entero en la ciudad, de día y con la cámara a la altura
+    de la azotea (más aérea se veía el techo y al estudio no le gustó); el Nivel 3
+    con el cursor pasando por tres unidades y el click en la última, que abre su
+    ficha (sin el precio); y el paso del día a la noche.
+    **Arranca siempre por el edificio entero** (se rebobina al cerrar), y no va
+    la toma de los niveles que se desarman. Sólo con mouse y ≥901px, o con el teclado parado en ella; en touch sigue igual.
+  - Crecen `.hx-sw-panel` (el vidrio) y `.hx-sw-vista`, los dos `absolute`: el
+    `<a>` conserva su tamaño, así la columna de la marca no se mueve. Mientras
+    está abierta la marca se apaga y el índice deja de avanzar solo.
+  - **La apertura se ve** (pedido del estudio: a 0,2 s no se llegaba a ver): 0,75 s
+    con una curva que arranca suave, pero **empieza apenas llega el mouse** y el
+    video ya está andando adentro mientras crece. El texto no viaja: se apaga,
+    cambia de lugar y vuelve (`.is-moviendo`); si viajara, la imagen le pasaría por
+    encima. Para que no haya espera `tarjetaShowroom()` en `hero.ts` **baja el video antes** (1,1 MB,
+    `data-src`), cuando la página ya cargó y el navegador está libre, y agranda
+    el `sizes` de la foto. ⚠ Sólo donde la tarjeta se expande: un teléfono o una
+    tablet no bajan nada (lo cuida `movil.test.mjs`). Con menos movimiento o
+    ahorro de datos queda la foto.
+  - ⚠ Al hacer click queda fija (`.is-fija`, sin transición) hasta que se cierra
+    el showroom (`e21:showroom-cerrado`): el marco mide la vista previa en ese
+    instante y vuelve a ella. Por eso no lleva `data-magnet`.
+  - El video es `src/assets/showroom/<slug>-previa.mp4` y lo graba
+    `node scripts/showroom/grabar-vista-previa.mjs` (a mano, en una Mac) con el
+    modo de grabación del showroom completo y un guion propio (`GUION`, en ese
+    archivo: cámaras, tiempos y por qué unidades pasa el cursor).
 - **Con el dedo: el primer toque ELIGE la obra (cambia la foto) y el segundo
   entra a su ficha** (2026-12-28, pedido del estudio). La obra que ya está en
   pantalla —elegida o porque llegó el avance solo— entra con un toque; si llegó
@@ -1916,8 +1945,8 @@ orden en que Astro junta las hojas no está garantizado.
 ## Showroom 3D
 
 El **showroom interactivo de Chaná I** —el edificio modelado en 3D sobre la
-manzana real, con recorrido aéreo, plantas, unidades, amenities y ciclo
-día/noche— vive **dentro del sitio**, en `/showroom/chana-i/`. No es un link
+manzana real, con recorrido aéreo, los pisos que se abren, las unidades y el
+ciclo día/noche— vive **dentro del sitio**, en `/showroom/chana-i/`. No es un link
 que se va a otro lado: es una pieza más del dominio.
 
 Y en una pantalla que le dé lugar **no se navega**: el showroom carga en un
@@ -1930,21 +1959,18 @@ encerrado. Donde el marco no entra (un teléfono) se navega como siempre, y
 ahí la vuelta la pone el propio showroom.
 
 - **Se publica desde `public/showroom/<slug>/`**, que Astro copia a `dist/` tal
-  cual, sin tocar un byte. Son **106 archivos y 17 MB** (las fotos de la entrada
-  se suman aparte). Funciona ahí porque **todas sus rutas
+  cual, sin tocar un byte. Son **13 MB**. Funciona ahí porque **todas sus rutas
   internas son relativas**, así que le da igual colgar de `/` o de
   `/Estudio-21/` — no hay que prefijarle el `base` a nada, al revés que
   cualquier link escrito a mano del sitio.
 - **Es código de terceros y se trata como tal.** No se refactoriza, no se le
   pasa el formateador y no se le corren las herramientas del sitio encima; los
-  únicos cambios locales van marcados con un comentario `<!-- e21: … -->` para
-  que se puedan rehacer si llega una versión nueva. Hoy hay **tres**:
+  únicos cambios los hace `scripts/traer-showroom.mjs`: los recortes de abajo y
+  **tres bloques** marcados con un comentario `<!-- e21: … -->`:
   · el favicon y el apple-touch-icon apuntan a los del sitio
     (`../../favicon-48.png`, etc.), así la pestaña no cambia de icono al entrar;
   · el bloque **`e21: MODO EMBEBIDO`**, al final del `<body>`: el único punto
-    de contacto con el sitio que lo embebe. Está todo junto a propósito — si
-    llega una versión nueva se vuelve a pegar ese bloque y no hay nada más que
-    buscar. Ver "El bloque embebido";
+    de contacto con el sitio que lo embebe. Ver "El bloque embebido";
   · y, en el `<head>`, **tres líneas** de ese mismo bloque que no podían
     quedarse al final: la que pone la clase `e21-embed` y las dos reglas que
     esconden la portada y el wordmark. ⚠ La portada trae su render de noche en
@@ -1952,17 +1978,29 @@ ahí la vuelta la pone el propio showroom.
     dibuja: con la clase puesta recién al final, la portada se dibujaba un
     instante y el navegador se traía **288 KB que dentro del marco no se ven
     nunca** (medido: la carga pasó de 4.770 a 4.482 KB).
-- **La fuente es el repo `Chana-I-Showroom`, carpeta `site/`** (vecino de éste
-  en el disco; hoy está copiado el `main` del 2026-12-28, commit `91f9615`, la
-  misma versión que el artifact `1798474989-b322`). Para traer una versión nueva:
-  · copiar `site/` acá con `rsync --delete`, **menos lo que no se publica**:
-    `a/fonts/`, `build/`, `unused/`, los `show_*` y los `.py`. El `--delete`
-    importa: cuando cambia una imagen o textura le cambian el nombre, y la
-    vieja queda huérfana;
-  · volver a pegar los tres parches `e21:` de la versión anterior;
-  · copiar el render del atardecer que use (`img/r/hero-dia*.webp`) a
-    `src/assets/showroom/chana-i.webp`, que es la foto de la lámina;
-  · buildear y correr `tests/e2e/showroom.test.mjs`.
+- **El showroom del sitio NO es el completo** (2026-12-28, pedido del estudio).
+  El completo —el del artifact, que se manda por link a un interesado— tiene
+  diez secciones; el del sitio tiene **Edificio** y **Unidades**, más el vuelo de
+  entrada. "Unidades" es la sección "Plantas" del completo con otro nombre (por
+  dentro la ruta sigue siendo `#plantas-n1`), con la lista de precios y la ficha
+  de cada unidad. Se sacaron la vieja Unidades, Comparador, Amenities, Renders,
+  Proyecto, Ubicación y Contacto, y con ellas las favoritas, el comparador de la
+  ficha y el barrio lejano (`cityfar.json` y `orto_out.webp`, 0,5 MB que sólo se
+  veían en Ubicación). Los precios de las cocheras, que estaban en una de esas
+  páginas, se ven en Unidades → Subsuelo. Un link viejo a una sección que no está
+  (`#amenities`, `#contacto`) cae en Edificio; `#unidades`, en Unidades.
+  La ciudad de alrededor se conserva: es la que se ve detrás del edificio.
+- **La copia la arma `node scripts/traer-showroom.mjs`** (a mano, no en el
+  build) desde el repo `Chana-I-Showroom`, carpeta `site/`, vecino de éste en el
+  disco (hoy, el `main` del 2026-12-28, commit `91f9615`). Copia sólo lo que se
+  usa, saca las secciones y pega los bloques `e21:`, que viven en
+  `scripts/showroom/`. Para traer una versión nueva: correrlo, copiar el render
+  del atardecer que use (`img/r/hero-dia*.webp`) a
+  `src/assets/showroom/chana-i.webp`, regrabar la vista previa del hero (ver
+  "Hero"), buildear y correr `tests/e2e/showroom.test.mjs`.
+  ⚠ **La copia de `public/showroom/` no se edita a mano**: se pisa entera.
+  ⚠ Cada recorte exige encontrar su texto UNA vez; si el completo cambió justo
+  ahí, el script corta sin escribir nada y hay que ajustar ese recorte.
   ⚠ **No sacarlo del artifact publicado**: viene envuelto en un `<html>` de más
   de la plataforma, y el import map puede quedar fuera de lugar.
 - ⚠ **Las herramientas del build saltean esa carpeta, por nombre.** Hay dos
@@ -1997,7 +2035,7 @@ manda.
   ficha no lleva ninguno (2026-11-04, reafirmada el 2026-11-10). Es
   **navegación**, como las flechas Anterior / Siguiente: lleva a otra pieza del
   sitio. No dice "consultá" ni "quiero información" — dice qué hay del otro lado.
-  El índice (`Recorrido aéreo · Plantas · Unidades · Amenities`) son secciones
+  El índice (`Recorrido aéreo · Edificio · Unidades`) son las secciones
   REALES del showroom: eso es lo que convierte un botón en una puerta. Si
   cambian allá, cambian acá.
 - **Se activa por proyecto con `showroom: true` en el frontmatter**, y hacen
@@ -2180,7 +2218,7 @@ no entra— navegar con el telón.
   quedan quietos en su lugar. Desde que va en la lámina no se volvió a pasar
   el auditor de píxeles.
 - **Cerrar destruye el iframe**, y no lo esconde: es lo que libera el contexto
-  WebGL y los 17 MB de modelo — escondido, el showroom seguiría dibujando
+  WebGL y los 13 MB de modelo — escondido, el showroom seguiría dibujando
   detrás mientras se lee la ficha. Cerrar desde adentro es el camino inverso:
   la foto vuelve a tapar la escena, **se destruye el iframe antes de encoger**
   (así el encogimiento no comparte el hilo con el motor 3D), el rectángulo
@@ -2248,7 +2286,7 @@ uno solo activo por vez:
   afuera, pedirle un segundo click es absurdo), se esconde su wordmark (el
   marco ya dice "Chaná I — Showroom": si no, el nombre queda dos veces), se le
   pasa al marco el progreso real de carga y se le avisa cuando Escape no lo usó
-  nadie de ese lado (su visor de renders, su estudio de sol y su ficha de
+  nadie de ese lado (su visor de fotos, su estudio de sol y su ficha de
   unidad se lo quedan primero, y eso está bien).
 
 ⚠ **El marco no lee el DOM del showroom**: todo lo que necesita saber viaja por
@@ -2266,6 +2304,9 @@ Medido con Chrome por CDP contra un servidor que imita a GitHub Pages (gzip y
 |---|---|---|
 | primera vez (caché fría) | **5,7 s** | 53 pedidos, **4,48 MB** |
 | segunda vez (todo en caché) | **4,3 s** | 0 KB |
+
+(Medido con el showroom completo; el del sitio carga lo mismo para entrar y
+ahorra los 0,5 MB del barrio lejano, que se pedían después.)
 
 ⚠ **Lo que tarda NO es la descarga: es el CPU del propio showroom.** Con la red
 en cero sigue tardando 4,3 s, armando la escena a partir de 1 MB de JSON y
@@ -2300,7 +2341,7 @@ de la home** (`.hx-sw` en `Hero.astro`; la pidió el estudio el 2026-12-06 — v
 "Hero"). El marco es el mismo: `ShowroomMarco` lee del disparador sólo
 atributos (`[data-sre-rect]` el rectángulo desde el que crece, `[data-sre-foto]`
 la foto que clona, `[data-sre-velo]`, `[data-sre-cuerpo]` dónde va el progreso,
-`data-sre-chico` progreso compacto), así que cualquier `a[data-sre]` nuevo
+`data-sre-chico` progreso compacto mientras la foto sea chica), así que cualquier `a[data-sre]` nuevo
 entra sin tocarlo. Uno solo por página. Queda pendiente, del 2026-12-05:
 - **la lámina queda demasiado al final de la ficha.** Hoy va después de la
   galería a propósito —el visitante ve los renders y recién ahí se le ofrece
@@ -2543,7 +2584,7 @@ En touch no existe.
 - Sobre las piezas de noche (`.noche`, Contacto, el pie, la lámina del showroom,
   el visor) pasa a papel para no perderse.
 - **Los `[data-magnet]` se dejan atraer** un poco hacia el puntero (el botón de
-  tema, la entrada al showroom, "Todos los proyectos"). Se escribe en la
+  tema, "Todos los proyectos"). Se escribe en la
   propiedad `translate`, no en `transform`, para no pisar el `transform` propio
   del elemento.
 - Con el marco del showroom abierto (`html.sx-abierto`) se apaga: adentro del
@@ -2698,7 +2739,7 @@ verificado que no se pueda scrollear en x de
   peso del artefacto de deploy, no del visitante— y es el precio de esa comodidad.
 - **`dist/` pesa ~213 MB y eso NO es lo que baja un visitante.** Son todas las
   variantes de todas las fotos (cada ancho en avif y en webp) más los originales
-  emitidos, y 20 MB del showroom 3D; cada visitante baja una sola variante de
+  emitidos, y 13 MB del showroom 3D; cada visitante baja una sola variante de
   cada foto que mira, y el showroom sólo si entra. El número a vigilar es el de
   "Fotos — formato, peso y entrega", no el de `du -sh dist`.
 
@@ -2789,9 +2830,10 @@ para otro ejecutable). Nada de Playwright ni Puppeteer.
   `tests/e2e/movil.test.mjs`, el sitio con el dedo: el primer y el segundo toque
   del hero (con toques de verdad, `Input.synthesizeTapGesture`: `.click()` no
   arma la secuencia que hay que probar), que con mouse siga entrando en un click,
+  que sin cursor no se baje el video de la tarjeta del showroom,
   y que en siete tamaños —teléfonos, tablet y acostado— el hero entre entero y
   sin pisarse con el WhatsApp.
-  Y `tests/e2e/showroom.test.mjs`, el marco del showroom 3D: once pruebas,
+  Y `tests/e2e/showroom.test.mjs`, el marco del showroom 3D: trece pruebas,
   cada una reproduciendo un fallo que se confirmó en Chrome antes de
   corregirlo — que el showroom cargue en el rectángulo de la lámina y recién
   al avisar `listo` crezca (con recorrido intermedio, no de golpe), que abrir
@@ -2800,7 +2842,9 @@ para otro ejecutable). Nada de Playwright ni Puppeteer.
   foco, historial), el Escape reenviado desde adentro del iframe (y que no cierre
   el marco si lo usó el estudio de sol), el camino con
   menos movimiento, el camino que navega en un teléfono, y que el showroom
-  suelto tenga vuelta al sitio sin taparse el menú, y que `/showroom/<slug>/`
+  suelto tenga vuelta al sitio sin taparse el menú, que la tarjeta del hero se
+  expanda sin mover la marca y el marco nazca de ella, que el showroom del sitio
+  tenga sus dos secciones y los links viejos caigan en una que existe, y que `/showroom/<slug>/`
   se sirva en `npm run dev` (esa última levanta su propio servidor de
   desarrollo, así que corre aunque no haya preview; ⚠ en Windows falla con
   `spawn npx ENOENT`, porque `npx` es un `.cmd` y sólo arranca con shell —

@@ -373,7 +373,15 @@
   min-width: max-content;
   margin-left: calc(var(--n) * var(--sangria));
   margin-top: clamp(1.4rem, 3.4vh, 2.2rem);
-  padding: 7px 10px 7px 7px;
+  padding: 8px 49px 8px 8px;
+  position: relative;
+  color: var(--hx-papel);
+}
+/* El vidrio va en su propia caja, no en el <a>: es lo que crece al expandirse
+   (ver "la tarjeta expandida") sin mover la columna de la marca. */
+.hx-sw-panel {
+  position: absolute;
+  inset: 0;
   border: 1px solid transparent;
   border-radius: 12px;
   background:
@@ -383,7 +391,6 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.05),
     0 2px 6px rgba(0, 0, 0, 0.35),
     0 22px 44px -18px rgba(0, 0, 0, 0.85);
-  color: var(--hx-papel);
   transition: box-shadow 0.5s ease;
 }
 .hx-sw-vista {
@@ -406,7 +413,19 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 1.1s var(--hx-out);
+}
+/* la vista previa: tapa la foto apenas tiene un cuadro para mostrar (hero.ts) */
+.hx-sw-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+.hx-sw-video.is-on {
+  opacity: 1;
 }
 .hx-sw-velo {
   position: absolute;
@@ -418,6 +437,7 @@
   inset: 0;
 }
 .hx-sw-txt {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 0.3rem;
@@ -456,12 +476,13 @@
   letter-spacing: -0.01em;
 }
 .hx-sw-ir {
+  position: absolute;
+  right: 10px;
+  bottom: calc(50% - 14px);
   display: grid;
   place-items: center;
-  flex: none;
   width: 28px;
   height: 28px;
-  margin-left: auto;
   border-radius: 50%;
   border: 1px solid rgba(140, 203, 193, 0.4);
   color: var(--hx-petrol);
@@ -470,15 +491,12 @@
     color 0.35s ease;
 }
 @media (hover: hover) {
-  .hx-sw:hover {
+  .hx-sw:hover .hx-sw-panel {
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.08),
       0 2px 6px rgba(0, 0, 0, 0.35),
       0 28px 52px -18px rgba(0, 0, 0, 0.9),
       0 0 34px -8px rgba(140, 203, 193, 0.28);
-  }
-  .hx-sw:hover .hx-sw-foto img {
-    transform: scale(1.1);
   }
   .hx-sw:hover .hx-sw-ir {
     background: var(--hx-petrol);
@@ -487,21 +505,131 @@
 }
 /* ventanas angostas: la columna mide ~190px y la tarjeta se compacta */
 @media (min-width: 901px) and (max-width: 1150px) {
+  .hx-sw {
+    --mini-w: 52px;
+    --mini-h: 48px;
+    padding-right: 11px;
+  }
   .hx-sw-vista {
     width: 52px;
     height: 48px;
   }
   .hx-sw-ir {
-    display: none;
+    opacity: 0;
   }
 }
 /* la entrada, un poco más abajo que el resto de la marca. Con `top` y no con
-   margen (el bloque está centrado: correría todo) ni con `translate` (la
-   escribe el imán del cursor). */
+   margen (el bloque está centrado: correría todo). */
 @media (min-width: 901px) {
   .hx-sw {
-    position: relative;
     top: clamp(8px, 1.8vh, 18px);
+  }
+}
+
+/* ---------- la tarjeta expandida ----------
+   Con mouse (o con el teclado parado en ella) crece hacia la derecha, hacia
+   arriba y hacia abajo, y la miniatura se vuelve la vista previa del
+   showroom. La clase la pone hero.ts, que es también quien pide el video.
+   - Empieza apenas llega el mouse, sin espera, y tarda 0,75s con una curva que
+     arranca suave: el estudio quiere que se vea a la tarjeta volverse la vista
+     previa.
+   - Crecen el panel y la miniatura, los dos `absolute`: el <a> conserva su
+     tamaño, así ni la columna de la marca ni el índice se enteran.
+   - La miniatura que crece es el mismo `[data-sre-rect]` del que sale el marco
+     del showroom: al hacer click carga ahí, en grande.
+   - El ancho se topa también por el alto de la ventana, para no meterse debajo
+     del navbar en una pantalla baja. */
+@media (min-width: 901px) and (hover: hover) and (pointer: fine) {
+  .hx-sw {
+    --mini-w: 68px;
+    --mini-h: 58px;
+    --ab-w: clamp(380px, min(37vw, 72vh), 620px);
+    /* cuánto baja: hasta donde el hero está libre, sin llegar a su borde */
+    --ab-baja: clamp(44px, 9.5vh, 104px);
+    --ab-dur: 0.45s;
+    --ab-curva: cubic-bezier(0.5, 0, 0.12, 1);
+    z-index: 2;
+    min-height: calc(var(--mini-h) + 16px);
+    padding-left: calc(var(--mini-w) + 8px + 0.7rem);
+  }
+  .hx-sw-vista {
+    position: absolute;
+    left: 8px;
+    bottom: 8px;
+    width: var(--mini-w);
+    height: var(--mini-h);
+  }
+  .hx-sw-panel {
+    transition:
+      inset var(--ab-dur) var(--ab-curva),
+      box-shadow 0.5s ease;
+  }
+  .hx-sw-vista {
+    transition:
+      width var(--ab-dur) var(--ab-curva),
+      height var(--ab-dur) var(--ab-curva),
+      bottom var(--ab-dur) var(--ab-curva);
+  }
+  /* el texto no viaja: se apaga, cambia de lugar sin que se vea y vuelve. Si
+     viajara, la imagen que crece le pasaría por encima a mitad de camino */
+  .hx-sw-txt {
+    transition:
+      transform 0s 0.12s,
+      opacity 0.28s ease;
+  }
+  .is-moviendo .hx-sw-txt {
+    opacity: 0;
+    transition:
+      transform 0s 0.12s,
+      opacity 0.12s ease;
+  }
+  .hx-sw-ir {
+    transition:
+      opacity 0.3s ease,
+      background-color 0.35s ease,
+      color 0.35s ease;
+  }
+  .hx-sw.is-abierta {
+    --ab-dur: 0.75s;
+    --ab-alto: calc((var(--ab-w) - 16px) / 1.6);
+  }
+  .is-abierta .hx-sw-panel {
+    inset: calc(var(--ab-baja) - 4px - var(--ab-alto)) calc(100% - var(--ab-w)) calc(var(--ab-baja) * -1) 0;
+    /* más opaco: ahora tapa el "21" y la bajada, y el texto va encima */
+    background:
+      linear-gradient(180deg, rgb(32, 30, 27), rgb(22, 21, 18)) padding-box,
+      linear-gradient(165deg, rgba(242, 241, 236, 0.34), rgba(242, 241, 236, 0.1) 42%, rgba(140, 203, 193, 0.34)) border-box;
+  }
+  .is-abierta .hx-sw-vista {
+    width: calc(var(--ab-w) - 16px);
+    height: var(--ab-alto);
+    bottom: calc(100% - var(--ab-baja) - 4px);
+  }
+  .is-abierta .hx-sw-txt {
+    transform: translate(calc((var(--mini-w) + 0.7rem - 8px) * -1), var(--ab-baja));
+  }
+  .is-abierta .hx-sw-ir {
+    bottom: 15px;
+    opacity: 1;
+  }
+  /* la marca queda a medio tapar: se apaga, para que se lea como fondo */
+  .hx-marca {
+    transition: opacity 0.55s ease;
+  }
+  .hx-id:has(.is-abierta) .hx-marca {
+    opacity: 0.16;
+  }
+  /* acá va el progreso cuando se hace click (el marco copia la caja) */
+  .is-abierta .hx-sw-carga {
+    top: auto;
+    height: 56px;
+    padding: 0 18px;
+  }
+  /* el click la deja en su tamaño final de una: el marco mide la vista previa
+     en ese instante */
+  .is-fija,
+  .is-fija :is(.hx-sw-panel, .hx-sw-vista, .hx-sw-txt) {
+    transition: none;
   }
 }
 
@@ -935,9 +1063,7 @@ html.js .hx:not(.hx--in) .hx-fotos {
   transition: transform 1.2s var(--hx-ease) 1.1s;
 }
 .hx--in .hx-sw {
-  transition:
-    opacity 1s ease 1.3s,
-    box-shadow 0.5s ease;
+  transition: opacity 1s ease 1.3s;
 }
 .hx--in .hx-pie,
 .hx--in .hx-marcas {
@@ -1082,7 +1208,9 @@ html.js .hx:not(.hx--in) .hx-fotos {
    con las barras de Safari a la vista, ~660px) y recién abajo de 640 se va. */
 @media (max-width: 900px) and (max-height: 720px) {
   .hx-sw {
-    padding: 5px 9px 5px 5px;
+    padding: 6px 48px 6px 6px;
+  }
+  .hx-sw-panel {
     border-radius: 10px;
   }
   .hx-sw-vista {

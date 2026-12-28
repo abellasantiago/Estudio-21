@@ -63,11 +63,30 @@ test('hero: el primer toque cambia la foto y el segundo entra a la obra', opcion
     await pag.tocar('.hx-item', 4);
     await esperar(1800);
     assert.equal((await estado(pag)).ruta, destino, 'el segundo toque tiene que entrar');
-    assert.deepEqual(pag.errores, []);
+    // Chrome sin ventana a veces descarta la transición entre páginas y lo anota
+    // como error; no es del sitio (ver "Pruebas" en CLAUDE.md)
+    const propios = pag.errores.filter((e) => !/Transition was aborted.*opt-in disabled/.test(e));
+    assert.deepEqual(propios, []);
   } finally {
     await pag.cerrarChrome();
   }
 });
+
+// La vista previa del showroom es para el mouse: sin cursor no se baja el video
+// (1,1 MB), ni en un teléfono ni en una tablet ancha.
+for (const [w, h] of [[390, 664], [1024, 768]]) {
+  test(`hero: sin cursor no se baja la vista previa del showroom (${w}px)`, opciones, async () => {
+    const pag = await telefono(w, h);
+    try {
+      await pag.ir(BASE + '/', { esperaMs: 4500 });
+      assert.equal(pag.respuestas.filter((r) => /-previa.*\.mp4/.test(r.url)).length, 0, 'bajó el video');
+      assert.equal(await pag.evaluar(`document.querySelector('.hx-sw-video').hasAttribute('src')`), false);
+      assert.deepEqual(pag.errores, []);
+    } finally {
+      await pag.cerrarChrome();
+    }
+  });
+}
 
 test('hero: la obra que ya está en pantalla entra con un solo toque', opciones, async () => {
   const pag = await telefono();

@@ -543,7 +543,12 @@ const { nombre, href, volverA = nombre } = Astro.props;
       estado = 'cargando';
 
       marco!.hidden = false;
-      marco!.classList.toggle('sx--chico', lamina!.hasAttribute('data-sre-chico'));
+      /* el disparador chico es la tarjeta del hero: miniatura, o la vista
+         previa ya expandida, donde el progreso entra con su texto */
+      const chico = lamina!.hasAttribute('data-sre-chico');
+      const angosto = rectDe().offsetWidth < 240;
+      marco!.classList.toggle('sx--chico', chico && angosto);
+      marco!.classList.toggle('sx--medio', chico && !angosto);
       clonar();
       poseL = poseLamina();
       aplicar(poseL, 1);
@@ -674,6 +679,8 @@ const { nombre, href, volverA = nombre } = Astro.props;
         document.documentElement.classList.remove('sx-abierto');
         estado = 'cerrado';
         lamina!.focus({ preventScroll: true });
+        /* la tarjeta del hero se queda expandida mientras tanto (hero.ts) */
+        dispatchEvent(new CustomEvent('e21:showroom-cerrado'));
         if (despues) despues();
       };
 

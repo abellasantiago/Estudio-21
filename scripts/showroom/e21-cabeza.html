@@ -1,0 +1,14 @@
+<!-- e21: favicon del sitio (parche local, ver CLAUDE.md -> "Showroom 3D") -->
+<link rel="icon" href="../../favicon-48.png" sizes="48x48" type="image/png">
+<link rel="icon" href="../../favicon.png" sizes="512x512" type="image/png">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<!-- e21: la marca de MODO EMBEBIDO va acá arriba, y no con el resto del
+     parche al final del <body>, por un motivo medido: la portada (#landing)
+     trae su render de noche en un `style="background-image:…"`, y un fondo
+     sólo se baja si el elemento se dibuja. Poniendo la clase (y su regla)
+     recién al final, la portada se dibuja un instante y el navegador se trae
+     288 KB que en el marco no se ven NUNCA. Acá arriba ya está oculta cuando
+     se parsea. El resto del parche —y el porqué de todo— está en el bloque
+     "e21: MODO EMBEBIDO" al final del documento. -->
+<script>if(/(^|[?&])embed=1(&|$)/.test(location.search))document.documentElement.className+=' e21-embed';</script>
+<style>html.e21-embed #landing{display:none}html.e21-embed #topbar .wm{display:none}</style>

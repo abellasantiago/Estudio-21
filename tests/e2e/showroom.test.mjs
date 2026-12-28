@@ -444,3 +444,108 @@ test('en `npm run dev` la carpeta del showroom se sirve igual', { timeout: 12000
     dev.kill('SIGTERM');
   }
 });
+
+// ---------------------------------------------------------------------------
+// La tarjeta del hero: con el mouse encima crece hacia la derecha, hacia arriba
+// y hacia abajo, sin mover la columna de la marca, y al instante: el video ya
+// está bajado de antes (en un teléfono, nunca: ver movil.test.mjs). Al hacer click el marco nace de la vista previa ya expandida.
+// ---------------------------------------------------------------------------
+test('la tarjeta del hero se expande con el mouse y el marco nace de ahí', { skip: saltear, timeout: 60000 }, async () => {
+  const pag = await pagina();
+  try {
+    await pag.ir(BASE + '/', { esperaMs: 3200 });
+    const caja = (sel) =>
+      pag.evaluar(`(() => { const r = document.querySelector('${sel}').getBoundingClientRect();
+        return { l: r.left, t: r.top, r: r.right, b: r.bottom }; })()`);
+    const pedidos = () => pag.respuestas.filter((r) => /-previa.*\.mp4/.test(r.url)).length;
+    const mover = (x, y) => pag.enviar('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
+    const antes = { a: await caja('.hx-sw'), panel: await caja('.hx-sw-panel'), marca: await caja('.hx-marca') };
+    assert.equal(
+      await pag.evaluar(`document.querySelector('.hx-sw-video').readyState`), 4, 'el video no está listo antes del mouse');
+    const bajados = pedidos();
+
+    const x = (antes.a.l + antes.a.r) / 2;
+    const y = (antes.a.t + antes.a.b) / 2;
+    await mover(x - 4, y);
+    await mover(x, y);
+    await pag.esperar(150);
+    assert.ok(await pag.evaluar(`document.querySelector('.hx-sw-video').matches('.is-on')`), 'el video no arranca enseguida');
+    await pag.esperar(900);
+    const ab = await caja('.hx-sw-panel');
+    assert.ok(Math.abs(ab.l - antes.panel.l) < 1, 'se movió el borde izquierdo');
+    assert.ok(ab.r > antes.panel.r + 80, `no creció hacia la derecha (${ab.r} de ${antes.panel.r})`);
+    assert.ok(ab.t < antes.panel.t - 100, `no creció hacia arriba (${ab.t} de ${antes.panel.t})`);
+    const baja = ab.b - antes.panel.b;
+    assert.ok(baja > 40, `tiene que bajar también: ${baja}px`);
+    assert.ok(ab.b < 900 - 24, `se pasa del hero: ${ab.b}`);
+    assert.deepEqual(await caja('.hx-marca'), antes.marca, 'la marca se corrió');
+    assert.equal(pedidos(), bajados, 'pasar el mouse volvió a pedir el video');
+    assert.equal(await pag.evaluar(`document.querySelector('.hx-sw-video').paused`), false, 'el video no arrancó');
+
+    // desde la vista previa, bien arriba de donde estaba la tarjeta
+    await mover(x + 40, ab.t + 60);
+    await pag.esperar(400);
+    const vista = await caja('.hx-sw-vista');
+    for (const type of ['mousePressed', 'mouseReleased']) {
+      await pag.enviar('Input.dispatchMouseEvent', { type, x: x + 40, y: ab.t + 60, button: 'left', clickCount: 1 });
+    }
+    await pag.esperar(500);
+    const marco = await caja('[data-sx]');
+    for (const k of ['l', 't', 'r', 'b']) {
+      assert.ok(Math.abs(marco[k] - vista[k]) < 2, `el marco no nace de la vista previa: ${JSON.stringify({ marco, vista })}`);
+    }
+
+    // cancelar y salir: vuelve a su tamaño
+    await pag.evaluar(`dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))`);
+    await mover(antes.a.r + 700, 200);
+    for (let i = 0; i < 100 && (await pag.evaluar(`document.querySelector('.hx-sw').matches('.is-abierta, .is-fija')`)); i++) {
+      await pag.esperar(100);
+    }
+    await pag.esperar(700);
+    assert.deepEqual(await caja('.hx-sw-panel'), antes.panel, 'la tarjeta no volvió a su tamaño');
+    assert.equal(await pag.evaluar(`document.querySelector('.hx-sw-video').currentTime`), 0, 'el video no volvió al principio');
+    assert.deepEqual(pag.errores, []);
+  } finally {
+    await pag.cerrarChrome();
+  }
+});
+
+// ---------------------------------------------------------------------------
+// El showroom del sitio tiene dos secciones (scripts/traer-showroom.mjs saca
+// las otras del completo), y un link viejo a una que no está cae en otra que sí.
+// ---------------------------------------------------------------------------
+test('el showroom del sitio: Edificio y Unidades, y los links viejos caen parados', { skip: saltear, timeout: 60000 }, async () => {
+  const pag = await pagina();
+  try {
+    await pag.ir(BASE + '/showroom/chana-i/', { esperaMs: 500 });
+    for (let i = 0; i < 300 && !(await pag.evaluar(`!!(window.__show && document.querySelector('#nav a'))`)); i++) {
+      await pag.esperar(100);
+    }
+    const r = await pag.evaluar(`(async () => {
+      const w = (ms) => new Promise((r) => setTimeout(r, ms));
+      const menu = (id) => [...document.querySelectorAll('#' + id + ' a')].map((a) => a.firstChild.textContent + ' ' + a.getAttribute('href'));
+      // antes de entrar por la portada el showroom no mira la dirección
+      for (let i = 0; location.hash !== '#recorrido' && i < 80; i++) {
+        document.getElementById('enter').click();
+        await w(250);
+      }
+      const cae = {};
+      for (const h of ['unidades', 'cocheras', 'comparador', 'amenities', 'renders', 'proyecto', 'ubicacion', 'contacto']) {
+        location.hash = h;
+        await w(250);
+        cae[h] = location.hash;
+      }
+      return { nav: menu('nav'), menu: menu('menuLinks'), cae };
+    })()`);
+    assert.deepEqual(r.nav, ['Edificio #edificio', 'Unidades #plantas-n1']);
+    assert.deepEqual(r.menu, ['Recorrido aéreo #recorrido', 'Edificio #edificio', 'Unidades #plantas-n1']);
+    assert.equal(r.cae.unidades, '#plantas-n1');
+    assert.equal(r.cae.cocheras, '#plantas-ss');
+    for (const h of ['comparador', 'amenities', 'renders', 'proyecto', 'ubicacion', 'contacto']) {
+      assert.equal(r.cae[h], '#edificio', `#${h} no cae en Edificio`);
+    }
+    assert.deepEqual(pag.errores, []);
+  } finally {
+    await pag.cerrarChrome();
+  }
+});

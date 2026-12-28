@@ -10,6 +10,8 @@ import type { ImageMetadata } from 'astro';
  *   Equipo:     src/assets/equipo/<slug>.jpg               -> retrato
  *   Showroom:   src/assets/showroom/<slug>.webp            -> portada de la
  *               lámina de entrada al showroom 3D de ese proyecto
+ *               src/assets/showroom/<slug>-previa.mp4       -> vista previa de
+ *               la tarjeta del hero (scripts/showroom/grabar-vista-previa.mjs)
  *
  * Formatos aceptados: jpg, jpeg, png, webp, avif.
  */
@@ -28,6 +30,12 @@ const showroomFiles = import.meta.glob<{ default: ImageMetadata }>(
   '/src/assets/showroom/*.{jpg,jpeg,png,webp,avif}',
   { eager: true },
 );
+
+const previaFiles = import.meta.glob<string>('/src/assets/showroom/*-previa.mp4', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+});
 
 const isPortada = (path: string) => /\/portada\.[^/]+$/i.test(path);
 // Sólo se considera "galería" lo que respeta la convención `galeria-NN.ext`
@@ -79,6 +87,11 @@ export function getPortadaShowroom(slug: string): ImageMetadata | undefined {
     new RegExp(`/showroom/${slug}\\.[^/]+$`, 'i').test(path),
   );
   return entry?.[1].default;
+}
+
+/** Video corto del showroom, para la tarjeta del hero. */
+export function getPreviaShowroom(slug: string): string | undefined {
+  return previaFiles[`/src/assets/showroom/${slug}-previa.mp4`];
 }
 
 /** Iniciales para el placeholder del equipo (ej. "Gustavo Abella" -> "GA"). */

@@ -377,6 +377,20 @@ html.sre-entrando .sre-telon {
   margin-top: 0.2rem;
 }
 
+/* ---- la tarjeta del hero, expandida ----
+   El progreso va al pie de la vista previa, sobre el velo de la tarjeta clonado,
+   que acá oscurece más: el texto cae justo sobre las luces de la planta baja. */
+.sx--medio .hx-sw-velo {
+  background: linear-gradient(180deg, rgba(14, 13, 12, 0.1) 50%, rgba(14, 13, 12, 0.92) 88%);
+}
+.sx--medio .sx-prog {
+  margin-top: 0;
+  max-width: none;
+}
+.sx--medio .sx-carga-k {
+  color: rgba(242, 241, 236, 0.86);
+}
+
 /* ---- pantalla completa ----
    En pantalla completa el marco es todo lo que hay, así que la barra se
    queda igual: el botón de volver no puede desaparecer justo cuando el

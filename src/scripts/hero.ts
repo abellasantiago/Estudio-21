@@ -468,6 +468,7 @@ export function initHero(): void {
   };
   conMouse(indice, 'indice');
   conMouse(ver, 'foto');
+  conMouse(hx.querySelector<HTMLElement>('[data-hx-sw]'), 'showroom'); // mirando la vista previa
   hx.addEventListener('focusin', (e) => {
     if ((e.target as Element).matches(':focus-visible')) pausa('foco', true);
   });
@@ -631,4 +632,127 @@ export function initHero(): void {
     ).observe(hx);
   }
   despertar();
+}
+
+/**
+ * La tarjeta del showroom que se expande con el mouse (o con el teclado
+ * parado en ella) y muestra la vista previa. El dibujo es de hero.css ("la
+ * tarjeta expandida"); acá va cuándo se abre y cuándo se baja el video.
+ */
+export function tarjetaShowroom(): void {
+  const sw = document.querySelector<HTMLElement>('[data-hx-sw]');
+  if (!sw) return;
+  const cabe = matchMedia('(min-width: 901px) and (hover: hover) and (pointer: fine)');
+  const quieto = matchMedia('(prefers-reduced-motion: reduce)');
+  const video = sw.querySelector<HTMLVideoElement>('[data-hx-sw-video]');
+  const enMarco = () => document.documentElement.classList.contains('sx-abierto');
+  let reloj = 0;
+  let lista = false;
+
+  /**
+   * Deja la vista previa lista ANTES de que llegue el mouse: el video bajado y
+   * con su primer cuadro decodificado, y la foto al tamaño grande (es lo que
+   * clona el marco al hacer click, y lo que se ve si el video no llegó). Sólo
+   * donde la tarjeta se expande: un teléfono no baja nada de esto.
+   */
+  function preparar(): void {
+    if (lista || !cabe.matches) return;
+    lista = true;
+    for (const el of sw!.querySelectorAll('source, img')) el.setAttribute('sizes', 'min(37vw, 620px)');
+    // con menos movimiento o ahorro de datos queda la foto
+    const ahorro = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
+    if (!video || quieto.matches || ahorro) return;
+    video.preload = 'auto';
+    video.src = video.dataset.src!;
+  }
+  // cuando la página ya cargó y el navegador está libre: no compite con las
+  // fuentes ni con la primera foto del hero
+  const enCalma = () =>
+    'requestIdleCallback' in window ? requestIdleCallback(preparar, { timeout: 1500 }) : setTimeout(preparar, 300);
+  if (document.readyState === 'complete') enCalma();
+  else addEventListener('load', enCalma, { once: true });
+  cabe.addEventListener('change', preparar);
+
+  // siempre arranca por el edificio entero. Se rebobina al cerrar, así al
+  // volver el primer cuadro ya está listo
+  const alPrincipio = () => {
+    if (video?.src && video.currentTime > 0) video.currentTime = 0;
+  };
+  const mostrar = () => sw.classList.contains('is-abierta') && video!.classList.add('is-on');
+  video?.addEventListener('loadeddata', mostrar);
+
+  // mientras cambia de tamaño el texto se apaga (ver .is-moviendo en hero.css)
+  let mudanza = 0;
+  const mover = (ms: number) => {
+    clearTimeout(mudanza);
+    sw.classList.toggle('is-moviendo', !quieto.matches);
+    mudanza = window.setTimeout(() => sw.classList.remove('is-moviendo'), ms);
+  };
+
+  function abrir(): void {
+    if (!cabe.matches || sw!.classList.contains('is-abierta')) return;
+    preparar(); // por si el mouse llegó antes
+    sw!.classList.add('is-abierta');
+    mover(480);
+    if (!video?.src || quieto.matches) return;
+    alPrincipio();
+    // con un cuadro alcanza: no espera a que arranque
+    if (video.readyState >= 2) mostrar();
+    video.play().catch(() => {});
+  }
+  function cerrar(): void {
+    clearTimeout(reloj);
+    // con el showroom cargando o abierto se queda como está: el marco nace de
+    // la vista previa y vuelve a ella
+    if (sw!.classList.contains('is-fija') || enMarco()) return;
+    if (sw!.classList.contains('is-abierta')) mover(320);
+    sw!.classList.remove('is-abierta');
+    video?.classList.remove('is-on');
+    video?.pause();
+    // cuando terminó de desvanecerse
+    setTimeout(() => !sw!.classList.contains('is-abierta') && alPrincipio(), 400);
+  }
+  const luego = (fn: () => void, ms: number) => {
+    clearTimeout(reloj);
+    reloj = window.setTimeout(fn, ms);
+  };
+  const conTeclado = () => sw.matches(':focus-visible');
+
+  sw.addEventListener('pointerenter', (e) => {
+    if (e.pointerType !== 'mouse') return;
+    clearTimeout(reloj);
+    abrir();
+  });
+  sw.addEventListener('pointerleave', () => luego(() => !conTeclado() && cerrar(), 90));
+  sw.addEventListener('focus', () => conTeclado() && luego(abrir, 0));
+  sw.addEventListener('blur', () => luego(() => !sw.matches(':hover') && cerrar(), 0));
+  addEventListener('keydown', (e) => e.key === 'Escape' && !enMarco() && cerrar());
+
+  // en captura: antes de que el marco mida de dónde nace
+  sw.addEventListener(
+    'click',
+    (e) => {
+      if (!sw.classList.contains('is-abierta') || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      clearTimeout(reloj);
+      sw.classList.add('is-fija');
+      sw.classList.remove('is-moviendo');
+      // si al final no se abrió ningún marco, se suelta
+      setTimeout(() => !enMarco() && soltar(), 2500);
+    },
+    { capture: true },
+  );
+  function soltar(): void {
+    sw!.classList.remove('is-fija');
+    if (!sw!.matches(':hover') && !conTeclado()) cerrar();
+    else if (video?.src && sw!.classList.contains('is-abierta') && !quieto.matches) {
+      alPrincipio();
+      video.play().catch(() => {});
+    }
+  }
+  addEventListener('e21:showroom-cerrado', soltar);
+  // tapado por el marco no tiene sentido que siga corriendo
+  new MutationObserver(() => enMarco() && video?.pause()).observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['class'],
+  });
 }

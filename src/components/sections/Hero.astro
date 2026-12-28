@@ -28,7 +28,7 @@
  */
 import { getCollection } from 'astro:content';
 import { Picture } from 'astro:assets';
-import { getPortada, getPortadaShowroom } from '../../lib/images';
+import { getPortada, getPortadaShowroom, getPreviaShowroom } from '../../lib/images';
 import ShowroomMarco from '../ShowroomMarco.astro';
 import '../../styles/hero.css';
 
@@ -112,6 +112,7 @@ const sizesDe = (img: ImageMetadata) => {
 // proyecto con showroom y portada de showroom
 const conShowroom = proyectos.find((x) => x.data.showroom && getPortadaShowroom(x.data.slug));
 const swPortada = conShowroom ? getPortadaShowroom(conShowroom.data.slug) : undefined;
+const swPrevia = conShowroom ? getPreviaShowroom(conShowroom.data.slug) : undefined;
 const swHref = conShowroom ? `${base}/showroom/${conShowroom.data.slug}/` : '';
 ---
 
@@ -200,24 +201,41 @@ const swHref = conShowroom ? `${base}/showroom/${conShowroom.data.slug}/` : '';
           href={swHref}
           data-sre
           data-sre-chico
-          data-magnet
+          data-hx-sw
           data-cursor="link"
           aria-label={`Entrar al showroom 3D de ${conShowroom.data.nombre}`}
         >
+          {/* Al pasar el mouse la tarjeta se expande (hero.css, "la tarjeta
+              expandida"): lo que crece es el panel y la miniatura; el <a> no
+              cambia de tamaño, así la columna de la marca no se mueve. */}
+          <span class="hx-sw-panel" aria-hidden="true">
+            <i class="hx-sw-ir">
+              <svg viewBox="0 0 16 16" width="14" height="14">
+                <path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.3" />
+              </svg>
+            </i>
+          </span>
           <span class="hx-sw-vista" data-sre-rect aria-hidden="true">
             <span class="hx-sw-foto" data-sre-foto>
+              {/* `sizes` es el de la miniatura; en compu, hero.ts lo agranda */}
               <Picture
                 src={swPortada}
                 formats={['avif', 'webp']}
                 fallbackFormat="webp"
                 alt=""
-                widths={[180, 270, 360]}
+                widths={[180, 270, 360, 640, 1120]}
                 sizes="120px"
                 quality={70}
                 loading="lazy"
                 decoding="async"
               />
             </span>
+            {/* sin `src`: lo pone hero.ts después de la carga, y sólo con mouse */}
+            {
+              swPrevia && (
+                <video class="hx-sw-video" data-src={swPrevia} data-hx-sw-video muted loop playsinline preload="none" tabindex="-1" disablepictureinpicture />
+              )
+            }
             <span class="hx-sw-velo" data-sre-velo />
             <span class="hx-sw-carga" data-sre-cuerpo />
           </span>
@@ -225,11 +243,6 @@ const swHref = conShowroom ? `${base}/showroom/${conShowroom.data.slug}/` : '';
             <span class="hx-sw-tag"><i class="hx-sw-punto" />Showroom 3D</span>
             <span class="hx-sw-nombre">Recorrer {conShowroom.data.nombre}</span>
           </span>
-          <i class="hx-sw-ir" aria-hidden="true">
-            <svg viewBox="0 0 16 16" width="14" height="14">
-              <path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.3" />
-            </svg>
-          </i>
         </a>
       )
     }
@@ -303,6 +316,7 @@ const swHref = conShowroom ? `${base}/showroom/${conShowroom.data.slug}/` : '';
 {conShowroom && swPortada && <ShowroomMarco nombre={conShowroom.data.nombre} href={swHref} volverA="la página de inicio" />}
 
 <script>
-  import { initHero } from '../../scripts/hero';
+  import { initHero, tarjetaShowroom } from '../../scripts/hero';
   initHero();
+  tarjetaShowroom();
 </script>

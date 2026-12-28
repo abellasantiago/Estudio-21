@@ -30,13 +30,11 @@ interface Props {
 const { nombre, href, portada } = Astro.props;
 
 /*
- * Las cuatro son secciones REALES del showroom (su NAV completo es
- * Recorrido aéreo · Edificio · Plantas · Unidades · Comparador · Amenities ·
- * Renders · Proyecto · Ubicación · Contacto). Decir qué hay adentro es lo
- * que convierte un botón en una puerta; si alguna vez cambian allá, cambian
- * acá.
+ * Las tres son las secciones REALES del showroom del sitio (las deja
+ * scripts/traer-showroom.mjs). Decir qué hay adentro es lo que convierte un
+ * botón en una puerta; si alguna vez cambian allá, cambian acá.
  */
-const secciones = ['Recorrido aéreo', 'Plantas', 'Unidades', 'Amenities'];
+const secciones = ['Recorrido aéreo', 'Edificio', 'Unidades'];
 
 /*
  * `sizes`: la lámina mide lo que el contenido de `.wrap`

@@ -19,7 +19,6 @@
      "e21: MODO EMBEBIDO" al final del documento. -->
 <script>if(/(^|[?&])embed=1(&|$)/.test(location.search))document.documentElement.className+=' e21-embed';</script>
 <style>html.e21-embed #landing{display:none}html.e21-embed #topbar .wm{display:none}</style>
-<link rel="artifact-thumbnail" href="img/thumb2.jpg"><!-- portada al compartir el link (WhatsApp, etc.): render de noche, 1200×630 -->
 <!-- El mapa de módulos va SIEMPRE antes de los modulepreload: si el navegador empieza a bajar un módulo antes de leer el
      mapa, lo ignora y el showroom no carga ("Failed to resolve module specifier three"), sobre todo con conexión lenta -->
 <script type="importmap">
@@ -217,6 +216,7 @@ window.__pre = {};
   #plUnits .eb span{font-size:11px;letter-spacing:0;text-transform:none;font-weight:400}
   #plUnits{padding:10px;overflow:auto;min-height:0;flex:0 1 auto}
   #plUnits a{display:flex;align-items:center;gap:9px;padding:8px 8px;border-radius:10px;text-decoration:none;font-size:12.5px}
+  #plUnits .gr{display:flex;align-items:center;gap:9px;padding:8px;font-size:12.5px}#plUnits .gr b{font-weight:600;min-width:44px;white-space:nowrap}#plUnits .gr span{color:var(--ink2);flex:1}#plUnits .gr em{font-style:normal;font-variant-numeric:tabular-nums;white-space:nowrap}
   #plUnits a:hover,#plUnits a.on{background:#f2f1ee}
   #plUnits a b{font-weight:600;min-width:44px}
   #plUnits a span{color:var(--ink2);flex:1}
@@ -648,7 +648,7 @@ window.__pre = {};
   </div>
   <div id="phaseBox" class="card"><div id="phase" aria-live="polite"></div></div>
   <div id="views" class="card"><button class="circ" id="vPrev" aria-label="Vista anterior">‹</button><div id="vName"></div><button class="circ" id="vNext" aria-label="Vista siguiente">›</button></div>
-  <div id="edCta"><a class="btn solid" id="edGo" href="#plantas-n1">Ver plantas →</a></div>
+  <div id="edCta"><a class="btn solid" id="edGo" href="#plantas-n1">Ver unidades →</a></div>
 </div>
 
 <!-- plantas -->
@@ -672,13 +672,6 @@ window.__pre = {};
 </div>
 <aside id="ficha" class="card" aria-label="Ficha de la unidad"></aside>
 
-<div id="ubiCard" class="card hide"></div>
-<main id="page"></main>
-<section id="viewer" aria-label="Renders"><div class="bg" id="vBg"></div><img id="vImg" class="main" alt="">
-  <div class="cap"><span class="eb" id="vEye"></span><h2 id="vTitle"></h2><p id="vSub"></p></div>
-  <div class="ctl"><button type="button" id="rPrev" aria-label="Render anterior">←</button><span id="vCount"></span><button type="button" id="rNext" aria-label="Render siguiente">→</button></div>
-  <div class="thumbs" id="vThumbs"></div>
-</section>
 <div id="lb"><button class="x" aria-label="Cerrar">✕</button><button class="nav pv" aria-label="Anterior">←</button><img alt=""><div class="cap"></div><button class="nav nx" aria-label="Siguiente">→</button></div>
 <div id="toast"></div>
 <script type="module">
@@ -4502,7 +4495,6 @@ function endFlyover(skip) {
   vIdx = 0; if (skip) flyTo(EDV[0].v(), 1.4);
   // reemplaza la entrada del historial: con "Atrás" no se vuelve a lanzar el recorrido
   if (route === 'recorrido') location.replace('#edificio');
-  setTimeout(() => loadCityFar().catch(() => { }), 2500);   // ya en Edificio: se va preparando el barrio completo para Ubicación
 }
 $('skip').onclick = () => endFlyover(true);
 
@@ -4526,24 +4518,8 @@ const FLOOR_META = {
 const LEVELS = ['SS', 'PB', 'N1', 'N2', 'N3'];
 const ETAPAS = { pozo: ['En pozo', 'precio de costo en pozo · gastos de ocupación incluidos'] };
 let etapa = 'pozo';
-const store = { get(k, d) { try { const v = localStorage.getItem('chana-' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('chana-' + k, JSON.stringify(v)); } catch (e) { } } };
-// lo guardado en el navegador puede venir roto o editado a mano: solo se aceptan listas de unidades existentes, sin repetidas
-const idList = (v) => Array.isArray(v) ? [...new Set(v.map(String))].filter(id => unitById[id]) : [];
-const favs = new Set(idList(store.get('favs', [])));
-let cmp = idList(store.get('cmp', [])).slice(-3);
-// otra pestaña cambió favoritas o comparador: se actualiza esta también (si no, al guardar se pisaban)
-addEventListener('storage', (e) => {
-  if (e.key === 'chana-favs') { favs.clear(); for (const id of idList(store.get('favs', []))) favs.add(id); refreshUI(); }
-  if (e.key === 'chana-cmp') { cmp = idList(store.get('cmp', [])).slice(-3); refreshUI(); }
-});
 function toast(t, ms) { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => e.classList.remove('on'), ms || (t.length > 40 ? 4200 : 2200)); }
 toast.off = () => { clearTimeout(toast.h); $('toast').classList.remove('on'); };
-function toggleFav(id) { favs.has(id) ? favs.delete(id) : favs.add(id); store.set('favs', [...favs]); refreshUI(); }
-function toggleCmp(id) {
-  if (cmp.includes(id)) cmp = cmp.filter(x => x !== id);
-  else { if (cmp.length >= 3) cmp.shift(); cmp.push(id); toast(`Unidad ${id} agregada al comparador (${cmp.length}/3)`); }
-  store.set('cmp', cmp); refreshUI();
-}
 const tintMeshes = [];
 const VEIL_MAT = new THREE.MeshBasicMaterial({ color: 0x23262c, transparent: true, opacity: 0, depthWrite: false });
 const VEIL_OP = .42; let veilU = null, veilT = 0, veilOff = 0;
@@ -4914,7 +4890,7 @@ function renderPlUnits() {
   $('plUnits').innerHTML = us.length ? `<div class="eb" style="padding:4px 8px 6px">Unidades · ${us.length} <span>tocá una para ver su ficha</span></div>` + us.map(u => {
     const pass = tipoF === 'all' || String(u.dorm) === tipoF;
     return `<a href="#u-${u.id}" data-u="${u.id}" style="${pass ? '' : 'opacity:.35'}"><i class="dotT ${TCLS(u)}"></i><b>${u.id}</b><span>${TIPO_S(u)} · ${fmt1(u.total)} m²</span><em>${fmtUSD(u.precio[etapa])}</em></a>`;
-  }).join('') : `<div class="eb" style="padding:4px 8px 6px">Subsuelo</div><a href="#amenities"><i class="dotT" style="background:#8e8a84"></i><b>12</b><span>cocheras + 2 accesibles</span></a><a href="#cocheras"><i class="dotT" style="background:#8e8a84"></i><b>Ver</b><span>precios de cocheras</span></a>`;
+  }).join('') : `<div class="eb" style="padding:4px 8px 6px">Cocheras <span>precio en pozo</span></div>` + GARAGES.map(g => `<div class="gr"><i class="dotT" style="background:#8e8a84"></i><b>${g.id}</b><span>${g.precio ? (g.med ? g.med + ' m' : g.tipo.split(' (')[0]) : 'Accesible'}</span><em>${g.precio ? fmtUSD(g.precio.pozo) : 'uso común'}</em></div>`).join('');
   $('plUnits').querySelectorAll('a[data-u]').forEach(a => { a.onmouseenter = () => { hoverUnit = a.dataset.u; setTints(); }; a.onmouseleave = () => { hoverUnit = null; setTints(); }; });
 }
 const PLAN_IMG = [['SS', 'ss3', 'Subsuelo'], ['PB', 'pb2', 'Planta baja'], ['N1', 'tipo2', 'Nivel 1 (planta tipo)'], ['N2', 'tipo2', 'Nivel 2 (planta tipo)'], ['N3', 'n3', 'Nivel 3']];
@@ -4935,8 +4911,7 @@ function renderFicha(u) {
   const p = u.precio[etapa], ppm = p / u.total;
   const feats = [...FEATS]; if (u.patio) feats.unshift('Patio de uso exclusivo'); if (u.parr) feats.unshift('Parrillero propio en el balcón');
   const i = UNITS.indexOf(u), prev = UNITS[(i - 1 + UNITS.length) % UNITS.length], next = UNITS[(i + 1) % UNITS.length];
-  const inCmp = cmp.includes(u.id);
-  $('ficha').innerHTML = `<button type="button" class="grab" id="fichaGrab" aria-label="Ver más de la unidad"></button><button class="x" id="fichaX" aria-label="Cerrar ficha">✕</button><button class="star" data-fav="${u.id}" aria-pressed="${favs.has(u.id)}" title="Favorita">★</button>
+  $('ficha').innerHTML = `<button type="button" class="grab" id="fichaGrab" aria-label="Ver más de la unidad"></button><button class="x" id="fichaX" aria-label="Cerrar ficha">✕</button>
     <span class="st">● Disponible</span>
     <div class="fh"><h2>Unidad ${u.id}</h2><b class="mp">${fmtUSD(p)}</b></div>
     <div class="sub"><i class="dotT ${TCLS(u)}"></i>&nbsp; ${u.tipo} · ${u.floorName} · ${u.banos} baño<br>${esc(u.vista)}</div>
@@ -4950,7 +4925,6 @@ function renderFicha(u) {
     <span class="eb">Imágenes de referencia</span>
     <div class="gal">${GAL.map(([s, c]) => `<button data-lb="${s}" data-cap="${c} · imagen ilustrativa"><img src="${s}" alt="${c}" loading="lazy"></button>`).join('')}</div>
     <span class="eb">Terminaciones</span><ul class="feats">${feats.map(f => `<li>${esc(f)}</li>`).join('')}</ul>
-    <div class="rowb" style="margin-bottom:8px"><button class="btn ${inCmp ? 'solid' : ''}" data-cmp="${u.id}">${inCmp ? 'En el comparador ✓' : 'Agregar al comparador'}</button></div>
     <div class="rowb"><a class="btn sm" href="#u-${prev.id}">← ${prev.id}</a><a class="btn sm" href="#plantas-${u.floor.toLowerCase()}">Planta</a><a class="btn sm" href="#u-${next.id}">${next.id} →</a></div>
     <p class="note" style="margin-top:16px">Precio final en pozo, a precio de costo, con gastos de ocupación incluidos y todos los beneficios de la Ley de Vivienda (lista dic. 2026). Superficies provisorias hasta el plano de propiedad horizontal. Imágenes ilustrativas, no contractuales.</p>`;
   $('fichaX').onclick = () => { location.hash = 'plantas-' + u.floor.toLowerCase(); };
@@ -4968,231 +4942,13 @@ $('lb').onclick = (e) => { if (e.target.id === 'lb') $('lb').classList.remove('o
 function bindCommon(rootEl) {
   const items = [...rootEl.querySelectorAll('[data-lb]')]; const list = items.map(b => [b.dataset.lb, b.dataset.cap || '']);
   items.forEach((b, i) => b.onclick = (ev) => { ev.preventDefault(); openLB(list, i); });
-  rootEl.querySelectorAll('[data-fav]').forEach(b => b.onclick = () => toggleFav(b.dataset.fav));
-  rootEl.querySelectorAll('[data-cmp]').forEach(b => b.onclick = () => toggleCmp(b.dataset.cmp));
-  rootEl.querySelectorAll('[data-etapa]').forEach(b => b.onclick = () => { etapa = b.dataset.etapa; refreshUI(); });
 }
 
-/* =====================================================================
-   6. PÁGINAS: Unidades, Comparador, Amenities, Renders, Proyecto, Ubicación, Contacto
-   ===================================================================== */
-const filt = { lvl: 'all', tipo: 'all', vista: 'all', ext: 'all', fav: false, sort: 'unidad' };
-const opt = (v, t, cur) => `<option value="${v}"${String(cur) === String(v) ? ' selected' : ''}>${t}</option>`;
-const etapaSeg = () => '';
-const axoImg = (u) => u.img ? `<img src="img/u/${u.img}.webp" alt="Planta ${u.code}" loading="lazy">` : '';
-function unitCard(u) {
-  return `<article class="card ucard">
-    <div class="head"><h3><i class="dotT ${TCLS(u)}"></i>Unidad ${u.id}</h3><button type="button" class="star" data-fav="${u.id}" aria-pressed="${favs.has(u.id)}" title="Favorita">★</button></div>
-    <a class="thumb" href="#u-${u.id}">${u.img ? axoImg(u) : '<div class="ph">Planta en actualización<br>(rediseño del Nivel 3)</div>'}</a>
-    <div class="meta"><span>Nivel</span><b>${u.floorName}</b><span>Tipología</span><b>${u.tipo}</b><span>Vista</span><b>${esc(u.vista.split(' · ')[0])}</b><span>Habitable</span><b>${fmt1(u.hab)} m²</b><span>Balcón / patio</span><b>${fmt1(u.balcon + u.patio)} m²</b><span>Total</span><b>${fmt1(u.total)} m²</b></div>
-    <div class="pr"><small>${ETAPAS[etapa][0]}</small><b>${fmtUSD(u.precio[etapa])}</b></div>
-    <div class="rowb"><a class="btn sm solid" href="#u-${u.id}">Ver en 3D</a><button type="button" class="btn sm" data-cmp="${u.id}" aria-pressed="${cmp.includes(u.id)}">${cmp.includes(u.id) ? 'Comparando' : 'Comparar'}</button></div>
-  </article>`;
-}
-function pageUnidades() {
-  let list = UNITS.filter(u => (filt.lvl === 'all' || u.floor === filt.lvl) && (filt.tipo === 'all' || u.dorm === +filt.tipo)
-    && (filt.vista === 'all' || u.vista.startsWith(filt.vista)) && (filt.ext === 'all' || (filt.ext === 'patio' ? u.patio > 0 : u.balcon > 0)) && (!filt.fav || favs.has(u.id)));
-  const S = { unidad: (a, b) => a.id.localeCompare(b.id), pa: (a, b) => a.precio[etapa] - b.precio[etapa], pd: (a, b) => b.precio[etapa] - a.precio[etapa], sup: (a, b) => b.total - a.total };
-  list = list.slice().sort(S[filt.sort] || S.unidad);
-  const min = Math.min(...UNITS.map(u => u.precio[etapa])), max = Math.max(...UNITS.map(u => u.precio[etapa]));
-  return `<div class="wrap"><span class="eb">Unidades</span><h1>35 viviendas en 4 niveles</h1>
-    <p class="lead">5 monoambientes, 25 de un dormitorio y 5 de dos dormitorios, entre ${fmtUSD(min)} y ${fmtUSD(max)} (en pozo, a precio de costo). Filtrá, marcá favoritas con ★ y sumá hasta 3 unidades al comparador.</p>
-    <div class="filters">
-      <label>Nivel<select id="fLvl">${opt('all', 'Todos', filt.lvl)}${['PB', 'N1', 'N2', 'N3'].map(L => opt(L, FLOOR_META[L].name, filt.lvl)).join('')}</select></label>
-      <label>Tipología<select id="fTipoP">${opt('all', 'Todas', filt.tipo)}${opt(0, 'Monoambiente', filt.tipo)}${opt(1, '1 dormitorio', filt.tipo)}${opt(2, '2 dormitorios', filt.tipo)}</select></label>
-      <label>Vista<select id="fVista">${opt('all', 'Todas', filt.vista)}${opt('Arenal', 'Arenal Grande', filt.vista)}${opt('Chaná', 'Chaná', filt.vista)}${opt('Esquina', 'Esquina', filt.vista)}${opt('Interior', 'Interior (patio)', filt.vista)}</select></label>
-      <label>Exterior<select id="fExt">${opt('all', 'Todos', filt.ext)}${opt('patio', 'Con patio', filt.ext)}${opt('balcon', 'Con balcón', filt.ext)}</select></label>
-      <label>Ordenar<select id="fSort">${opt('unidad', 'Por unidad', filt.sort)}${opt('pa', 'Precio: menor a mayor', filt.sort)}${opt('pd', 'Precio: mayor a menor', filt.sort)}${opt('sup', 'Superficie: mayor primero', filt.sort)}</select></label>
-      <label class="check"><input type="checkbox" id="fFav"${filt.fav ? ' checked' : ''}> Solo favoritas</label>
-      <span class="count">${list.length} de ${UNITS.length}</span>
-    </div>
-    ${list.length ? `<div class="ugrid">${list.map(unitCard).join('')}</div>` : `<div class="empty">No hay unidades con esos filtros${filt.fav ? ' entre tus favoritas' : ''}.</div>`}
-    <h2 class="sec" id="cocheras">Cocheras</h2>
-    <p class="lead" style="margin-bottom:16px">12 cocheras a la venta en el subsuelo: 8 simples y 2 dobles en tándem (005 + 006 y 007 + 008). Además hay 2 cocheras accesibles para silla de ruedas, de uso común.</p>
-    <div class="garimgs">${[['img/r/cocheras.webp', 'Cocheras en el subsuelo'], ['img/r/bicicletero.webp', 'Bicicletero']].map(([src, c]) => `<button type="button" data-lb="${src}" data-cap="${c}"><img src="${src}" alt="${c}" loading="lazy"><span>${c}</span></button>`).join('')}</div>
-    <div class="tablewrap"><table class="gar"><thead><tr><th>Cochera</th><th>Tipo</th><th>Medida</th><th style="text-align:right">Precio en pozo</th></tr></thead><tbody>
-    ${GARAGES.map(g => `<tr><td>${g.id}</td><td>${g.tipo}</td><td>${g.med || '—'}${g.det ? `<small style="display:block;color:var(--ink2)">${g.det}</small>` : ''}</td>${g.precio ? `<td class="n">${fmtUSD(g.precio.pozo)}</td>` : '<td class="n">No vendible · uso común</td>'}</tr>`).join('')}
-    </tbody></table></div>
-    <p class="disc">Todas las unidades y cocheras se venden en pozo, a precio de costo, con gastos de ocupación incluidos (lista dic. 2026). Las superficies son provisorias: las definitivas son las del plano de propiedad horizontal. Las plantas son ilustrativas, no contractuales.</p>
-  </div>`;
-}
-function pageComparador() {
-  const xs = cmp.map(id => unitById[id]).filter(Boolean);
-  if (!xs.length) return `<div class="wrap"><span class="eb">Comparador</span><h1>Compará hasta 3 unidades</h1>
-    <div class="empty">Todavía no elegiste unidades. Andá a <a href="#unidades">Unidades</a> o a <a href="#plantas-n1">Plantas</a> y tocá “Comparar”.</div></div>`;
-  const best = (f, hi) => { const v = xs.map(f); const t = hi ? Math.max(...v) : Math.min(...v); return (x) => xs.length > 1 && f(x) === t; };
-  const rows = [
-    ['Planta', x => x.img ? axoImg(x) : '<span style="color:#9a9da3">Planta en actualización</span>', null, true],
-    ['Nivel', x => x.floorName], ['Tipología', x => x.tipo], ['Vista', x => x.vista], ['Baños', x => x.banos],
-    ['Área habitable', x => fmtM2(x.hab), best(x => x.hab, true)], ['Balcón y patio', x => fmtM2(x.balcon + x.patio)],
-    ['Total', x => fmtM2(x.total), best(x => x.total, true)],
-    ['Precio (en pozo, a costo)', x => fmtUSD(x.precio.pozo), best(x => x.precio.pozo, false)], ['US$ / m² total', x => fmtUSD(x.precio.pozo / x.total), best(x => x.precio.pozo / x.total, false)],
-  ];
-  return `<div class="wrap"><span class="eb">Comparador</span><h1>${xs.map(x => 'Unidad ' + x.id).join(' · ')}</h1>
-    <p class="lead">En verde, el mejor valor de cada fila. Superficies y precios de la lista de precios del desarrollo (dic. 2026).</p>
-    <div class="tablewrap" style="margin-top:24px"><table class="cmp" style="--n:${xs.length}"><thead><tr><th></th>${xs.map(x => `<td><i class="dotT ${TCLS(x)}"></i> Unidad ${x.id}</td>`).join('')}</tr></thead><tbody>
-    ${rows.map(([k, f, b, raw]) => `<tr><th>${k}</th>${xs.map(x => `<td class="${b && b(x) ? 'best' : ''}">${raw ? f(x) : esc(f(x))}</td>`).join('')}</tr>`).join('')}
-    <tr><th></th>${xs.map(x => `<td><div class="rowb"><a class="btn sm solid" href="#u-${x.id}">Ver en 3D</a><button type="button" class="btn sm" data-cmp="${x.id}">Quitar</button></div></td>`).join('')}</tr>
-    </tbody></table></div></div>`;
-}
-const AMEN = [
-  ['SUM con parrillero', '25,3 m² · Nivel 3', 'Salón de usos múltiples con parrillero y salida a la azotea transitable. Para reuniones, cumpleaños o cenas.', 'img/r/sum.webp', 'plantas-n3'],
-  ['Azotea transitable', '46,2 m² · Nivel 3', 'Terraza al aire libre con canteros, reposeras y mesa con sombrilla, como extensión del SUM.', 'img/r/sum-terraza.webp', 'plantas-n3'],
-  ['Sala de cowork', '16,5 m² · Nivel 3', 'Espacio de trabajo compartido con escritorios corridos, separado del SUM.', 'img/r/cowork.webp', 'plantas-n3'],
-  ['Hall de acceso', 'Planta baja', 'Acceso a nivel de vereda sobre Chaná, con escalera, plataforma para silla de ruedas, buzonera y espejo.', 'img/r/acceso.webp', 'plantas-pb'],
-  ['Cocheras', '308 m² · Subsuelo', '12 cocheras a la venta (8 simples y 2 dobles en tándem) y 2 accesibles para silla de ruedas. Acceso por rampa sobre Chaná.', 'img/r/cocheras.webp', 'plantas-ss'],
-  ['Bicicletero', '16,6 m² · Subsuelo', 'Espacio cerrado para bicicletas en el subsuelo, junto a las cocheras, con soportes de pared.', 'img/r/bicicletero.webp', 'plantas-ss'],
-  ['Patios de uso exclusivo', 'Planta baja y Nivel 3', 'Las unidades 001, 005, 008, 301, 305 y 306 tienen patio propio.', null, 'plantas-pb'],
-  ['Seguridad y conectividad', 'Todo el edificio', 'CCTV y sensores de movimiento en áreas comunes, acceso controlado y wifi en los espacios comunes.', null, 'edificio'],
-];
-function pageAmenities() {
-  return `<div class="wrap"><span class="eb">Amenities</span><h1>Espacios comunes</h1>
-    <p class="lead">El Nivel 3 reúne el SUM con parrillero, el cowork y la azotea transitable. En el subsuelo están las cocheras y el bicicletero.</p>
-    <div class="amen">${AMEN.map(([t, n, d, img, r]) => `<article class="card">${img ? `<img src="${img}" alt="${esc(t)}" data-lb="${img}" data-cap="${esc(t)}" loading="lazy">` : ''}<div class="bd"><span class="num">${n}</span><h3>${t}</h3><p>${d}</p><div><a class="btn sm" href="#${r}">Ver en 3D →</a></div></div></article>`).join('')}</div>
-    <h2 class="sec">Nivel 3 común</h2>
-    <div class="plans" style="max-width:520px"><button type="button" data-lb="img/u/sum.webp" data-cap="SUM, cowork y azotea"><img src="img/u/sum.webp" alt="" loading="lazy" style="aspect-ratio:1.1"><span>SUM, cowork y azotea<small>Planta axonométrica</small></span></button></div>
-  </div>`;
-}
-const SPECS = ['Estructura de hormigón armado; construcción tradicional', 'Muros y tabiques de bloques de hormigón celular (HCCA), con buena aislación térmica y acústica', 'Revoque de yeso proyectado en interiores; losas vistas', 'Pisos de porcelanato símil madera; porcelanato en cocinas y baños', 'Carpintería de aluminio negro de alta calidad, con doble vidriado (DVH) en las fachadas orientadas al sur', 'Cortinas de enrollar monoblock en living y dormitorios', 'Barandas de vidrio con perfilería de aluminio en balcones', 'Cocinas con mesada de mármol, granito o similar, pileta de acero inoxidable y muebles aéreos y bajo mesada', 'Previsión eléctrica y de desagüe para aire acondicionado, lavarropas y calefón en todas las unidades', 'Ascensor automático sin sala de máquinas y plataforma vertical accesible', 'CCTV y sensores de movimiento en espacios comunes', 'Medidas contra incendio según la Dirección Nacional de Bomberos'];
-// Forma de pago en pozo: [% del valor de la unidad, cuándo, detalle]
-const PAGOS = [[30, 'Febrero 2027', 'Mes 0: arranca la obra'], [20, 'Junio 2027', 'Mes 4'], [20, 'Octubre 2027', 'Mes 8'], [20, 'Febrero 2028', 'Mes 12'], [10, 'Febrero 2029', 'Mes 24: entrega de la unidad']];
-let payU = '';
-const payAmount = (u, pct) => u ? fmtUSD(u.precio.pozo * pct / 100) : '';
-const payTotal = (u) => u ? `Unidad ${u.id}: <b>${fmtUSD(u.precio.pozo)}</b> en pozo, a precio de costo (lista dic. 2026).` : 'Elegí una unidad y mirá cuánto es cada pago.';
-function payPlan() {
-  const u = unitById[payU];
-  return `<h2 class="sec">Forma de pago</h2>
-    <article class="card pay">
-      <div class="payhd"><p id="payTotal" aria-live="polite">${payTotal(u)}</p>
-        <label>Calcular para<select id="payU"><option value="">Elegí una unidad</option>${UNITS.map(x => `<option value="${x.id}"${x.id === payU ? ' selected' : ''}>${x.id} · ${TIPO_S(x)} · ${fmtUSD(x.precio.pozo)}</option>`).join('')}</select></label></div>
-      <ol>${PAGOS.map(([pct, cuando, det], i) => `<li${i === PAGOS.length - 1 ? ' class="end"' : ''}><span class="hito">${cuando}</span><b>${pct}\u00a0%</b><small>${det}</small><em data-pct="${pct}">${payAmount(u, pct)}</em></li>`).join('')}</ol>
-    </article>`;
-}
-function bindPay() {
-  const sel = $('payU'); if (!sel) return;
-  sel.onchange = () => {
-    payU = sel.value; const u = unitById[payU];
-    $('payTotal').innerHTML = payTotal(u);
-    for (const el of $('page').querySelectorAll('.pay em')) el.textContent = payAmount(u, +el.dataset.pct);
-  };
-}
-function pageProyecto() {
-  return `<div class="wrap"><span class="eb">El proyecto</span><h1>Chaná I</h1>
-    <div class="hero"><img src="img/r/hero2.webp" alt="Edificio Chaná I desde la esquina" data-lb="img/r/hero2.webp" data-cap="Esquina de Chaná y Arenal Grande"><div class="cap"><span class="eb" style="color:#fff">Chaná 2033 esq. Arenal Grande · Cordón</span><b>Vivienda promovida en el centro de Montevideo</b></div></div>
-    <p class="lead">Edificio de 35 viviendas sobre subsuelo, planta baja y tres niveles, en una esquina del Cordón. Fachada de ladrillo visto y revoque oscuro, balcones corridos con barandas de vidrio y un nivel superior con SUM, cowork y azotea. Proyecta, dirige y desarrolla Estudio 21 Arquitectos.</p>
-    <div class="stats"><div><b>35</b><span>viviendas</span></div><div><b>12 + 2</b><span>cocheras + accesibles</span></div><div><b>SS + PB + 3</b><span>niveles</span></div><div><b>492,8 m²</b><span>terreno en esquina</span></div><div><b>2.234 m²</b><span>a construir</span></div><div><b>Ley 18.795</b><span>vivienda promovida</span></div></div>
-    <div class="info2">
-      <article class="card"><span class="eb">Ficha</span><dl class="kv">
-        <dt>Dirección</dt><dd>Chaná 2033 esq. Arenal Grande, Cordón, Montevideo</dd>
-        <dt>Padrón</dt><dd>15218 (fusión de padrones)</dd>
-        <dt>Terreno</dt><dd>492,76 m² · 17,10 m sobre Chaná y 29,08 m sobre Arenal Grande</dd>
-        <dt>Programa</dt><dd>5 monoambientes · 25 de 1 dormitorio · 5 de 2 dormitorios</dd>
-        <dt>Comunes</dt><dd>SUM con parrillero, cowork, azotea, bicicletero y cocheras</dd></dl></article>
-      <article class="card"><span class="eb">Aprobaciones</span><dl class="kv">
-        <dt>ANV</dt><dd>Declaratoria promocional, proyecto 1766 (15 de enero de 2026)</dd>
-        <dt>Intendencia</dt><dd>Permiso de construcción aprobado (5 de junio de 2026)</dd>
-        <dt>SIME</dt><dd>Ascensor y plataforma aprobados (abril de 2025)</dd>
-        <dt>Equipo</dt><dd>Proyecto y dirección: Estudio 21 — Arqs. Gustavo Abella y Guillermo Tosi. Construcción: CIRFER SAS.</dd></dl></article>
-    </div>
-    ${payPlan()}
-    <h2 class="sec">Características técnicas</h2>
-    <ul class="feats specs" style="columns:2;display:block;font-size:13.5px">${SPECS.map(s => `<li style="break-inside:avoid;margin-bottom:8px">${s}</li>`).join('')}</ul>
-    <h2 class="sec">Plantas ilustradas</h2>
-    <div class="plans">
-      <button type="button" data-lb="img/p/ss3.webp" data-cap="Subsuelo"><img src="img/p/ss3_s.webp" alt="" loading="lazy"><span>Subsuelo<small>12 cocheras + 2 accesibles, bicicletero y tanques</small></span></button>
-      <button type="button" data-lb="img/p/pb2.webp" data-cap="Planta baja"><img src="img/p/pb2_s.webp" alt="" loading="lazy"><span>Planta baja<small>9 unidades y hall de acceso</small></span></button>
-      <button type="button" data-lb="img/p/tipo2.webp" data-cap="Planta tipo (Niveles 1 y 2)"><img src="img/p/tipo2_s.webp" alt="" loading="lazy"><span>Planta tipo<small>Niveles 1 y 2 · 10 unidades</small></span></button>
-      <button type="button" data-lb="img/p/n3.webp" data-cap="Nivel 3"><img src="img/p/n3_s.webp" alt="" loading="lazy"><span>Nivel 3<small>6 unidades, SUM, cowork y azotea</small></span></button>
-      <button type="button" data-lb="img/p/corte.webp" data-cap="Corte"><img src="img/p/corte.webp" alt="" loading="lazy"><span>Corte<small>Subsuelo, planta baja y tres niveles</small></span></button>
-    </div>
-    <p class="disc">Imágenes ilustrativas, no contractuales.</p>
-  </div>`;
-}
-function pageContacto() {
-  return `<div class="wrap"><span class="eb">Contacto</span><h1>Consultas</h1><p class="lead">Proyecta, dirige y desarrolla Estudio 21 Arquitectos.</p>
-  <div class="info2"><article class="card"><span class="eb">Estudio 21 Arquitectos</span><dl class="kv"><dt>Oficina</dt><dd>21 de Setiembre 3024, Montevideo</dd><dt>Email</dt><dd><a href="mailto:estudiodearquitectos21@gmail.com">estudiodearquitectos21@gmail.com</a></dd><dt>Web</dt><dd><a href="https://estudio21arq.com" target="_blank" rel="noopener">estudio21arq.com</a></dd></dl></article>
-  <article class="card"><span class="eb">Arquitectos</span><dl class="kv"><dt>Gustavo Abella</dt><dd><a href="tel:+59899421576">099 421 576</a></dd><dt>Guillermo Tosi</dt><dd><a href="tel:+59894319737">094 319 737</a></dd></dl><div class="rowb" style="margin-top:14px;flex-wrap:wrap"><a class="btn solid" href="mailto:estudiodearquitectos21@gmail.com?subject=${encodeURIComponent('Consulta por Chaná I')}">Escribir un email</a><a class="btn" href="#unidades">Ver unidades disponibles →</a></div></article></div></div>`;
-}
-const PAGES = { unidades: pageUnidades, comparador: pageComparador, amenities: pageAmenities, proyecto: pageProyecto, contacto: pageContacto };
-function renderPage() {
-  const pg = $('page'), fn = PAGES[route]; if (!fn) { pg.innerHTML = ''; return; }
-  pg.innerHTML = fn(); bindCommon(pg); bindPay();
-  const bind = (id, key) => { const el = $(id); if (el) el.onchange = () => { filt[key] = el.type === 'checkbox' ? el.checked : el.value; const y = pg.scrollTop; renderPage(); pg.scrollTop = y; }; };
-  bind('fLvl', 'lvl'); bind('fTipoP', 'tipo'); bind('fVista', 'vista'); bind('fExt', 'ext'); bind('fSort', 'sort'); bind('fFav', 'fav');
-}
 function refreshUI() {
-  const b = $('cmpBadge'), b2 = $('cmpBadge2'); for (const x of [b, b2]) if (x) { x.textContent = cmp.length; x.style.display = cmp.length ? '' : 'none'; }
   if (route === 'unidad' && focusUnit) { const y = $('ficha').scrollTop; renderFicha(unitById[focusUnit]); $('ficha').scrollTop = y; }
-  if (PAGES[route]) { const y = $('page').scrollTop; renderPage(); $('page').scrollTop = y; }
   if (route === 'plantas') renderPlUnits();
 }
-// renders
-const RENDERS = [
-  ['img/r/fachada-esquina-noche2.webp', 'La esquina de noche', 'Chaná y Arenal Grande: balcones corridos, ladrillo visto en planta baja y el acceso iluminado.'],
-  ['img/r/hero-dia2.webp', 'La esquina de día', 'Volumen de ladrillo y revoque oscuro sobre la esquina.'],
-  ['img/r/fachada-chana.webp', 'Fachada sobre Chaná', 'Acceso peatonal con el cartel del edificio, el cantero y el portón de la rampa.'],
-  ['img/r/fachada-arenal.webp', 'Fachada sobre Arenal Grande', 'Volumen de ladrillo al oeste y la azotea con su alero sobre el Nivel 3.'],
-  ['img/r/chana-panoramica.webp', 'Panorámica sobre Chaná', 'El edificio en su cuadra.'],
-  ['img/r/arenal-panoramica.webp', 'Panorámica sobre Arenal Grande', 'El edificio en su cuadra.'],
-  ['img/r/acceso.webp', 'Acceso', 'Hall a nivel de vereda, con escalera y numeración en el pilar de ladrillo.'],
-  ['img/r/sum-terraza.webp', 'Azotea del Nivel 3', 'Terraza transitable junto al SUM.'],
-  ['img/r/sum.webp', 'SUM con parrillero', 'Mesa común, cocina y parrillero en el Nivel 3.'],
-  ['img/r/cowork.webp', 'Sala de cowork', 'Escritorios corridos con revestimiento de madera.'],
-  ['img/r/cocheras.webp', 'Cocheras en el subsuelo', 'Garaje con acceso por rampa sobre Chaná, escalera y ascensor al edificio.'],
-  ['img/r/bicicletero.webp', 'Bicicletero', 'Soportes de pared para bicicletas en el subsuelo.'],
-  ['img/r/living-u101.webp', 'Living de la unidad 101', 'Estar con salida al balcón.'],
-  ['img/r/cocina-u108.webp', 'Cocina de la unidad 108', 'Cocina integrada con mesada de granito.'],
-  ['img/r/dormitorio-u108.webp', 'Dormitorio de la unidad 108', 'Dormitorio con ventana a la calle.'],
-];
-let rIdx = 0; showRender.n = 0;
 const pad2 = (n) => String(n).padStart(2, '0');
-$('vThumbs').innerHTML = RENDERS.map(([src, t], i) => `<button type="button" data-v="${i}" aria-label="${esc(t)}"><img src="${src}" alt="" loading="lazy"></button>`).join('');
-function showRender(i) {
-  rIdx = (i + RENDERS.length) % RENDERS.length;
-  const [src, t, s] = RENDERS[rIdx], img = $('vImg'), my = ++showRender.n; img.style.opacity = 0;
-  const pre = new Image();
-  pre.onload = () => { if (my !== showRender.n) return; img.src = src; img.alt = t; $('vBg').style.backgroundImage = `url(${src})`; img.style.opacity = 1; img.decode().catch(() => {}).then(placeCap); };
-  // sin conexión: queda la imagen anterior a la vista y un aviso (antes el visor quedaba en negro)
-  pre.onerror = () => { if (my !== showRender.n) return; img.style.opacity = img.getAttribute('src') ? 1 : 0; $('vSub').textContent = 'No se pudo cargar esta imagen. Revisá la conexión y volvé a intentar.'; };
-  pre.src = src;
-  $('vEye').textContent = `Renders · ${pad2(rIdx + 1)} / ${pad2(RENDERS.length)}`; $('vTitle').textContent = t; $('vSub').textContent = s; $('vCount').textContent = `${pad2(rIdx + 1)} / ${pad2(RENDERS.length)}`;
-  document.querySelectorAll('#vThumbs button').forEach((b, k) => b.setAttribute('aria-current', k === rIdx));
-  // centrar la miniatura sólo dentro de la tira (scrollIntoView también corría el visor entero hacia el costado)
-  const tb = $('vThumbs'), th = tb.querySelector(`button[data-v="${rIdx}"]`);
-  if (th) tb.scrollTo({ left: Math.max(0, th.offsetLeft - (tb.clientWidth - th.offsetWidth) / 2), behavior: 'smooth' });
-  $('viewer').scrollLeft = 0; $('viewer').scrollTop = 0;
-}
-// el texto del render va al costado de la imagen si entra; si no, sobre un panel oscuro (antes pisaba la imagen en laptops)
-function placeCap() {
-  const cap = document.querySelector('#viewer .cap'), r = $('vImg').getBoundingClientRect(); if (!r.width) return;
-  const side = r.left - 32 - 28, fits = side >= 230 && innerWidth > 820;
-  cap.style.maxWidth = fits ? Math.min(520, side) + 'px' : ''; cap.classList.toggle('over', !fits && innerWidth > 820);
-}
-addEventListener('resize', () => { if (route === 'renders') placeCap(); });
-$('rPrev').onclick = () => showRender(rIdx - 1); $('rNext').onclick = () => showRender(rIdx + 1);
-document.querySelectorAll('#vThumbs button').forEach(b => b.onclick = () => showRender(+b.dataset.v));
-$('vImg').onclick = () => openLB(RENDERS.map(([s, t]) => [s, t]), rIdx);
-{ let tx = null; $('viewer').addEventListener('touchstart', (e) => { tx = e.touches[0].clientX; }, { passive: true }); $('viewer').addEventListener('touchend', (e) => { if (tx == null) return; const d = e.changedTouches[0].clientX - tx; if (Math.abs(d) > 40) showRender(rIdx + (d < 0 ? 1 : -1)); tx = null; }); }
-// ubicación (3D)
-const PLACES = ['Escuela Universitaria Centro de Diseño', 'Mercado Ferrando', 'Escaramuza – Libros y café', 'Facultad de Arquitectura, Diseño y Urbanismo', 'Sanatorio Círculo Católico', 'Teatro El Galpón', 'Banco República', 'Plaza de los Treinta y Tres', 'Facultad de Derecho', 'Centro médico Casmu Cordón'];
-$('ubiCard').innerHTML = `<span class="eb">Ubicación</span><h2>Chaná y Arenal Grande</h2><p>En el Cordón, a pocas cuadras de 18 de Julio. Un barrio con librerías, cafés y vida cultural, cerca de la Universidad de la República y bien conectado con el Centro.</p>
-  <span class="eb plh">Lugares de interés</span><ol class="places">${PLACES.map(p => `<li>${p}</li>`).join('')}</ol>
-  <div class="rowb" style="margin-top:14px"><button type="button" class="btn sm ubiMore" aria-expanded="false">Lugares ▾</button><button class="btn sm" data-lb="img/p/mapa.webp" data-cap="Lugares de interés">Ver mapa</button><a class="btn sm solid" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('Chaná 2033, Montevideo, Uruguay')}" target="_blank" rel="noopener">Google Maps ↗</a></div>`;
-bindCommon($('ubiCard'));
-$('ubiCard').querySelector('.ubiMore').onclick = (e) => { const o = $('ubiCard').classList.toggle('open'); e.currentTarget.setAttribute('aria-expanded', String(o)); e.currentTarget.textContent = o ? 'Lugares ▴' : 'Lugares ▾'; setOffset(); };
-const NAMES = { 'CHANA': 'Chaná', 'ARENAL GRANDE': 'Arenal Grande', 'JUAN MANUEL BLANES': 'Juan Manuel Blanes', 'JUAN D JACKSON': 'Juan D. Jackson', 'JOSE ENRIQUE RODO': 'José Enrique Rodó', 'GUANA': 'Guaná', 'CHARRUA': 'Charrúa', 'DR PABLO DE MARIA': 'Dr. Pablo de María', 'GUAYABOS': 'Guayabos', 'EDUARDO ACEVEDO': 'Eduardo Acevedo', 'DR EMILIO FRUGONI': 'Dr. Emilio Frugoni', 'ANA MONTERROSO DE LAVALLEJA': 'Ana Monterroso de Lavalleja', 'AV GRAL RIVERA': 'Av. Gral. Rivera', 'DR JOAQUIN DE SALTERAIN': 'Dr. Joaquín de Salterain', 'MIGUEL DEL CORRO': 'Miguel del Corro', 'CNEL FEDERICO BRANDSEN': 'Cnel. Brandsen', 'DR JUAN A RODRIGUEZ': 'Dr. Juan A. Rodríguez', 'ORESTES ARAUJO': 'Orestes Araújo' };
-const LBL = CJ.labels.map(l => { const e = document.createElement('div'); e.className = 'lbl'; e.textContent = NAMES[l.n] || l.n; e.style.display = 'none'; tagsEl.appendChild(e); return { e, p: V3(l.x, l.y, l.z + .4) }; });
-const sitePin = document.createElement('div'); sitePin.className = 'tag'; sitePin.style.pointerEvents = 'none'; sitePin.style.display = 'none'; sitePin.innerHTML = '<div><b>Chaná I</b> <small style="display:inline;color:#6b6e75">Chaná 2033 esq. Arenal Grande</small></div>'; tagsEl.appendChild(sitePin);
-function placeLabels() {
-  const on = route === 'ubicacion' && !fly, W = innerWidth, H = innerHeight;
-  for (const L of LBL) {
-    if (!on) { L.e.style.display = 'none'; continue; }
-    v3.copy(L.p).project(camera); const vis = v3.z < 1 && Math.abs(v3.x) < 1.05 && Math.abs(v3.y) < 1.05;
-    L.e.style.display = vis ? '' : 'none'; if (vis) L.e.style.transform = `translate(-50%,-50%) translate(${(v3.x * .5 + .5) * W}px,${(-v3.y * .5 + .5) * H}px)`;
-  }
-  sitePin.style.display = on ? 'flex' : 'none';
-  if (on) { v3.copy(V3(LCw[0], LCw[1], 18)).project(camera); sitePin.style.transform = `translate(-50%,-100%) translate(${(v3.x * .5 + .5) * W}px,${(-v3.y * .5 + .5) * H}px)`; }
-}
 
 /* =====================================================================
    7. EDIFICIO: se arma y se desarma eligiendo el piso (selector, flechas en pantalla o ↑ ↓ del teclado)
@@ -5260,7 +5016,7 @@ function updatePhaseUI() {
   const all = edFloor === 'AZ';
   $('phase').innerHTML = all ? 'Chaná I · edificio completo<small>35 viviendas · subsuelo, planta baja y 3 niveles</small>' : `${FLOOR_META[edFloor].name}<small>${FLOOR_META[edFloor].sub}</small>`;
   $('edGo').href = '#plantas-' + (all ? 'n1' : edFloor.toLowerCase());
-  $('edGo').innerHTML = all ? 'Ver plantas →' : `<div>Ver planta <span>${FLOOR_DE[edFloor]} </span>→</div>`;   // en celular, solo "Ver planta →"
+  $('edGo').innerHTML = all ? 'Ver unidades →' : `<div>${edFloor === 'SS' ? 'Ver planta' : 'Ver unidades'} <span>${FLOOR_DE[edFloor]} </span>→</div>`;   // en celular, solo "Ver planta →"
   edPick.set(edFloor); phaseWake();
 }
 updatePhaseUI();
@@ -5303,19 +5059,15 @@ addEventListener('keydown', (e) => {
   if ($('lb').classList.contains('open')) { if (e.key === 'ArrowRight') openLB(lbList, (lbI + 1) % lbList.length); if (e.key === 'ArrowLeft') openLB(lbList, (lbI - 1 + lbList.length) % lbList.length); return; }
   if (route === 'edificio') { if (e.key === 'ArrowRight') stepView(1); if (e.key === 'ArrowLeft') stepView(-1); }
   if ((route === 'edificio' || route === 'plantas') && !e.metaKey && !e.ctrlKey && !e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); (route === 'edificio' ? edPick : plPick).step(e.key === 'ArrowUp' ? 1 : -1); }
-  if (route === 'renders') { if (e.key === 'ArrowRight') showRender(rIdx + 1); if (e.key === 'ArrowLeft') showRender(rIdx - 1); }
 });
-const NAV = [['edificio', 'Edificio'], ['plantas-n1', 'Plantas'], ['unidades', 'Unidades'], ['comparador', 'Comparador'], ['amenities', 'Amenities'], ['renders', 'Renders'], ['proyecto', 'Proyecto'], ['ubicacion', 'Ubicación'], ['contacto', 'Contacto']];
-$('nav').innerHTML = NAV.map(([h, t]) => `<a href="#${h}" data-r="${h.split('-')[0]}">${t}${h === 'comparador' ? '<span class="badge" id="cmpBadge"></span>' : ''}</a>`).join('');
-$('menuLinks').innerHTML = [['recorrido', 'Recorrido aéreo'], ...NAV].map(([h, t]) => `<a href="#${h}" data-r="${h.split('-')[0]}"><span>${t}</span>${h === 'comparador' ? '<span class="badge" id="cmpBadge2"></span>' : '<span style="color:#b9bcc2">›</span>'}</a>`).join('');
-const PAGE_ROUTES = ['unidades', 'comparador', 'amenities', 'proyecto', 'contacto'];
-const VIEW3D = { recorrido: 1, edificio: 1, plantas: 1, unidad: 1, ubicacion: 1 };
+const NAV = [['edificio', 'Edificio'], ['plantas-n1', 'Unidades']];
+$('nav').innerHTML = NAV.map(([h, t]) => `<a href="#${h}" data-r="${h.split('-')[0]}">${t}</a>`).join('');
+$('menuLinks').innerHTML = [['recorrido', 'Recorrido aéreo'], ...NAV].map(([h, t]) => `<a href="#${h}" data-r="${h.split('-')[0]}"><span>${t}</span><span style="color:#b9bcc2">›</span></a>`).join('');
+const VIEW3D = { recorrido: 1, edificio: 1, plantas: 1, unidad: 1 };
 const ghostRoutes = { edificio: 1 };
 let page3D = true;
 function setOffset(px = route === 'unidad' ? 200 : route === 'plantas' ? -150 : 0) {
   if (route === 'unidad' && isNarrow()) { const { top, bot } = unitVis(); camera.setViewOffset(innerWidth, innerHeight, 0, Math.round(innerHeight / 2 - (top + bot) / 2), innerWidth, innerHeight); }
-  // celular, Ubicación: el edificio y su marcador van en el espacio libre debajo de la tarjeta (antes quedaban detrás)
-  else if (route === 'ubicacion' && isNarrow()) { const top = $('ubiCard').getBoundingClientRect().bottom; camera.setViewOffset(innerWidth, innerHeight, 0, Math.round(innerHeight / 2 - (top + innerHeight) / 2), innerWidth, innerHeight); }
   // estudio de sol: el edificio se centra en lo que queda libre arriba de la barra del sol
   else if (SOL.on) camera.setViewOffset(innerWidth, innerHeight, 0, Math.round(innerHeight / 2 - (56 + $('solPanel').getBoundingClientRect().top) / 2), innerWidth, innerHeight);
   else if (px && innerWidth > 820) camera.setViewOffset(innerWidth, innerHeight, px, 0, innerWidth, innerHeight); else camera.clearViewOffset();
@@ -5325,16 +5077,14 @@ const show = (id, on) => $(id).classList.toggle('hide', !on);
 function applyRoute() {
   let h = location.hash.slice(1) || 'inicio';
   if (!entered && h !== 'inicio') return;           // primero la portada
-  let anchor = null;
-  if (h === 'cocheras') { h = 'unidades'; anchor = 'cocheras'; }   // sección Cocheras dentro de Unidades
-  const legacy = { fachada: 'edificio', obra: 'edificio', galeria: 'renders', departamentos: 'plantas-n1' };
+  const legacy = { departamentos: 'plantas-n1', unidades: 'plantas-n1', cocheras: 'plantas-ss' };   // las demás secciones del showroom completo caen en Edificio
   if (legacy[h]) { location.replace('#' + legacy[h]); return; }
   if (h.startsWith('departamentos-')) { location.replace('#plantas-' + h.split('-')[1]); return; }
   if (h.startsWith('tour-')) { location.replace('#u-' + h.slice(5)); return; }
   let r = h, arg = null;
   if (h.startsWith('plantas')) { r = 'plantas'; arg = (h.split('-')[1] || 'n1').toUpperCase(); if (!FLOOR_META[arg]) arg = 'N1'; }
-  else if (h.startsWith('u-')) { r = 'unidad'; arg = h.slice(2); if (!unitById[arg]) { location.replace('#unidades'); return; } }
-  else if (!VIEW3D[h] && !PAGE_ROUTES.includes(h) && h !== 'renders') { location.replace('#edificio'); return; }
+  else if (h.startsWith('u-')) { r = 'unidad'; arg = h.slice(2); if (!unitById[arg]) { location.replace('#plantas-n1'); return; } }
+  else if (!VIEW3D[h]) { location.replace('#edificio'); return; }
   const prev = route; route = r; markDirty();
   if (r !== 'recorrido') document.body.classList.remove('cine');
   // vuelo cortado a mitad de camino ("Atrás", menú, link): la cámara va a la esquina en vez de quedar colgada sobre la ciudad
@@ -5343,23 +5093,18 @@ function applyRoute() {
   if (r !== prev || r === 'unidad') { foldPanel('rail', false); foldPanel('lvls', false); }   // al cambiar de sección los paneles plegables vuelven a cerrarse
   const navKey = r === 'unidad' ? 'plantas' : r;
   document.querySelectorAll('#nav a,#menuLinks a').forEach(a => a.classList.toggle('on', a.dataset.r === navKey));
-  document.body.classList.toggle('r-edificio', r === 'edificio'); show('edUI', r === 'edificio'); show('plUI', r === 'plantas' || r === 'unidad'); show('ubiCard', r === 'ubicacion');
+  document.body.classList.toggle('r-edificio', r === 'edificio'); show('edUI', r === 'edificio'); show('plUI', r === 'plantas' || r === 'unidad');
   $('ficha').classList.toggle('open', r === 'unidad');
-  const isPage = PAGE_ROUTES.includes(r);
-  $('page').classList.toggle('on', isPage); $('viewer').classList.toggle('on', r === 'renders');
   page3D = !!VIEW3D[r];
   $('lightSeg').style.visibility = (!page3D || r === 'plantas' || r === 'unidad') ? 'hidden' : '';
   solRuta(r);
-  if (isPage) { renderPage(); $('page').scrollTop = 0; }
-  if (isPage && anchor) requestAnimationFrame(() => { const e = document.getElementById(anchor); if (e) $('page').scrollTo({ top: $('page').scrollTop + e.getBoundingClientRect().top - $('page').getBoundingClientRect().top - 90, behavior: 'smooth' }); });
-  if (r === 'renders') showRender(rIdx);
-  document.title = 'Chaná I · ' + ({ recorrido: 'Recorrido aéreo', edificio: 'Edificio', plantas: 'Plantas', unidad: 'Unidad ' + arg, ubicacion: 'Ubicación', renders: 'Renders', unidades: 'Unidades', comparador: 'Comparador', amenities: 'Amenities', proyecto: 'Proyecto', contacto: 'Contacto' }[r] || 'Showroom');
+  document.title = 'Chaná I · ' + ({ recorrido: 'Recorrido aéreo', edificio: 'Edificio', plantas: 'Unidades', unidad: 'Unidad ' + arg }[r] || 'Showroom');
   refreshUI();
   if (!page3D) return;
   // estado 3D
   if (r !== 'plantas' && r !== 'unidad') { levelView = null; focusUnit = null; setTints(); setPlan(false); }
   setOffset();
-  controls.minDistance = 2.5; maxD = r === 'ubicacion' ? 520 : 160; controls.maxPolarAngle = Math.PI * .495; controls.enableZoom = true;   // en Edificio, hasta donde llega la ciudad cercana
+  controls.minDistance = 2.5; maxD = 160; controls.maxPolarAngle = Math.PI * .495; controls.enableZoom = true;   // en Edificio, hasta donde llega la ciudad cercana
   if (r === 'recorrido') { startFlyover(); return; }
   if (r === 'edificio' && !toast.edHint) {   // la primera vez: aviso (en compu) y un latido del selector de pisos
     toast.edHint = 1;
@@ -5372,13 +5117,6 @@ function applyRoute() {
   if (r === 'edificio') { phaseWake(); if (prev !== 'recorrido' && prev !== 'inicio') setView(); else $('vName').innerHTML = `${EDV[vIdx].n}<small>${pad2(vIdx + 1)} / ${pad2(EDV.length)} · ${EDV[vIdx].s}</small>`; updatePhaseUI(); return; }
   if (r === 'plantas') { focusUnit = null; showLevel(arg); flyTo(levelCam(arg), prev === 'plantas' || prev === 'unidad' ? 1.4 : 1.8); maxD = 160; controls.minDistance = 8; return; }
   if (r === 'unidad') { const u = unitById[arg]; focusUnit = u.id; showLevel(u.floor); renderFicha(u); sheetFull(false); fitSheet(); flyTo(unitCam(u), 1.5); maxD = 160; controls.minDistance = 6; return; }
-  if (r === 'ubicacion') {
-    if (cityFar.state !== 'lista') {   // todavía no llegó el barrio completo (conexión lenta)
-      const t = setTimeout(() => { if (route === 'ubicacion') toast('Cargando el barrio…', 25000); }, 700);
-      loadCityFar().then(() => { clearTimeout(t); if ($('toast').textContent === 'Cargando el barrio…') toast.off(); },
-        () => { clearTimeout(t); if (route === 'ubicacion') toast('No se pudo cargar el barrio completo. Revisá la conexión.', 5000); });
-    }
-    flyTo(orbitView(196, 42, isNarrow() ? 300 : 400, LCw[0], LCw[1] + 20, 0, 36), 2.2); return; }
 }
 addEventListener('hashchange', applyRoute);
 $('burger').onclick = () => { $('menu').classList.add('open'); $('scrim').classList.add('on'); };
@@ -5535,7 +5273,7 @@ function frame() {
   { const k = WASH_STG && WASH_STG.g.visible ? 1 - WASH_STG.g.position.y / WASH_STG.drop : 0; WASH.uWash.value = planOn ? 0 : modeCur.n * k * (window.__washGain ?? WASH_GAIN); }
   { const o = planOn ? 0 : Math.max(0, (modeCur.n - .2) / .8) * (window.__uplMax ?? UPL.max); UPL.mat.opacity = o; for (const m of UPL.list) m.visible = o > .005; }   // luz del cantero del acceso   // luz de la fachada de PB: de noche y con el Nivel 1 puesto
   const furnOn = planOn || (!cine && sD < 230); for (const g of furnGroups) g.visible = furnOn && (!planOn || g.userData.fid === planFloor);   // en la maqueta solo se amuebla el piso elegido
-  placeTags(); placeLabels();
+  placeTags();
   // cambiar la resolución borra el lienzo: va siempre ANTES de dibujar (después de dibujar, ese cuadro salía vacío: un pantallazo)
   if (dprPend && !cine) { dprPend = false; renderer.setPixelRatio(DPR); if (composer) { composer.setPixelRatio(DPR); composer.setSize(innerWidth, innerHeight); } AO.valid = false; }
   draw();
@@ -5662,726 +5400,15 @@ window.__show = { sun, get far() { return { state: cityFar.state, visible: cityF
 { const b = $('enter'); b.onclick = enterExperience; b.disabled = false; b.textContent = 'Ingresar al showroom →'; }
 refreshUI();
 requestAnimationFrame(frame);
-/* =====================================================================
-   MODO DEMO (?demo): un recorrido de cámara automático, sin interfaz, para grabar el video de presentación del showroom.
-   - En vivo:  index.html?demo            → pantalla negra; espacio o clic para empezar, F pantalla completa, Esc salir.
-   - Guion:    &guion=trailer             → el tráiler de 75 s (10-dic-2026); sin eso, la presentación de 92,5 s (4-dic-2026).
-   - Una toma: index.html?demo=azotea     → solo esa (se pueden poner varias: ?demo=azotea,cocina).
-   - Textos:   por defecto van los carteles; &textos=0 deja la imagen limpia (para ponerle los textos al editar).
-   - Vertical: &formato=9x16              → encuadres propios de cada toma y la ficha como hoja desde abajo (Instagram, LinkedIn).
-   - Grabación cuadro a cuadro (&rec=1): el tiempo avanza solo cuando lo pide tools/demo/record.mjs (o grabar.mjs), de a 1/fps;
-     así el video sale fluido aunque la placa no llegue a 60 cuadros por segundo. Ver tools/demo/LEEME.md y video/GUION.md.
-     Grabando, la imagen va con oclusión ambiental en cada cuadro, profundidad de campo, brillo de las luces de noche y un
-     grano muy fino (&hq=0 lo apaga). &capa=textos dibuja solo los carteles sobre fondo transparente (se componen después).
-   Sin ?demo no hace nada: el showroom queda igual que siempre.
-
-   Cada toma fija su propio estado (Edificio, piso a la vista, luz, maqueta…) sin pasar por el router, y la cámara sigue
-   sus claves con curvas Catmull-Rom. Entre tomas, un fundido encadenado: se congela el último cuadro de la toma que sale
-   y se desvanece (agrandándose apenas) sobre la que entra.
-   ===================================================================== */
-const DEMO_Q = new URLSearchParams(location.search);
-let DEMO = null;
-if (DEMO_Q.has('demo')) {
-  const clamp01 = (t) => Math.min(1, Math.max(0, t));
-  const smooth = (t) => .5 - .5 * Math.cos(Math.PI * clamp01(t));               // arranca y frena suave
-  const smoother = (t) => { t = clamp01(t); return t * t * t * (t * (t * 6 - 15) + 10); };
-  const easeOutC = (t) => 1 - Math.pow(1 - clamp01(t), 3);
-  const cr = (p0, p1, p2, p3, t) => .5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t * t * t);
-  function keyAt(keys, t) {   // claves repartidas parejo en el tiempo; curva sin quiebres entre ellas
-    const n = keys.length - 1, x = Math.min(n - 1e-9, Math.max(0, t * n)), i = Math.floor(x), f = x - i;
-    const K = (j) => keys[Math.max(0, Math.min(n, j))];
-    return K(0).map((_, c) => cr(K(i - 1)[c] ?? 0, K(i)[c] ?? 0, K(i + 1)[c] ?? 0, K(i + 2)[c] ?? 0, f));
-  }
-  // claves con tiempo propio (segundos de la toma): [t, …valores, 's'?]. Curva de Hermite con tangentes de Catmull-Rom
-  // ajustadas al tiempo; 's' (stop) la hace frenar del todo en esa clave (la cámara se asienta, por ejemplo, al abrir la ficha)
-  function segAt(keys, now) {
-    const n = keys.length, T = (i) => keys[i][0], st = (i) => keys[i][keys[i].length - 1] === 's';
-    const nv = keys[0].length - 1 - (st(0) ? 1 : 0), V = (i, c) => keys[i][c + 1];
-    if (now <= T(0)) return keys[0].slice(1, 1 + nv);
-    if (now >= T(n - 1)) return keys[n - 1].slice(1, 1 + nv);
-    let i = 0; while (i < n - 2 && now >= T(i + 1)) i++;
-    const h = T(i + 1) - T(i), s = (now - T(i)) / h, s2 = s * s, s3 = s2 * s;
-    const tan = (j, c) => (j === 0 || j === n - 1 || st(j)) ? 0 : (V(j + 1, c) - V(j - 1, c)) / (T(j + 1) - T(j - 1));
-    const out = [];
-    for (let c = 0; c < nv; c++) out.push((2 * s3 - 3 * s2 + 1) * V(i, c) + (s3 - 2 * s2 + s) * h * tan(i, c) + (-2 * s3 + 3 * s2) * V(i + 1, c) + (s3 - s2) * h * tan(i + 1, c));
-    return out;
-  }
-  // ángulo del modelo (grados, 0 = hacia +x del plano, o sea Chaná; 90 = hacia +y, Arenal Grande) → acimut del mundo
-  const _o = new THREE.Vector3(), _d = new THREE.Vector3();
-  function azM(th) { const r = th * Math.PI / 180; _o.copy(m2w(0, 0, 0)); _d.copy(m2w(Math.cos(r), Math.sin(r), 0)).sub(_o); return Math.atan2(_d.x, -_d.z) * 180 / Math.PI; }
-  // punto del modelo (x, y del plano; z absoluto, o sobre el terreno si gnd)
-  function P3(x, y, z, gnd) { const w = m2w(x, y, 0); w.y = gnd ? groundAt(w.x, -w.z) + z : m2w(x, y, z).y; return w; }
-  const U = (id) => unitById[id];
-  const m2 = (v) => Math.round(v) + ' m²';
-
-  /* ---------- guion "presentacion" (4-dic-2026, 92,5 s) ----------
-     dur: segundos · x: entrada ('mix' fundido encadenado, 'negro' desde negro, 'corte') y xd su duración
-     state: 'edificio' | 'plantas' · floors: [[t, piso]…] (piso a la vista en Edificio) · modes: [[t, 'dia'|'tarde'|'noche']…]
-     cam 'orbit': keys [ángulo, elevación, distancia, fov, +altura] alrededor de at (modelo) · world: ángulo = acimut del mundo
-     cam 'path':  keys [ex, ey, ez, tx, ty, tz, fov] en el modelo (gnd: alturas sobre el terreno)
-     cam 'seg':   keys [t (s), ángulo, elevación, distancia, fov, tx, ty, tz, 's'?] (órbita alrededor de un punto que se mueve)
-     ease: curva del tiempo de la toma · cards: textos [desde, hasta, tipo, …] · dof: profundidad de campo { a: desenfoque (px a 1080) }
-     ui: la interacción (filtro, cursor, velo y fichas; ver uiAnim) · v: lo que cambia en la versión vertical */
-  const PRESENTACION = [
-    { id: 'aereo', dur: 10.5, x: 'negro', xd: 1.4, state: 'edificio', modes: [[0, 'dia']],
-      cam: 'orbit', world: true, at: () => V3(LCw[0], LCw[1], 0),
-      // llega volando desde la ciudad (las claves del recorrido aéreo) y sigue rodeando la esquina, cada vez más lento
-      keys: [[182, 38, 320, 40, 0], [194, 32, 220, 40, 2], [205, 28, 150, 38, 4.5], [214, 25, 104, 36, 6], [224, 21, 86, 35, 6.5]],
-      ease: (t) => 1 - Math.pow(1 - t, 1.8),
-      cards: [[.04, .46, 'title', 'Showroom 3D interactivo', 'Chaná I', 'Estudio 21 Arquitectos · Montevideo']] },
-    { id: 'fachada', dur: 7.5, state: 'edificio', modes: [[0, 'dia']],
-      cam: 'path', gnd: true,
-      // a pie, en la vereda de enfrente sobre Chaná: avanza despacio y la mirada sube por la fachada
-      keys: [[49.5, 0.5, 1.55, 34, 11, 5.2, 52], [49, 6, 1.6, 34, 13.5, 6.4, 50], [48.4, 11.5, 1.65, 33.8, 16, 7.6, 48]],
-      cards: [[.08, .62, 'low', '01', 'Exterior', 'Modelado desde los planos ejecutivos']] },
-    { id: 'pisos', dur: 10, state: 'edificio', modes: [[0, 'dia']],
-      cam: 'orbit', world: true, at: () => V3(LCw[0], LCw[1], 0),
-      keys: [[222, 47, 66, 38, 4], [236, 44, 60, 38, 4], [250, 41, 57, 38, 3.5]],
-      // el edificio se desarma piso por piso hasta el Nivel 1 y vuelve a armarse hasta el Nivel 3
-      floors: [[0, 'AZ'], [.12, 'N3'], [.3, 'N2'], [.48, 'N1'], [.74, 'N2'], [.82, 'N3']],
-      cards: [[.06, .58, 'low', '02', 'Interiores', 'Piso por piso, cada ambiente amueblado']] },
-    { id: 'azotea', dur: 10, state: 'edificio', modes: [[0, 'dia']], floors: [[0, 'N3']],
-      cam: 'orbit', at: () => m2w(7.5, 15, FLOOR_META.N3.z + .8),
-      // desde el lado de Arenal Grande: arranca en tres cuartos con el nivel entero y baja sobre la azotea hasta mirar
-      // dentro del SUM por las puertas de vidrio, con el cowork al fondo
-      keys: [[130, 60, 36, 40], [100, 50, 26, 38], [76, 38, 17, 36]],
-      cards: [[.08, .6, 'low', '03', 'Amenities', 'Azotea transitable, SUM y cowork']] },
-    { id: 'unidades', dur: 11, state: 'edificio', modes: [[0, 'dia']], floors: [[0, 'N3']],
-      cam: 'path',
-      // planea sobre el Nivel 3: de la 306 (esquina oeste, con parrillero) a la 301 (sobre Chaná, con patio)
-      keys: [[10, 31, 25, 15, 19, 9.2, 36], [19, 27, 24, 20, 15, 9.2, 36], [30, 21, 23, 28.5, 11, 9.2, 36], [41, 13, 22, 30.5, 8.5, 9.2, 36]],
-      cards: [[.06, .44, 'low', '04', 'Unidades', () => 'Unidad 306 · 2 dormitorios con parrillero · ' + m2(U('306').total)],
-               [.56, .94, 'low', '04', 'Unidades', () => 'Unidad 301 · 2 dormitorios con patio · ' + m2(U('301').total)]] },
-    { id: 'cocina', dur: 7.5, state: 'edificio', modes: [[0, 'dia']], floors: [[0, 'N3']],
-      cam: 'path',
-      // de cerca, la cocina de la 306: mesadas, heladera y el comedor
-      keys: [[13.7, 22, 12, 14.9, 17.5, 9.4, 42], [14.2, 21.8, 11.8, 15, 17.4, 9.45, 40], [14.8, 21.4, 11.5, 15.1, 17.3, 9.5, 38]],
-      cards: [[.08, .58, 'low', '05', 'Detalle', 'Mobiliario y terminaciones, mueble por mueble']] },
-    { id: 'maqueta', dur: 10, state: 'plantas', level: 'N3', veil: ['306', .25],
-      // un cursor pasa sobre la 306 (se ilumina y el resto del piso se apaga, como en el showroom), hace clic y entra la ficha
-      // real de la unidad, que después baja sola
-      ficha: { unit: '306', hover: .25, click: .31, scroll: [.5, .9] },
-      cam: 'orbit', at: () => { const z = FLOOR_META.N3.z, zc = z - (z - PLAN_BASE_Z) * .28; return m2w(19, 15.5, zc); },
-      keys: [[208, 56, 64, 30], [222, 53, 60, 30], [236, 50, 57, 30]],
-      cards: [[.06, .6, 'low', '06', 'Plantas', 'Cada unidad, con su ficha interactiva']] },
-    { id: 'atardecer', dur: 9.5, state: 'edificio', modes: [[.05, 'dia'], [.45, 'tarde'], [.85, 'noche']],
-      cam: 'orbit', world: true, at: () => V3(LCw[0], LCw[1], 0),
-      // del mediodía a la noche en una sola toma, rodeando la esquina
-      keys: [[204, 13, 76, 40, 7], [213, 12, 71, 40, 7.5], [222, 11, 68, 40, 8]],
-      cards: [[.08, .58, 'low', '07', 'Día y noche', 'Luz real, del mediodía a la noche']] },
-    { id: 'noche', dur: 7, state: 'edificio', modes: [[0, 'noche']],
-      cam: 'path', gnd: true,
-      // a pie, de noche, frente al acceso: la luz bajo los balcones y detrás de las plantas
-      keys: [[47.5, 25, 1.6, 33, 15.5, 3.4, 52], [46.8, 20, 1.6, 33, 15.8, 3.6, 50], [46, 15, 1.65, 33, 16, 3.8, 48]] },
-    { id: 'cierre', dur: 9.5, state: 'edificio', modes: [[0, 'noche']], fin: 1.8,
-      cam: 'path', gnd: true,
-      // grúa: sale de la vereda frente al acceso y sube en diagonal sobre el cruce de Chaná y Arenal Grande (nada la tapa)
-      keys: [[45.5, 22, 2.2, 31, 16.5, 4.5, 50], [48.5, 33, 10, 28, 16, 6, 46], [55, 42, 23, 25, 15, 6.5, 42], [62, 51, 37, 23, 14.5, 6.5, 38]],
-      ease: (t) => smooth(t * .88) / smooth(.88),
-      cards: [[.3, 1.2, 'end', 'Showroom 3D interactivo', 'Chaná I', ['Tiempo real', 'Web y celular', 'Plantas interactivas', 'Día y noche'], 'Estudio 21 Arquitectos · Montevideo']] },
-  ];
-
-  /* ---------- guion "trailer" (10-dic-2026, 75 s): para mostrar el trabajo a inmobiliarias y estudios ----------
-     Las claves y los tiempos están también en video/GUION.md (si se cambian acá, actualizar allá). */
-  const FIRMA = DEMO_Q.get('firma') || 'Santiago Abella';   // firma de la tarjeta final (10-dic-2026, a pedido de Santiago)
-  const ZC3 = () => { const z = FLOOR_META.N3.z; return z - (z - PLAN_BASE_Z) * .28; };   // centro de la maqueta del Nivel 3 (altura)
-  const TRAILER = [
-    // 11-dic-2026, a pedido de Santiago: apertura más corta, sin el contrapicado, pisos más lentos y hasta el subsuelo, y una toma
-    // nueva de las amenities (azotea transitable, SUM con parrillero y cowork)
-    { id: 'apertura', dur: 12, x: 'negro', xd: 1.6, state: 'edificio', modes: [[0, 'dia']],
-      cam: 'orbit', world: true, at: () => V3(LCw[0], LCw[1], 0),
-      // desde negro, plano general que se acerca despacio y rodea la esquina ≈ 110°: volumetría, las dos fachadas y el barrio
-      keys: [[190, 25, 150, 36, 3], [204, 21, 118, 35, 6], [228, 19, 98, 34, 6.5], [258, 19, 90, 34, 6.5], [292, 20, 90, 34, 6.5]],
-      cards: [[.02, .4, 'title', 'Showroom 3D interactivo', 'Chaná I', 'Cordón · Montevideo'],
-              [.56, .93, 'low', '01', 'Exterior', 'Modelado desde los planos ejecutivos']],
-      // vertical: más desde arriba, para que no entre el horizonte (el borde de la bruma se ve como una línea en el cielo)
-      v: { keys: [[190, 36, 160, 52, 4], [204, 33, 128, 52, 5], [228, 31, 112, 52, 5], [258, 31, 106, 52, 5], [292, 31, 106, 52, 5]] } },
-    { id: 'pisos', dur: 12, state: 'edificio', modes: [[0, 'dia']],
-      cam: 'orbit', world: true, at: () => V3(LCw[0], LCw[1], 0),
-      // vista de pájaro, lenta: el edificio se desarma piso por piso, de la azotea al subsuelo (cada planta, ≈ 2 s a la vista);
-      // la cámara sube de a poco para que se vean también la planta baja y las cocheras
-      keys: [[226, 49, 66, 36, 4], [234, 52, 62, 36, 2], [242, 57, 60, 36, 0]],
-      ease: (t) => t,
-      floors: [[0, 'AZ'], [.1, 'N3'], [.28, 'N2'], [.46, 'N1'], [.64, 'PB'], [.82, 'SS']],
-      cards: [[.04, .4, 'low', '02', 'Interiores', 'Piso por piso, cada ambiente amueblado']],
-      v: { keys: [[226, 53, 94, 50, 3], [234, 56, 88, 50, 1.5], [242, 61, 84, 50, 0]] } },
-    { id: 'amenities', dur: 10, state: 'edificio', modes: [[0, 'dia']], floors: [[0, 'N3']], dof: { a: 4 },
-      cam: 'path',
-      // travelling lateral sobre el Nivel 3 sin techo: la azotea transitable (fogonero y reposeras), el SUM con su parrillero y
-      // la mesa larga, y al final el cowork
-      keys: [[15, 26.5, 17, 8.2, 20.8, 9.2, 40], [14.5, 19, 15.6, 7.2, 14.6, 9.3, 40], [14, 12, 14.2, 8.4, 9.4, 9.3, 40]],
-      cards: [[.05, .5, 'low', '03', 'Amenities', 'Azotea, SUM con parrillero y cowork']],
-      v: { keys: [[15, 26.5, 17, 8.2, 20.8, 9.2, 60], [14.5, 19, 15.6, 7.2, 14.6, 9.3, 60], [14, 12, 14.2, 8.4, 9.4, 9.3, 60]] } },
-    { id: 'cocina', dur: 6, state: 'edificio', modes: [[0, 'dia']], floors: [[0, 'N3']], dof: { a: 9 },
-      cam: 'path',
-      // de cerca, la cocina de la 306: mesadas, heladera y el comedor
-      keys: [[13.7, 22, 12, 14.9, 17.5, 9.4, 42], [14.2, 21.8, 11.8, 15, 17.4, 9.45, 40], [14.8, 21.4, 11.5, 15.1, 17.3, 9.5, 38]],
-      cards: [[.08, .72, 'low', '04', 'Detalle', 'Mobiliario y terminaciones']],
-      v: { keys: [[13.7, 22, 12, 14.9, 17.5, 9.4, 62], [14.2, 21.8, 11.8, 15, 17.4, 9.45, 60], [14.8, 21.4, 11.5, 15.1, 17.3, 9.5, 58]] } },
-    { id: 'maqueta', dur: 20, state: 'plantas', level: 'N3', dof: { a: 5 },
-      // Plantas del Nivel 3: el cursor elige "2 dorm." en el filtro, pasa por la 303 y la 306 (cada una se ilumina y el resto se
-      // apaga), hace clic en la 306 y entra su ficha; después elige la 301 y la ficha cambia
-      cam: 'seg', keys: [
-        [0, 212, 56, 66, 30, 19, 15.5, ZC3], [4.4, 222, 54, 62, 30, 19, 15.5, ZC3, 's'],
-        [6.0, 196, 50, 36, 30, 14.7, 19.6, 9.3, 's'], [10.8, 190, 49, 34, 30, 14.7, 19.6, 9.3],
-        [11.9, 222, 52, 54, 30, 21, 14.5, 8.2, 's'], [12.3, 222, 52, 54, 30, 21, 14.5, 8.2, 's'],
-        [13.7, 262, 50, 38, 30, 31, 8.8, 9.3, 's'], [20, 270, 49, 36, 30, 31, 8.8, 9.3]],
-      ui: {
-        chips: [.4, 4.9], filter: [[1.75, '2']],
-        cursor: [[.5, 'in'], [1.6, 'chip:2'], [3.0, '303'], [4.1, '306'], [6.8, 'ficha'], [12.0, '301'], [14.6, 'ficha'], [19.4, 'out']],
-        click: [[1.75, 'chip:2'], [4.45, '306'], [12.25, '301']],
-        scroll: [[8.2, 10.4, 0, .5], [15.4, 17.4, 0, .3]],
-      },
-      cards: [[.01, .2, 'low', '05', 'Plantas interactivas', 'Filtros, unidades y fichas en vivo']],
-      v: { keys: [
-        [0, 212, 60, 92, 44, 19, 15.5, ZC3], [4.4, 222, 58, 88, 44, 19, 15.5, ZC3, 's'],
-        [6.0, 196, 54, 54, 44, 14.7, 19.6, 9.3, 's'], [10.8, 190, 53, 52, 44, 14.7, 19.6, 9.3],
-        [11.9, 222, 56, 74, 44, 21, 14.5, 8.2, 's'], [12.3, 222, 56, 74, 44, 21, 14.5, 8.2, 's'],
-        [13.7, 262, 54, 56, 44, 31, 8.8, 9.3, 's'], [20, 270, 53, 54, 44, 31, 8.8, 9.3]] } },
-    { id: 'atardecer', dur: 7.5, state: 'edificio', modes: [[.05, 'dia'], [.45, 'tarde'], [.88, 'noche']],
-      cam: 'orbit', world: true, at: () => V3(LCw[0], LCw[1], 0),
-      // del mediodía a la noche en una sola toma, rodeando la esquina desde abajo
-      keys: [[204, 13, 76, 40, 7], [213, 12, 71, 40, 7.5], [222, 11, 68, 40, 8]],
-      cards: [[.08, .7, 'low', '06', 'Día y noche', 'Luz real, del mediodía a la noche']],
-      v: { keys: [[204, 13, 84, 56, 8], [213, 12, 79, 56, 8.5], [222, 11, 76, 56, 9]] } },
-    { id: 'noche', dur: 5.5, state: 'edificio', modes: [[0, 'noche']], dof: { a: 2 },
-      cam: 'path', gnd: true,
-      // a pie, de noche, frente al acceso: la luz bajo los balcones y detrás de las plantas
-      keys: [[47.5, 25, 1.6, 33, 15.5, 3.4, 52], [46.8, 20, 1.6, 33, 15.8, 3.6, 50], [46, 15, 1.65, 33, 16, 3.8, 48]],
-      v: { keys: [[47.5, 25, 1.6, 33, 15.5, 5.2, 72], [46.8, 20, 1.6, 33, 15.8, 5.4, 70], [46, 15, 1.65, 33, 16, 5.6, 68]] } },
-    { id: 'cierre', dur: 9, state: 'edificio', modes: [[0, 'noche']], fin: 1.8,
-      cam: 'path', gnd: true,
-      // grúa: sale de la vereda frente al acceso y sube en diagonal sobre el cruce hasta el plano general, con la tarjeta final
-      keys: [[45.5, 22, 2.2, 31, 16.5, 4.5, 50], [48.5, 33, 10, 28, 16, 6, 46], [55, 42, 23, 25, 15, 6.5, 42], [62, 51, 37, 23, 14.5, 6.5, 38]],
-      ease: (t) => smooth(t * .88) / smooth(.88),
-      cards: [[.3, 1.2, 'fin', { k: 'Chaná I · Montevideo', t: 'Showrooms 3D interactivos', s2: 'para desarrollos inmobiliarios',
-        f: ['Tiempo real', 'Web y celular', 'Plantas interactivas', 'Día y noche'], firma: FIRMA }]],
-      v: { keys: [[45.5, 22, 2.2, 31, 16.5, 6.5, 70], [48.5, 33, 10, 28, 16, 8, 66], [55, 42, 23, 25, 15, 8.5, 62], [64, 53, 42, 23, 14.5, 8, 58]] } },
-  ];
-
-  const GUION = DEMO_Q.get('guion') === 'trailer' ? 'trailer' : 'presentacion';
-  const VERT = DEMO_Q.get('formato') === '9x16';
-  const SHOTS = (GUION === 'trailer' ? TRAILER : PRESENTACION).map(s => (VERT && s.v ? { ...s, ...s.v } : { ...s }));
-  const want = (DEMO_Q.get('demo') || '').split(',').map(s => s.trim()).filter(s => SHOTS.some(x => x.id === s));
-  const LIST = want.length ? SHOTS.filter(s => want.includes(s.id)) : SHOTS;
-  const TEXTS = DEMO_Q.get('textos') !== '0', REC = DEMO_Q.get('rec') === '1';
-  const CAPA = DEMO_Q.get('capa') || '', LAYER_TXT = CAPA === 'textos';   // capa de textos sola, sobre fondo transparente
-  const HQ = REC && !LAYER_TXT && DEMO_Q.get('hq') !== '0';
-  if (LIST.length === 1 && DEMO_Q.get('keys')) try { LIST[0].keys = JSON.parse(DEMO_Q.get('keys')); } catch (e) { }   // para probar encuadres: &keys=[[…],[…]]
-  let at = 0; for (const s of LIST) { s.t0 = at; at += s.dur; } const TOTAL = at;
-  if (LIST[0].x !== 'negro') { LIST[0].x = 'negro'; LIST[0].xd = .8; }
-
-  /* ---------- interfaz: el 3D, el cuadro congelado del fundido, viñeta, textos y negro ---------- */
-  // las medidas en vw se escriben en función de --u (1vw en horizontal; más grande en vertical, para que se lea en el celular)
-  const U_ = (css) => css.replace(/(-?\d*\.?\d+)vw/g, 'calc($1 * var(--u))');
-  const css = document.createElement('style');
-  css.textContent = ':root{--u:1vw} body.vert{--u:2.05vw}\n' + U_(`body.demo>*:not(#stage):not(#demoUI):not(#demoMsg):not(#ficha){display:none!important}
-    body.demo #ficha{transition:none!important;opacity:0;top:9vh;bottom:9vh;right:2.6vw;width:420px;box-shadow:0 24px 60px rgba(10,14,22,.28)}
-    body.demo.tr #ficha{top:12vh;bottom:12vh;transform-origin:100% 50%}
-    #dCur{left:0;top:0;width:36px;height:36px;opacity:0;transform-origin:5.5px 4.2px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.35))}
-    #dRip{left:0;top:0;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;border:2px solid #fff;background:rgba(229,154,120,.25);opacity:0}
-    #dChips{left:2.6vw;top:9vh;opacity:0;background:rgba(255,255,255,.94);border-radius:16px;padding:14px 16px 15px;box-shadow:0 18px 44px rgba(10,14,22,.16);font-family:Inter,system-ui,sans-serif;color:#16181c}
-    #dChips .lb{display:block;font-size:10.5px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:#61666f;margin:0 0 9px 2px}
-    #dChips .chips button{pointer-events:none}
-    body.demo.run, body.demo.run *{cursor:none!important}
-    #demoUI{position:fixed;inset:0;z-index:80;pointer-events:none;font-family:Inter,system-ui,sans-serif;color:#fff;-webkit-font-smoothing:antialiased}
-    #demoUI>*{position:absolute}
-    #dX{inset:0;width:100%;height:100%;opacity:0;transform-origin:50% 50%}
-    #dVig{inset:0;background:radial-gradient(ellipse 120% 95% at 50% 46%,transparent 58%,rgba(6,8,12,.30) 100%)}
-    #dShade{left:0;right:0;bottom:0;height:46vh;background:linear-gradient(to top,rgba(6,8,12,.46),rgba(6,8,12,.16) 45%,transparent);opacity:0}
-    #dGlow{inset:0;background:radial-gradient(ellipse 50% 30% at 50% 27%,rgba(6,8,12,.42),transparent 72%);opacity:0}
-    body.tr #dGlow{background:radial-gradient(ellipse 46% 30% at 50% 27%,rgba(6,8,12,.58),rgba(6,8,12,.22) 55%,transparent 78%)}
-    body.tr #dTitle .s,body.tr #dTitle .k{color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.55),0 0 18px rgba(0,0,0,.45)}
-    body.tr #dTitle .s{font-weight:500}
-    body.tr.vert #dGlow{background:linear-gradient(to bottom,rgba(6,8,12,.42),rgba(6,8,12,.26) 26%,rgba(6,8,12,.1) 38%,transparent 48%)}
-    #dLow{left:5.4vw;bottom:8.2vh}
-    #dLow .k{display:flex;align-items:center;gap:.9vw;font-size:.72vw;font-weight:600;letter-spacing:.34em;text-transform:uppercase;color:rgba(255,255,255,.86)}
-    #dLow .k .n{color:#e59a78;letter-spacing:.12em}
-    #dLow .k i{display:block;height:1px;width:3vw;background:rgba(255,255,255,.7);transform-origin:0 50%}
-    #dLow .t{overflow:hidden;margin-top:1.05vh;padding-bottom:.4vh}
-    #dLow .t span{display:block;font-size:2.15vw;font-weight:300;letter-spacing:-.012em;line-height:1.15;text-shadow:0 1px 14px rgba(0,0,0,.28)}
-    #dTitle,#dEnd{left:0;right:0;top:50%;transform:translateY(-50%);text-align:center}
-    #dTitle{top:27%}
-    #dTitle .k,#dEnd .k{font-size:.78vw;font-weight:600;letter-spacing:.42em;text-transform:uppercase;color:rgba(255,255,255,.9)}
-    #dTitle .t,#dEnd .t{font-size:6.4vw;font-weight:300;letter-spacing:.06em;line-height:1;margin:2.2vh 0 2.4vh;text-shadow:0 2px 30px rgba(0,0,0,.25)}
-    #dTitle .s,#dEnd .s{font-size:.95vw;font-weight:400;letter-spacing:.16em;color:rgba(255,255,255,.78)}
-    #dTitle .ln,#dEnd .ln{width:5vw;height:1px;background:#e59a78;margin:0 auto 2.4vh}
-    #dEnd .s2{display:none;font-size:1.55vw;font-weight:300;letter-spacing:.02em;color:rgba(255,255,255,.9);margin:-.6vh 0 3vh}
-    #dEnd.fin .t{font-size:4.1vw;letter-spacing:.01em;margin:2.4vh 0 2vh}
-    #dEnd.fin .s2{display:block}
-    #dEnd .f{display:flex;justify-content:center;gap:2.2vw;font-size:.86vw;font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.88);margin-bottom:3.6vh}
-    #dEnd .f span{opacity:0}
-    #dEnd .f span+span::before{content:"";display:inline-block;width:.32vw;height:.32vw;border-radius:50%;background:#e59a78;margin:0 2.2vw .15vw 0;vertical-align:middle}
-    #dEnd.fin .s{font-size:1.05vw;font-weight:500;letter-spacing:.12em;color:#fff}
-    #dEndBg{inset:0;background:rgba(8,10,14,.5);opacity:0}
-    #dFade{inset:0;background:#000;opacity:1}
-    #demoMsg{position:fixed;inset:0;z-index:91;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#fff;font:400 15px/1.5 Inter,system-ui,sans-serif;text-align:center;letter-spacing:.01em}
-    #demoMsg b{font-weight:600;font-size:13px;letter-spacing:.3em;text-transform:uppercase}
-    #demoMsg small{color:rgba(255,255,255,.55);font-size:13px}
-    /* vertical (9:16): textos más grandes, ficha como hoja desde abajo, filtro arriba al centro */
-    body.demo.vert #ficha{top:auto;left:0;right:0;bottom:0;width:auto;max-width:none;height:46vh;border-radius:20px 20px 0 0;box-shadow:0 -18px 50px rgba(10,14,22,.22)}
-    body.vert #dLow{left:3.4vw;bottom:10vh}
-    body.vert #dLow .k{font-size:.95vw}
-    body.vert #dTitle{top:24%}
-    body.vert #dTitle .k,body.vert #dEnd .k{font-size:.92vw;letter-spacing:.3em}
-    body.vert #dTitle .s,body.vert #dEnd .s{font-size:1.15vw}
-    body.vert #dEnd.fin .t{font-size:4.6vw;line-height:1.08;padding:0 6vw}
-    body.vert #dEnd.fin .s2{font-size:1.7vw}
-    body.vert #dEnd .f{flex-direction:column;align-items:center;gap:1.4vh;font-size:.95vw}
-    body.vert #dEnd .f span+span::before{display:none}
-    body.vert #dEnd.fin .s{font-size:1.2vw}
-    body.vert #dShade{height:40vh}
-    body.vert #dChips{left:50%;top:6vh;margin-left:-158px}
-    /* capa de textos sola: fondo transparente, sin el 3D ni la interfaz */
-    html.capa-textos,body.capa-textos{background:transparent!important}
-    body.capa-textos #stage,body.capa-textos #ficha,body.capa-textos #dX,body.capa-textos #dVig,body.capa-textos #dFade,body.capa-textos #dCur,body.capa-textos #dRip,body.capa-textos #dChips{visibility:hidden!important}`);
-  document.head.appendChild(css);
-  document.body.classList.add('demo'); if (VERT) document.body.classList.add('vert'); if (GUION === 'trailer') document.body.classList.add('tr');
-  if (LAYER_TXT) { document.documentElement.classList.add('capa-textos'); document.body.classList.add('capa-textos'); }
-  const ui = document.createElement('div'); ui.id = 'demoUI';
-  ui.innerHTML = `<canvas id="dX"></canvas><div id="dVig"></div>
-    <div id="dChips"><span class="lb">Tipología</span><div class="chips"><button data-t="all" class="on">Todas</button><button data-t="0"><i class="dotT T0"></i>Mono</button><button data-t="1"><i class="dotT T1"></i>1 dorm.</button><button data-t="2"><i class="dotT T2"></i>2 dorm.</button></div></div>
-    <div id="dShade"></div><div id="dGlow"></div><div id="dEndBg"></div>
-    <div id="dLow" style="opacity:0"><div class="k"><span class="n"></span><i></i><span class="l"></span></div><div class="t"><span></span></div></div>
-    <div id="dTitle" style="opacity:0"><div class="k"></div><div class="t"></div><div class="ln"></div><div class="s"></div></div>
-    <div id="dEnd" style="opacity:0"><div class="k"></div><div class="t"></div><div class="s2"></div><div class="ln"></div><div class="f"></div><div class="s"></div></div>
-    <div id="dRip"></div><svg id="dCur" viewBox="0 0 26 26"><path d="M4 3 L4 21 L9 16.5 L12.6 24 L15.8 22.5 L12.3 15.2 L19 15.2 Z" fill="#fff" stroke="#111" stroke-width="1.4" stroke-linejoin="round"/></svg>
-    <div id="dFade"></div>`;
-  document.body.appendChild(ui);
-  const q = (s) => ui.querySelector(s);
-  const E = { x: q('#dX'), shade: q('#dShade'), glow: q('#dGlow'), endBg: q('#dEndBg'), fade: q('#dFade'), low: q('#dLow'), lowN: q('#dLow .n'), lowL: q('#dLow .l'), lowI: q('#dLow i'), lowT: q('#dLow .t span'),
-    title: q('#dTitle'), end: q('#dEnd'), cur: q('#dCur'), rip: q('#dRip'), chips: q('#dChips') };
-  const xCtx = E.x.getContext('2d');
-  const msgEl = document.createElement('div'); msgEl.id = 'demoMsg';
-  msgEl.innerHTML = '<b>Chaná I · modo demo</b><div id="demoTxt">Preparando el edificio…</div><small>' + LIST.map(s => s.id).join(' · ') + ' — ' + Math.round(TOTAL) + ' s</small>';
-  if (!REC) document.body.appendChild(msgEl);
-
-  /* ---------- estado de cada toma ---------- */
-  function setFloorNow(f) { edFloor = f; TPt = flEnd(f); TP = Math.max(0, TPt - .002); }   // TP apenas por debajo: así se vuelven a ubicar todas las piezas
-  let lightDay = null;
-  const waits = [];   // imágenes que todavía se están decodificando: la grabación las espera antes de sacar la foto del cuadro
-  function preload(src) { const im = new Image(); im.src = src; waits.push(im.decode().catch(() => { })); }
-  function goState(s) {
-    camera.clearViewOffset(); fly = null; controls.enabled = false;
-    veilT++; for (const u of UNITS) if (u._veil) u._veil.visible = false; veilU = null; VEIL_MAT.opacity = 0;
-    tipoF = 'all'; E.chips.style.opacity = 0;
-    if (s.state === 'edificio') {
-      route = 'edificio'; levelView = null; focusUnit = null; hoverUnit = null; setTints(); setPlan(false);
-      setFloorNow(s.floors ? s.floors[0][1] : 'AZ');
-      // "vista despejada" (los vecinos que tapan el edificio se sacan) fija desde el primer cuadro: en el showroom pasa de opaca a
-      // despejada entre 145 y 108 m, y en video ese paso semitransparente se ve como un error (DEMO.focus, en frame())
-      focusK = 1;
-    } else {
-      setLight(MODES.dia);   // la maqueta va siempre con la luz de día
-      route = 'plantas'; focusUnit = null; hoverUnit = null; showLevel(s.level);
-      if (s.veil) { const u = unitById[s.veil[0]]; if (u._veil) { u._veil.visible = true; veilU = u.id; } }
-    }
-    // ficha de la unidad: se arma al entrar a la toma (y se esconde en las demás)
-    const fe = $('ficha'); fe.style.opacity = 0; fe.style.transform = ''; fe._u = null; E.cur.style.opacity = 0; E.rip.style.opacity = 0;
-    if (s.ficha) { renderFicha(unitById[s.ficha.unit]); fe.querySelectorAll('img').forEach(i => i.loading = 'eager'); fe.scrollTop = 0; }
-    if (s.ui) for (const [, id] of s.ui.click) { const u = unitById[id]; if (u && u.img) preload(`img/u/${u.img}.webp`); }
-    if (REC) { DPR = Math.min(window.devicePixelRatio, 4); renderer.setPixelRatio(DPR); if (composer) { composer.setPixelRatio(DPR); composer.setSize(innerWidth, innerHeight); } }
-    shadowDirty = true; AO.valid = false; AO.k = 0; markDirty();
-  }
-  // luz: mezcla entre modos según el tiempo de la toma (el atardecer es una sola toma)
-  function setLight(M) {
-    modeCur = { ...M }; modeFrom = { ...M }; modeTo = M; modeT = 1; envDirty = false;
-    applyMode(modeCur); placeSun(true);
-    const day = modeCur.n < .5; if (day !== lightDay) { lightDay = day; refreshEnv(); }
-  }
-  function lightAt(K, lt) {
-    if (lt <= K[0][0] || K.length === 1) return MODES[K[0][1]];
-    for (let i = 0; i < K.length - 1; i++) if (lt < K[i + 1][0]) {
-      const a = MODES[K[i][1]], b = MODES[K[i + 1][1]], f = smooth((lt - K[i][0]) / (K[i + 1][0] - K[i][0])), M = {};
-      for (const k of Object.keys(a)) M[k] = lerpA(a[k], b[k], f); return M;
-    }
-    return MODES[K[K.length - 1][1]];
-  }
-  const lastLight = { s: null, lt: -1 };
-  // pose de cámara de la toma en el momento lt (0…1), en la cámara que se pase (la de verdad o una auxiliar)
-  function camPose(s, lt, cam) {
-    let pos, tgt, fov;
-    if (s.cam === 'seg') {
-      const ks = s.keys.map(k => k.map(v => typeof v === 'function' ? v() : v)), k = segAt(ks, lt * s.dur);
-      tgt = m2w(k[4], k[5], k[6]); pos = tgt.clone().add(dirFrom(azM(k[0]), k[1]).multiplyScalar(k[2])); fov = k[3];
-    } else {
-      const e = (s.ease || smooth)(lt), k = keyAt(s.keys, e);
-      if (s.cam === 'path') { pos = P3(k[0], k[1], k[2], s.gnd); tgt = P3(k[3], k[4], k[5], s.gnd); fov = k[6]; }
-      else { const c = s.at().clone(); c.y += k[4] || 0; tgt = c; pos = c.clone().add(dirFrom(s.world ? k[0] : azM(k[0]), k[1]).multiplyScalar(k[2])); fov = k[3]; }
-    }
-    cam.position.copy(pos); cam.lookAt(tgt);
-    if (cam.fov !== fov) { cam.fov = fov; cam.updateProjectionMatrix(); }
-    return tgt;
-  }
-  function pose(s, lt) {
-    const tgt = camPose(s, lt, camera); controls.target.copy(tgt);
-    // piso a la vista
-    if (s.floors) { let f = s.floors[0][1]; for (const [t, id] of s.floors) if (lt >= t) f = id; if (f !== edFloor) { edFloor = f; TPt = flEnd(f); } }
-    // luz (solo si cambia: cada cambio vuelve a calcular las sombras)
-    if (s.modes) { const st = s.modes.length > 1 || lastLight.s !== s; if (st && (lastLight.s !== s || Math.abs(lastLight.lt - lt) > 1e-6)) { setLight(lightAt(s.modes, lt)); lastLight.s = s; lastLight.lt = lt; } }
-    // velo de la unidad en la maqueta: entra de a poco y la unidad queda resaltada
-    if (s.veil) {
-      const k2 = smooth((lt - s.veil[1]) / (1 / s.dur));
-      VEIL_MAT.opacity = VEIL_OP * k2;
-      const f = k2 > 0 ? s.veil[0] : null; if (f !== focusUnit) { focusUnit = f; setTints(); }
-    }
-    if (s.ficha) fichaAnim(s, lt);
-    if (s.ui) uiAnim(s, lt);
-    // posprocesado de la grabación: foco (profundidad de campo) y brillo de las luces de noche
-    PFP.aper = s.dof ? s.dof.a : 0; PFP.focus = s.dof && s.dof.at ? s.dof.at(lt) : tgt; PFP.bloom = (s.bloom ?? .6) * modeCur.n;
-  }
-
-  /* ---------- la ficha interactiva y el cursor (toma "maqueta" del guion de presentación) ---------- */
-  const _pc = new THREE.Vector3();
-  function fichaAnim(s, lt) {
-    const F = s.ficha, u = unitById[F.unit], fe = $('ficha'), now = lt * s.dur, at = (x) => x * s.dur, W = innerWidth, H = innerHeight;
-    // la unidad se resalta cuando el cursor llega (como al pasar el mouse) y queda elegida con el clic
-    const hv = lt >= F.hover && lt < F.click ? u.id : null; if (hv !== hoverUnit) { hoverUnit = hv; setTints(); }
-    // entra la ficha desde la derecha y la maqueta se corre a la izquierda para dejarle lugar; al final de la toma se va
-    const kIn = smoother((now - at(F.click) - .08) / .75), kOut = smooth((s.dur - now) / .55);
-    fe.style.opacity = (kIn > 0 ? kOut : 0).toFixed(3);
-    fe.style.transform = `translateX(${((1 - kIn) * 112).toFixed(2)}%)`;
-    const off = Math.round(250 * kIn); if (off) camera.setViewOffset(W, H, off, 0, W, H); else camera.clearViewOffset();
-    const kS = smooth((lt - F.scroll[0]) / (F.scroll[1] - F.scroll[0])); fe.scrollTop = Math.round((fe.scrollHeight - fe.clientHeight) * .58 * kS);
-    // cursor: entra desde abajo a la derecha, va hasta la unidad, hace clic y sigue hasta la ficha
-    camera.updateMatrixWorld(); const z = FLOOR_META[u.floor].z;
-    _pc.copy(m2w(u.c[0], u.c[1], z + 1.0)).project(camera);
-    const P0 = [W * .8, H * .9], P1 = [(_pc.x * .5 + .5) * W, (-_pc.y * .5 + .5) * H], P2 = [W - 250, H * .6];
-    const tA = at(F.hover) - 1.4, tC = at(F.click);
-    let x, y;
-    if (now < at(F.hover)) { const m = smoother((now - tA) / 1.4); x = P0[0] + (P1[0] - P0[0]) * m; y = P0[1] + (P1[1] - P0[1]) * m - Math.sin(Math.PI * m) * 40; }
-    else if (now < tC + .9) { x = P1[0]; y = P1[1]; }
-    else { const m = smoother((now - tC - .9) / 1.2); x = P1[0] + (P2[0] - P1[0]) * m; y = P1[1] + (P2[1] - P1[1]) * m - Math.sin(Math.PI * m) * 30; }
-    const press = now >= tC && now < tC + .16 ? .82 : 1;
-    E.cur.style.opacity = Math.min(smooth((now - tA) / .35), smooth((s.dur - .7 - now) / .4)).toFixed(3);
-    E.cur.style.transform = `translate(${(x - 5.5).toFixed(1)}px,${(y - 4.2).toFixed(1)}px) scale(${press})`;
-    // onda del clic
-    const r = (now - tC) / .6; if (r >= 0 && r <= 1) { E.rip.style.opacity = (1 - r).toFixed(3); E.rip.style.transform = `translate(${P1[0].toFixed(1)}px,${P1[1].toFixed(1)}px) scale(${(.3 + 1.1 * easeOutC(r)).toFixed(3)})`; } else E.rip.style.opacity = 0;
-  }
-
-  /* ---------- interacción del tráiler: filtro, cursor, velo y fichas (todo calculado desde el tiempo de la toma) ----------
-     ui.chips [desde, hasta]: panel del filtro de tipología · ui.filter [[t, '0'|'1'|'2'|'all']…]
-     ui.cursor [[t, destino]…]: llega a cada destino en t ('in', 'out', 'chip:2', 'ficha' o el número de una unidad)
-     ui.click [[t, destino]…] · ui.scroll [[desde, hasta, de, a]…]: cuánto baja la ficha (0 arriba, 1 abajo de todo) */
-  const _tc = new THREE.PerspectiveCamera();
-  const isUnit = (x) => !!unitById[x];
-  const FZ = VERT ? 1 : 1.16;   // la ficha, un poco más grande que en el showroom, para que se lea en el video
-  const fichaW = () => VERT ? 0 : ($('ficha').offsetWidth || 420) * FZ;
-  function fichaK(s, now) { const c = s.ui.click.find(c => isUnit(c[1])); return c ? smoother((now - c[0] - .08) / .75) : 0; }
-  // la maqueta se corre para dejarle lugar a la ficha: a la izquierda en horizontal, hacia arriba en vertical
-  function applyOffset(cam, k) {
-    const W = innerWidth, H = innerHeight, ox = VERT ? 0 : Math.round((fichaW() + W * .026) * .5 * k), oy = VERT ? Math.round(H * .23 * k) : 0;
-    if (ox || oy) cam.setViewOffset(W, H, ox, oy, W, H); else cam.clearViewOffset();
-  }
-  // dónde queda cada destino del cursor en la pantalla; las unidades, quietas donde estaban cuando el cursor llegó
-  function curTarget(s, wp) {
-    const W = innerWidth, H = innerHeight, [t, d] = wp;
-    if (d === 'in') return VERT ? [W * .92, H * 1.04] : [W * .9, H * 1.06];
-    if (d === 'out') return VERT ? [W * 1.05, H * .5] : [W * 1.04, H * .8];
-    if (d.startsWith('chip:')) { const r = E.chips.querySelector(`[data-t="${d.slice(5)}"]`).getBoundingClientRect(); return [r.left + r.width * .55, r.top + r.height * .6]; }
-    if (d === 'ficha') { const r = $('ficha').getBoundingClientRect(); return VERT ? [r.left + r.width * .64, H - r.height * .52] : [W - W * .026 - fichaW() * .36, H * .5]; }
-    const u = unitById[d]; _tc.aspect = W / H; _tc.near = .5; _tc.far = 3000;
-    camPose(s, t / s.dur, _tc); applyOffset(_tc, fichaK(s, t)); _tc.updateProjectionMatrix(); _tc.updateMatrixWorld();
-    _pc.copy(m2w(u.c[0], u.c[1], FLOOR_META[u.floor].z + 1.0)).project(_tc);
-    return [(_pc.x * .5 + .5) * W, (-_pc.y * .5 + .5) * H];
-  }
-  function curAt(s, now) {
-    const C = s.ui.cursor; let i = 0; while (i < C.length - 1 && now >= C[i + 1][0]) i++;
-    const A = curTarget(s, C[i]); if (i === C.length - 1 || now < C[i][0]) return { p: A, i, rest: now >= C[i][0] };
-    const gap = C[i + 1][0] - C[i][0], mv = Math.min(1.05, gap * .85), m = smoother((now - (C[i + 1][0] - mv)) / mv);
-    if (m <= 0) return { p: A, i, rest: true };
-    const B = curTarget(s, C[i + 1]), arc = Math.min(70, Math.hypot(B[0] - A[0], B[1] - A[1]) * .12) * Math.sin(Math.PI * m);
-    return { p: [A[0] + (B[0] - A[0]) * m, A[1] + (B[1] - A[1]) * m - arc], i, rest: false };
-  }
-  function uiAnim(s, lt) {
-    const S = s.ui, now = lt * s.dur, fe = $('ficha');
-    // filtro de tipología: el panel aparece, el cursor elige "2 dorm." y los otros departamentos se aclaran (como en Plantas)
-    E.chips.style.opacity = (S.chips ? Math.min(smooth((now - S.chips[0]) / .45), smooth((S.chips[1] - now) / .45)) : 0).toFixed(3);
-    let tf = 'all'; for (const [t, v] of S.filter || []) if (now >= t) tf = v;
-    E.chips.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === tf));
-    // unidad bajo el cursor (al llegar) y unidad elegida (con el clic)
-    const c = curAt(s, now), here = S.cursor[c.i][1];
-    let sel = null; for (const [t, d] of S.click) if (now >= t && isUnit(d)) sel = d;
-    let hov = null; for (let i = c.i; i >= 0; i--) { const d = S.cursor[i][1]; if (isUnit(d)) { hov = d; break; } if (d !== 'in') break; }
-    if (hov === sel || (!isUnit(here) && sel)) hov = null;
-    const vu = hov || sel;
-    if (tf !== tipoF || sel !== focusUnit || hov !== hoverUnit) { tipoF = tf; focusUnit = sel; hoverUnit = hov; setTints(); }
-    // velo: se oscurece el resto del piso; al pasar de una unidad a otra cambia sin parpadear
-    if (vu !== veilU) { for (const u of UNITS) if (u._veil) u._veil.visible = u.id === vu; veilU = vu; }
-    let tv = 1e9; for (const [t, d] of S.cursor) if (isUnit(d)) { tv = t; break; }
-    VEIL_MAT.opacity = vu ? VEIL_OP * smooth((now - tv) / .25) : 0;
-    // ficha: entra con el primer clic en una unidad; con los siguientes cambia el contenido (se apaga y prende en ≈ 0,4 s)
-    const clicks = S.click.filter(k => isUnit(k[1])); let shown = null, since = 0, dip = 1;
-    for (const [t, d] of clicks) { if (!shown && now >= t) { shown = d; since = t; } else if (shown && now >= t + .18) { shown = d; since = t + .18; } }
-    for (const [t] of clicks.slice(1)) { const x = Math.abs(now - t - .18); if (x < .18) dip = Math.min(dip, smooth(x / .18)); }
-    if (shown && fe._u !== shown) {
-      renderFicha(unitById[shown]); fe._u = shown; fe.scrollTop = 0;
-      fe.querySelectorAll('img').forEach(i => { i.loading = 'eager'; if (!i.complete) waits.push(i.decode().catch(() => { })); });
-    }
-    if (shown) for (const el of fe.children) el.style.opacity = dip.toFixed(3);
-    const kIn = fichaK(s, now), kOut = smooth((s.dur - now) / .55);
-    fe.style.opacity = (kIn > 0 ? kOut : 0).toFixed(3);
-    fe.style.transform = VERT ? `translateY(${((1 - kIn) * 108).toFixed(2)}%)` : `translateX(${((1 - kIn) * 120).toFixed(2)}%) scale(${FZ})`;
-    let fr = 0; for (const [a, b, f0, f1] of S.scroll || []) if (now >= a && a >= since) fr = f0 + (f1 - f0) * smooth((now - a) / (b - a));
-    if (shown) fe.scrollTop = Math.round((fe.scrollHeight - fe.clientHeight) * fr);
-    applyOffset(camera, kIn);
-    // cursor: aparece al entrar, se apaga al salir; se achica un instante con cada clic y deja una onda
-    const p = c.p, last = S.cursor[S.cursor.length - 1][0];
-    E.cur.style.opacity = Math.min(smooth((now - S.cursor[0][0] + .1) / .35), smooth((last - now) / .45)).toFixed(3);
-    let press = 1, rip = null;
-    for (const [t] of S.click) { if (now >= t && now < t + .16) press = .82; const r = (now - t) / .6; if (r >= 0 && r <= 1) rip = [t, r]; }
-    E.cur.style.transform = `translate(${(p[0] - 5.5).toFixed(1)}px,${(p[1] - 4.2).toFixed(1)}px) scale(${press})`;
-    if (rip) { const q0 = curAt(s, rip[0]).p; E.rip.style.opacity = (1 - rip[1]).toFixed(3); E.rip.style.transform = `translate(${q0[0].toFixed(1)}px,${q0[1].toFixed(1)}px) scale(${(.3 + 1.1 * easeOutC(rip[1])).toFixed(3)})`; }
-    else E.rip.style.opacity = 0;
-  }
-
-  /* ---------- textos ---------- */
-  function cardVis(now, a, b, tin, tout) { return Math.min(smooth((now - a) / tin), smooth((b - now) / tout)); }
-  function texts(s, lt) {
-    const now = lt * s.dur;   // segundos dentro de la toma
-    let low = null, title = null, end = null;
-    if (TEXTS) for (const c of s.cards || []) { if (lt < c[0] - .001 || lt > c[1]) continue; if (c[2] === 'low') low = c; if (c[2] === 'title') title = c; if (c[2] === 'end' || c[2] === 'fin') end = c; }
-    // cartel abajo a la izquierda: número, rubro y una frase que sube desde una máscara
-    if (low) {
-      const a = low[0] * s.dur, b = Math.min(low[1], 1) * s.dur, v = cardVis(now, a, b, .9, .6), u = smoother((now - a - .15) / .85);
-      E.lowN.textContent = low[3]; E.lowL.textContent = low[4]; const t = typeof low[5] === 'function' ? low[5]() : low[5]; if (E.lowT.textContent !== t) E.lowT.textContent = t;
-      E.low.style.opacity = v.toFixed(3); E.lowI.style.transform = `scaleX(${smoother((now - a) / .9).toFixed(3)})`;
-      E.lowT.style.transform = `translateY(${((1 - u) * 110).toFixed(1)}%)`;
-      E.low.style.transform = `translateY(${(-(1 - smooth((b - now) / .6)) * 10).toFixed(1)}px)`;
-      E.shade.style.opacity = (v * .95).toFixed(3);
-    } else { E.low.style.opacity = 0; E.shade.style.opacity = 0; }
-    // título al centro: se abre el espaciado de las letras y entra desenfocado
-    if (title) {
-      const a = title[0] * s.dur, b = title[1] * s.dur, v = cardVis(now, a, b, 1.1, .8), u = smoother((now - a) / 3.2);
-      title !== E.title._c && (E.title._c = title, E.title.querySelector('.k').textContent = title[3], E.title.querySelector('.t').textContent = title[4], E.title.querySelector('.s').textContent = title[5]);
-      E.title.style.opacity = v.toFixed(3); E.title.style.filter = `blur(${((1 - v) * 8).toFixed(2)}px)`;
-      E.title.querySelector('.t').style.letterSpacing = (.32 - .26 * u).toFixed(4) + 'em';
-      E.title.querySelector('.ln').style.transform = `scaleX(${smoother((now - a - .4) / 1.4).toFixed(3)})`;
-      E.glow.style.opacity = (v * .9).toFixed(3);
-    } else { E.title.style.opacity = 0; if (!end) E.glow.style.opacity = 0; }
-    // cierre: velo oscuro, título, lo que hace el showroom (uno por uno) y la firma
-    if (end) {
-      const fin = end[2] === 'fin', a = end[0] * s.dur, v = smooth((now - a) / 1.4), u = smoother((now - a) / 3.4);
-      if (end !== E.end._c) {
-        E.end._c = end; E.end.classList.toggle('fin', fin);
-        const o = fin ? end[3] : { k: end[3], t: end[4], f: end[5], firma: end[6] };
-        E.end.querySelector('.k').textContent = o.k; E.end.querySelector('.t').textContent = o.t; E.end.querySelector('.s2').textContent = o.s2 || '';
-        E.end.querySelector('.f').innerHTML = o.f.map(x => `<span>${x}</span>`).join(''); E.end.querySelector('.s').textContent = o.firma;
-      }
-      E.end.style.opacity = v.toFixed(3); E.end.style.filter = `blur(${((1 - v) * 8).toFixed(2)}px)`;
-      E.end.querySelector('.t').style.letterSpacing = ((fin ? .12 : .32) - (fin ? .11 : .26) * u).toFixed(4) + 'em';
-      E.end.querySelector('.ln').style.transform = `scaleX(${smoother((now - a - .5) / 1.4).toFixed(3)})`;
-      E.end.querySelectorAll('.f span').forEach((sp, i) => { const w = smooth((now - a - 1.1 - i * .35) / .7); sp.style.opacity = w.toFixed(3); sp.style.transform = `translateY(${((1 - w) * 6).toFixed(1)}px)`; });
-      E.end.querySelector('.s').style.opacity = fin ? smooth((now - a - 2.6) / .9).toFixed(3) : '';   // la firma, al final
-      E.endBg.style.opacity = v.toFixed(3); E.glow.style.opacity = (v * .7).toFixed(3);
-    } else { E.end.style.opacity = 0; E.endBg.style.opacity = 0; }
-  }
-
-  /* ---------- calidad de grabación (solo con &rec=1): oclusión en cada cuadro, profundidad de campo, brillo y grano ----------
-     El cuadro sale de la oclusión ambiental (N8AO, que ya dibuja la escena con tono y colores finales) y pasa por un último
-     dibujo: desenfoque según la distancia (de a un punto por vez, en espiral, con el tamaño de cada vecino), un brillo suave
-     alrededor de las luces de noche (cadena de reducciones) y un grano muy fino que evita las bandas en los cielos oscuros.
-     En el showroom no se usa nada de esto. */
-  const PFP = { aper: 0, focus: null, bloom: 0, seed: 0 };
-  let PF = null, pfFrame = 0;
-  const _dbsD = new THREE.Vector2(), _fv = new THREE.Vector3();
-  function pfSetup() {
-    const VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
-    const Q = (fs, uni) => new FullScreenQuad(new THREE.ShaderMaterial({ uniforms: uni, vertexShader: VS, fragmentShader: fs, toneMapped: false, depthTest: false, depthWrite: false }));
-    const own = new THREE.WebGLRenderTarget(4, 4); own.depthTexture = new THREE.DepthTexture(4, 4); own.isXRRenderTarget = true; own.texture.colorSpace = THREE.SRGBColorSpace;
-    const opt = { depthBuffer: false, type: THREE.HalfFloatType };
-    const down = [0, 1, 2, 3, 4, 5].map(() => new THREE.WebGLRenderTarget(4, 4, opt)), up = [0, 1, 2, 3, 4].map(() => new THREE.WebGLRenderTarget(4, 4, opt));
-    const bright = Q(`uniform sampler2D t; uniform vec2 px; varying vec2 vUv;
-      vec3 L(vec2 o){ vec3 c = pow(texture2D(t, vUv + o * px).rgb, vec3(2.2)); float l = dot(c, vec3(.2126, .7152, .0722)); return c * smoothstep(.42, .85, l); }
-      void main(){ gl_FragColor = vec4(.25 * (L(vec2(-.5)) + L(vec2(.5, -.5)) + L(vec2(-.5, .5)) + L(vec2(.5))), 1.0); }`, { t: { value: null }, px: { value: new THREE.Vector2() } });
-    const dn = Q(`uniform sampler2D t; uniform vec2 px; varying vec2 vUv;
-      void main(){ vec3 c = texture2D(t, vUv + vec2(-1., -1.) * px).rgb + texture2D(t, vUv + vec2(1., -1.) * px).rgb + texture2D(t, vUv + vec2(-1., 1.) * px).rgb + texture2D(t, vUv + vec2(1., 1.) * px).rgb;
-        gl_FragColor = vec4(.25 * c, 1.0); }`, { t: { value: null }, px: { value: new THREE.Vector2() } });
-    const upQ = Q(`uniform sampler2D t, tLow; uniform vec2 px; varying vec2 vUv;
-      void main(){ vec3 c = 4. * texture2D(tLow, vUv).rgb;
-        c += 2. * (texture2D(tLow, vUv + vec2(px.x, 0.)).rgb + texture2D(tLow, vUv - vec2(px.x, 0.)).rgb + texture2D(tLow, vUv + vec2(0., px.y)).rgb + texture2D(tLow, vUv - vec2(0., px.y)).rgb);
-        c += texture2D(tLow, vUv + px).rgb + texture2D(tLow, vUv - px).rgb + texture2D(tLow, vUv + vec2(px.x, -px.y)).rgb + texture2D(tLow, vUv + vec2(-px.x, px.y)).rgb;
-        gl_FragColor = vec4(texture2D(t, vUv).rgb + c / 16., 1.0); }`, { t: { value: null }, tLow: { value: null }, px: { value: new THREE.Vector2() } });
-    const fin = Q(`uniform sampler2D tCol, tDep, tBloom; uniform vec2 res; uniform float near, far, focus, aper, maxB, bloomK, grain, seed, dofOn, rs;
-      varying vec2 vUv;
-      float lin(float d){ return near * far / (far - d * (far - near)); }
-      float coc(float z){ return min(maxB, aper * abs(z - focus) / max(z, 1e-3)); }
-      vec3 dec(vec3 c){ return pow(max(c, 0.), vec3(2.2)); }
-      void main(){
-        vec3 col = dec(texture2D(tCol, vUv).rgb);
-        if (dofOn > .5) {
-          float zc = lin(texture2D(tDep, vUv).x), cs = coc(zc), tot = 1.0, r = rs, ang = 0.0;
-          vec3 acc = col;
-          for (int i = 0; i < 900; i++) {
-            if (r >= maxB) break;
-            vec2 tc = vUv + vec2(cos(ang), sin(ang)) * r / res;
-            float zs = lin(texture2D(tDep, tc).x), ss = coc(zs);
-            if (zs > zc) ss = clamp(ss, 0.0, cs * 2.0);
-            float m = smoothstep(r - .5, r + .5, ss);
-            acc += mix(acc / tot, dec(texture2D(tCol, tc).rgb), m); tot += 1.0;
-            ang += 2.39996323; r += rs / r;
-          }
-          col = acc / tot;
-        }
-        if (bloomK > .001) col += texture2D(tBloom, vUv).rgb * bloomK;
-        col = pow(col, vec3(1.0 / 2.2));
-        float n = fract(sin(dot(gl_FragCoord.xy + seed, vec2(12.9898, 78.233))) * 43758.5453) - .5;
-        gl_FragColor = vec4(col + n * grain, 1.0);
-      }`, { tCol: { value: null }, tDep: { value: null }, tBloom: { value: null }, res: { value: new THREE.Vector2() }, near: { value: 1 }, far: { value: 2 }, focus: { value: 10 },
-        aper: { value: 0 }, maxB: { value: 1 }, bloomK: { value: 0 }, grain: { value: .012 }, seed: { value: 0 }, dofOn: { value: 0 }, rs: { value: 1 } });
-    const mix = Q('uniform sampler2D tA, tB; uniform float k; varying vec2 vUv; void main(){ gl_FragColor = vec4(mix(texture2D(tA, vUv).rgb, texture2D(tB, vUv).rgb, k), 1.0); }',
-      { tA: { value: null }, tB: { value: null }, k: { value: 0 } });
-    const A = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false }), B = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false });
-    mix.material.uniforms.tA.value = A.texture; mix.material.uniforms.tB.value = B.texture;
-    return { own, down, up, bright, dn, upQ, fin, mix, A, B };
-  }
-  // el cielo que ilumina los materiales es uno de día y otro de noche, y el showroom cambia de uno a otro de golpe a mitad del
-  // atardecer (en video se veía un salto de luz). Grabando, en ese tramo cada cuadro se dibuja con los dos y se mezclan.
-  function setEnvDay(day) {
-    nightDome.visible = mist.visible = true;
-    if (day) { scene.environment = envDay; scene.background = TXS.sky_bg; scene.backgroundIntensity = 1; sky.visible = false; }
-    else { if (!envNight) makeNightEnv(); scene.environment = envNight; scene.background = null; sky.visible = true; }
-  }
-  const ENV_W = .13;   // la mezcla va mientras la noche (modeCur.n) está entre 0,37 y 0,63
-  function hqRender() {
-    if (!PF) PF = pfSetup();
-    PFP.seed = (pfFrame++ % 997) * 7.31;
-    const n = modeCur.n;
-    if (planOn || n <= .5 - ENV_W || n >= .5 + ENV_W) { hqPass(null); return; }
-    renderer.getDrawingBufferSize(_dbsD);
-    for (const rt of [PF.A, PF.B]) if (rt.width !== _dbsD.x || rt.height !== _dbsD.y) rt.setSize(_dbsD.x, _dbsD.y);
-    setEnvDay(true); shadowDirty = true; hqPass(PF.A);
-    setEnvDay(false); hqPass(PF.B);
-    refreshEnv();
-    const t = clamp01((n - (.5 - ENV_W)) / (2 * ENV_W));
-    PF.mix.material.uniforms.k.value = t * t * (3 - 2 * t);
-    renderer.setRenderTarget(null); PF.mix.render(renderer);
-  }
-  function hqPass(target) {
-    renderer.getDrawingBufferSize(_dbsD); const W = _dbsD.x, H = _dbsD.y, sc = Math.min(W, H) / 1080;
-    let colT, depT;
-    if (AO.on) { aoCompute(); colT = composer.readBuffer.texture; depT = n8.beautyRenderTarget.depthTexture; }
-    else {
-      if (PF.own.width !== W || PF.own.height !== H) PF.own.setSize(W, H);
-      if (shadowDirty) { renderer.shadowMap.needsUpdate = true; shadowDirty = false; }
-      renderer.setRenderTarget(PF.own); renderer.render(scene, camera); renderer.setRenderTarget(null);
-      colT = PF.own.texture; depT = PF.own.depthTexture;
-    }
-    // brillo de las luces: solo cuando hay algo de noche
-    const bk = PFP.bloom;
-    if (bk > .002) {
-      let w = W, h = H, src = colT;
-      PF.down.forEach((rt, i) => {
-        w = Math.max(1, w >> 1); h = Math.max(1, h >> 1); if (rt.width !== w || rt.height !== h) rt.setSize(w, h);
-        const qd = i ? PF.dn : PF.bright; qd.material.uniforms.t.value = src; qd.material.uniforms.px.value.set(1 / (i ? w * 2 : W), 1 / (i ? h * 2 : H));
-        renderer.setRenderTarget(rt); qd.render(renderer); src = rt.texture;
-      });
-      let low = PF.down[PF.down.length - 1];
-      for (let i = PF.up.length - 1; i >= 0; i--) {
-        const cur = PF.down[i], rt = PF.up[i]; if (rt.width !== cur.width || rt.height !== cur.height) rt.setSize(cur.width, cur.height);
-        PF.upQ.material.uniforms.t.value = cur.texture; PF.upQ.material.uniforms.tLow.value = low.texture; PF.upQ.material.uniforms.px.value.set(1 / low.width, 1 / low.height);
-        renderer.setRenderTarget(rt); PF.upQ.render(renderer); low = rt;
-      }
-      renderer.setRenderTarget(null);
-    }
-    const u = PF.fin.material.uniforms;
-    u.tCol.value = colT; u.tDep.value = depT; u.tBloom.value = PF.up[0].texture; u.res.value.set(W, H);
-    u.near.value = camera.near; u.far.value = camera.far;
-    camera.updateMatrixWorld(); u.focus.value = PFP.focus ? Math.max(.5, -_fv.copy(PFP.focus).applyMatrix4(camera.matrixWorldInverse).z) : 10;
-    u.aper.value = PFP.aper * sc; u.maxB.value = Math.max(1, PFP.aper * sc * 1.6); u.dofOn.value = PFP.aper > 0 ? 1 : 0; u.rs.value = Math.max(1, sc * .9);
-    u.bloomK.value = bk * .55; u.grain.value = .011 + .006 * modeCur.n; u.seed.value = PFP.seed;
-    renderer.setRenderTarget(target); PF.fin.render(renderer); renderer.setRenderTarget(null);
-  }
-  // el dibujo de cada cuadro: con calidad de grabación, o nada (capa de textos sola)
-  if (LAYER_TXT) draw = function () { if (window.__afterDraw) window.__afterDraw(); };
-  else if (HQ) draw = function () { hqRender(); if (window.__afterDraw) window.__afterDraw(); };
-
-  // fundido encadenado: el último cuadro de la toma que sale queda congelado encima y se desvanece
-  function freeze(prev) {
-    pose(prev, 1); camera.updateMatrixWorld();
-    renderer.getDrawingBufferSize(_dbsD); if (E.x.width !== _dbsD.x || E.x.height !== _dbsD.y) { E.x.width = _dbsD.x; E.x.height = _dbsD.y; }
-    if (LAYER_TXT) return;
-    if (HQ) hqRender(); else renderer.render(scene, camera);
-    xCtx.drawImage(renderer.domElement, 0, 0, E.x.width, E.x.height);
-  }
-
-  DEMO = {
-    on: false, t: 0, shot: null, rec: REC, pend: 0, done: null, fps: 60, seeking: false, focus: 1,
-    // tiempo de cada cuadro: en vivo el real; grabando, 1/fps y solo cuando se pide un cuadro
-    tick(dt) { if (!this.on) return dt; if (!this.rec) return dt; if (this.pend <= 0) return null; this.pend--; return 1 / this.fps; },
-    advance(dt) {
-      if (!this.on) return;
-      this.t = Math.min(TOTAL, this.t + dt);
-      const s = LIST.find(x => this.t < x.t0 + x.dur) || LIST[LIST.length - 1];
-      if (s !== this.shot) {
-        const prev = this.shot;
-        this.mix = !!(prev && !this.seeking && (s.x || 'mix') === 'mix');
-        if (this.mix) freeze(prev);
-        this.shot = s; lastLight.s = null; goState(s);
-      }
-      const lt = clamp01((this.t - s.t0) / s.dur);
-      pose(s, lt);
-      const into = this.t - s.t0, left = s.t0 + s.dur - this.t;
-      // cuadro congelado: se desvanece y se agranda apenas
-      if (this.mix) { const k = into / (s.xd || .8); if (k >= 1) { this.mix = false; E.x.style.opacity = 0; } else { E.x.style.opacity = (1 - smooth(k)).toFixed(3); E.x.style.transform = `scale(${(1 + .045 * easeOutC(k)).toFixed(4)})`; } }
-      else E.x.style.opacity = 0;
-      // negro: al empezar (y en las entradas 'negro') y al terminar
-      const fin = s === LIST[LIST.length - 1] ? (s.fin || 1.2) : 0;
-      const black = Math.max(s.x === 'negro' ? 1 - smooth(into / (s.xd || 1)) : 0, fin ? 1 - smooth(left / fin) : 0);
-      E.fade.style.opacity = black.toFixed(3);
-      if (LAYER_TXT) ui.style.opacity = (1 - black).toFixed(3);   // en la capa de textos el negro no se dibuja: se apagan los textos
-      texts(s, lt);
-      if (this.t >= TOTAL) this.finish();
-    },
-    start(opts = {}) {
-      if (opts.fps) this.fps = opts.fps;
-      entered = true; page3D = true; clock.getDelta();
-      const L = $('landing'); if (L) L.remove();
-      msgEl.remove(); document.body.classList.remove('cine'); document.body.classList.add('run');
-      this.t = 0; this.shot = null; this.on = true; this.advance(0);
-    },
-    finish() {
-      this.on = false; E.fade.style.opacity = 1; document.body.classList.remove('run');
-      if (!this.rec) { $('demoTxt').textContent = 'Fin. Espacio para repetir · Esc para salir'; document.body.appendChild(msgEl); }
-      if (this.done) { this.done(); this.done = null; }
-    },
-  };
-  // para los scripts de grabación y de revisión: avanzar n cuadros (o saltar a un momento) y esperar a que estén dibujados
-  // (y a que estén listas las imágenes de la ficha, si alguna se estaba decodificando)
-  const settle = async () => { while (waits.length) await Promise.all(waits.splice(0)); };
-  const waitDraw = () => new Promise((res) => { window.__afterDraw = () => { if (DEMO.pend <= 0) { window.__afterDraw = null; res(DEMO.t); } }; markDirty(); }).then(async (t) => { await settle(); return t; });
-  window.__demo = {
-    shots: LIST.map(s => ({ id: s.id, t0: s.t0, dur: s.dur })), total: TOTAL, guion: GUION, vertical: VERT,
-    ready: () => !!window.__show && !$('enter').disabled,
-    start: (o) => DEMO.start(o),
-    step: (n = 1) => { DEMO.pend = n; return waitDraw(); },
-    // revisión: salta a t (s) con todo ya acomodado (pisos y luz al instante), sin fundidos
-    seek: async (t) => {
-      DEMO.seeking = true; window.__fast = true; DEMO.on = true; DEMO.t = Math.max(0, t - 1 / DEMO.fps);
-      DEMO.pend = 1; await waitDraw(); DEMO.pend = 1; DEMO.t -= 1 / DEMO.fps; await waitDraw();
-      window.__fast = false; DEMO.seeking = false; return DEMO.t;
-    },
-    get t() { return DEMO.t; }, get on() { return DEMO.on; },
-  };
-  if (!REC) {
-    const go = () => { if (DEMO.on || $('enter').disabled) return; DEMO.start(); };
-    addEventListener('keydown', (e) => {
-      if (e.key === ' ') { e.preventDefault(); go(); }
-      if (e.key === 'f' || e.key === 'F') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => { }); }
-      if (e.key === 'Escape' && !document.fullscreenElement) { const q = new URLSearchParams(location.search); for (const k of ['demo', 'textos', 'guion', 'formato']) q.delete(k); location.href = location.pathname + (q.toString() ? '?' + q : ''); }
-    }, true);
-    msgEl.addEventListener('click', go);
-    $('demoTxt').textContent = 'Espacio o clic para empezar · F pantalla completa · Esc para salir';
-  }
-}
+let DEMO = null;   // el modo de grabación es sólo del showroom completo
 </script>
 
 <!-- ════════════════════════════════════════════════════════════════════════
      e21: MODO EMBEBIDO — parche local de Estudio 21 (ver CLAUDE.md →
      "Showroom 3D"). NO es código del showroom: es el único punto de contacto
-     con el sitio que lo embebe (src/components/ShowroomMarco.astro). Está
-     todo junto a propósito — si algún día llega una versión nueva del
-     showroom, se vuelve a pegar este bloque y no hay nada más que buscar.
+     con el sitio que lo embebe (src/components/ShowroomMarco.astro). Lo pega
+     scripts/traer-showroom.mjs desde scripts/showroom/e21-pie.html: se edita
+     allá, no en la copia publicada.
 
      Dos modos, uno solo activo por vez:
 
@@ -6389,8 +5416,7 @@ if (DEMO_Q.has('demo')) {
        Lo único que agrega es una puerta de vuelta al sitio: el rótulo de la
        esquina de la barra pasa a decir "← ESTUDIO 21" y lleva a la raíz, y
        en la portada —que no tiene barra— el "Estudio 21 Arquitectos" del
-       pie pasa a ser un link. Hasta ahora la única salida era el link del
-       pie de la sección Contacto, que hay que ir a buscar abajo del todo.
+       pie pasa a ser un link. Es la única salida: acá no hay Contacto.
        ⚠ NO va un botón flotante arriba a la izquierda: ahí tapa el menú
        hamburguesa del showroom en el teléfono (medido: el botón ocupa de 10
        a 140 px y la hamburguesa vive de 18 a 58) y su propio rótulo en el
@@ -6510,7 +5536,7 @@ if (DEMO_Q.has('demo')) {
 
   /* Una tecla apretada adentro de un iframe no llega a la página de afuera:
      sin esto, Escape no cierra el marco. Se avisa sólo cuando no lo usó
-     nadie de este lado (su visor de renders, el estudio de sol, o volver de
+     nadie de este lado (su visor de fotos, el estudio de sol, o volver de
      una unidad a su planta) y cuando el marco no está en pantalla completa, donde Escape ya
      significa "salir de pantalla completa". */
   addEventListener('keydown', function (e) {
