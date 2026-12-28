@@ -54,9 +54,7 @@ jobs:
       # variables (ver CLAUDE.md → "Deploy" → "El día de la mudanza").
       - name: Build
         run: npm run build
-        env:
-          E21_BASE: /Estudio-21
-          E21_VISTA_PREVIA: '1'
+
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
