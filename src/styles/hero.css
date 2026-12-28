@@ -22,6 +22,8 @@
   /* lo que ocupa el botón de WhatsApp desde el borde de abajo: su tamaño y su
      separación (floating-whatsapp.css), más un respiro */
   --hx-wa: calc(56px + clamp(1rem, 3vw, 2rem) + 0.25rem);
+  /* y lo que ocupa desde el borde derecho, para lo que va a su lado */
+  --hx-wa-x: calc(56px + clamp(1rem, 3vw, 2rem) + 1.25rem);
   --hx-borde: clamp(1.4rem, 5vw, 6rem);
   --hx-ease: cubic-bezier(0.7, 0, 0.2, 1);
   --hx-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -516,6 +518,10 @@
   text-align: right;
 }
 .hx-item {
+  /* el cuerpo del nombre y lo que el activo se corre a la izquierda: el dato
+     se corre lo mismo, si no el nombre se le venía encima (quedaban 4px) */
+  --hx-cuerpo: clamp(28px, 3.55vw, 62px);
+  --hx-corrida: calc(var(--hx-cuerpo) * -0.28);
   position: relative;
   display: flex;
   align-items: baseline;
@@ -557,7 +563,7 @@
 }
 .hx-item.is-act .hx-meta > span {
   opacity: 1;
-  transform: none;
+  transform: translateX(var(--hx-corrida));
   clip-path: inset(0 0 0 0);
   transition-delay: 0.12s;
 }
@@ -575,7 +581,7 @@
 .hx-nombre {
   font-family: var(--font-display);
   font-weight: 500;
-  font-size: clamp(28px, 3.55vw, 62px);
+  font-size: var(--hx-cuerpo);
   letter-spacing: -0.035em;
   line-height: 1.04;
   white-space: nowrap;
@@ -811,6 +817,19 @@
   display: flex;
   align-items: center;
   gap: 2.2rem;
+}
+/* Dos columnas (compu, tablet acostada): el pie comparte la esquina con el botón
+   de WhatsApp, que entre 901 y ~1700px le tapaba la flecha a "Todos los
+   proyectos". Se corre a su izquierda, siempre a la misma distancia, y apoya en
+   la misma línea: la fila mide lo que el botón, así quedan centrados. */
+@media (min-width: 901px) and (min-height: 501px) {
+  .hx-pie {
+    bottom: clamp(1rem, 3vw, 2rem);
+  }
+  .hx-pie-der {
+    height: 56px;
+    margin-right: max(0px, calc(var(--hx-wa-x) - var(--hx-borde)));
+  }
 }
 .hx-cuenta {
   display: inline-flex;

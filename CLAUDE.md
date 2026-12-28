@@ -688,7 +688,8 @@ clara (ver "Temas"), y su propio fondo `#0E0D0C`.
     activarse suben escalonadas (16 ms por letra) y queda a la vista la clara.
   - El dato va en una **caja de ancho cero en `rtl`** para que se derrame hacia
     la izquierda sin correr el nombre; ⚠ el texto va adentro en `ltr`, si no
-    "Próximamente · Cordón · 2028" se lee al revés.
+    "Próximamente · Cordón · 2028" se lee al revés. El nombre activo se corre a
+    la izquierda y el dato se corre lo mismo (`--hx-corrida`), así no se tocan.
   - **Quieto, avanza solo** cada 6,5 s. ⚠ **El reloj es la animación CSS** de la
     barrita del número activo (`hx-avance`): en su `animationend` se pasa a la
     siguiente. Pausar (mouse sobre el índice o la foto, foco adentro, pestaña
@@ -778,6 +779,9 @@ clara (ver "Temas"), y su propio fondo `#0E0D0C`.
   - Un click sin dedo (mouse, teclado, lector de pantalla) navega siempre.
 - **Pie**: "Desplazá" con su gota, el contador `01 / 07` (rueda al
   cambiar) y "Todos los proyectos →".
+  En dos columnas (≥901px) el lado derecho se corre a la izquierda del botón de
+  WhatsApp (`--hx-wa-x`) y mide su mismo alto, así quedan en una línea: sin eso
+  el botón le tapaba la flecha hasta ~1700px de ancho.
 - **901–1150px**: la tarjeta del showroom se compacta (miniatura más chica,
   sin la flecha).
 - **≤900px**: la foto va a sangre detrás de todo, la marca arriba y el índice
@@ -2033,9 +2037,10 @@ Cuatro cosas que parecen detalle y no lo son:
   en dos elementos a propósito: una animación le gana a una declaración normal,
   así que en el mismo nodo el hover no se vería nunca.
 - **En ≤900px la lámina se DESARMA**: banda 16/9 arriba y el texto debajo, sobre
-  tinta plana. ⚠ Ahí deja de ser flex, así que `.sre-cuerpo` y `.sre-accion`
-  (que son `<span>`) llevan `display:block`: inline, el margen lateral se
-  aplicaba sólo al primer renglón y el título quedaba contra el borde. No es sólo estética — con la foto de fondo a pantalla angosta la
+  tinta plana. ⚠ Ahí deja de ser flex, así que `.sre-cuerpo` (un `<span>`)
+  lleva `display:block`: inline, el margen lateral se aplicaba sólo al primer
+  renglón y el título quedaba contra el borde. `.sre-accion` lo lleva en todos
+  los anchos: sin eso su margen no corre y el botón se pega al índice. No es sólo estética — con la foto de fondo a pantalla angosta la
   caja queda vertical, y con `object-fit:cover` una foto 16/9 adentro de una
   caja 4/5 se rasteriza a ~2,5× el ancho de la caja: un teléfono bajaba el
   escalón de 2400px para pintar 350. Apilada, el ancho de archivo es el de la

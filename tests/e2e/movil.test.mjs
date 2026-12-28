@@ -154,6 +154,60 @@ test('hero: entra entero y sin pisarse en todos los tamaños', opciones, async (
   }
 });
 
+// Lo mismo en la compu: entre 901 y ~1700px el botón de WhatsApp tapaba la
+// flecha de "Todos los proyectos" (2026-12-28).
+test('hero: en la compu, el pie no queda debajo del WhatsApp', opciones, async () => {
+  const pag = await lanzarChrome({ ancho: 1440, alto: 900 });
+  try {
+    await pag.enviar('Page.addScriptToEvaluateOnNewDocument', {
+      source: `try { sessionStorage.setItem('e21-preloaded', '1'); } catch (e) {}`,
+    });
+    await pag.ir(BASE + '/', { esperaMs: 3000 });
+    for (const [w, h] of [[901, 700], [1024, 768], [1280, 720], [1440, 640], [1440, 900], [1680, 1050], [1920, 1080], [2560, 1440]]) {
+      await pag.enviar('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false });
+      await esperar(300);
+      const r = await pag.evaluar(`(() => {
+        const c = (s) => document.querySelector(s).getBoundingClientRect();
+        const wa = c('.wa-float'), pie = c('.hx-pie-der'), todos = c('.hx-todos');
+        return { aire: wa.left - todos.right, indice: pie.top - c('.hx-indice').bottom, bajar: pie.left - c('.hx-bajar').right };
+      })()`);
+      assert.ok(r.aire >= 16 && r.indice > 0 && r.bajar > 0, `${w}×${h}: ${JSON.stringify(r)}`);
+    }
+  } finally {
+    await pag.cerrarChrome();
+  }
+});
+
+// Dos separaciones que se habían perdido en la compu (2026-12-28): el nombre
+// activo del hero se corría encima de su dato (4px), y el botón del showroom
+// quedaba pegado al índice de arriba (0px: un <span> inline ignora su margen).
+test('compu: aire entre el dato y el nombre del hero, y sobre el botón del showroom', opciones, async () => {
+  const pag = await lanzarChrome({ ancho: 1440, alto: 900 });
+  try {
+    await pag.enviar('Page.addScriptToEvaluateOnNewDocument', {
+      source: `try { sessionStorage.setItem('e21-preloaded', '1'); } catch (e) {}`,
+    });
+    await pag.ir(BASE + '/', { esperaMs: 3000 });
+    await pag.evaluar(`document.querySelectorAll('.hx-item')[6].focus()`);
+    for (const [w, h] of [[901, 700], [1100, 800], [1440, 900], [1920, 1080]]) {
+      await pag.enviar('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false });
+      await esperar(1300);
+      const r = await pag.evaluar(`(() => {
+        const c = (s) => document.querySelector(s).getBoundingClientRect();
+        const dato = c('.hx-item.is-act .hx-meta > span');
+        return { nombre: c('.hx-item.is-act .hx-nombre').left - dato.right, marca: dato.left - c('.hx-21').right };
+      })()`);
+      assert.ok(r.nombre >= 14 && r.marca > 0, `${w}×${h}: ${JSON.stringify(r)}`);
+    }
+    await pag.ir(BASE + '/proyectos/chana-i/', { esperaMs: 600 });
+    const aire = await pag.evaluar(`document.querySelector('.sre-lamina .btn').getBoundingClientRect().top
+      - document.querySelector('.sre-indice').getBoundingClientRect().bottom`);
+    assert.ok(aire >= 22, `botón del showroom a ${aire}px del índice`);
+  } finally {
+    await pag.cerrarChrome();
+  }
+});
+
 // Ficha: el texto de la entrada al showroom perdía el margen lateral (era un
 // <span> inline fuera del flex) y el título quedaba contra el borde.
 test('ficha: la entrada al showroom tiene margen a los costados', opciones, async () => {

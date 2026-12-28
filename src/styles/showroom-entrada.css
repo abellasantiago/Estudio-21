@@ -202,6 +202,9 @@
 }
 
 .sre-accion {
+  /* es un <span>: inline, el margen de arriba no se aplica y el botón quedaba
+     pegado al índice */
+  display: block;
   margin-top: clamp(1.4rem, 2.6vw, 1.9rem);
 }
 
@@ -322,11 +325,8 @@
   /* `block`: en el escritorio es ítem de un flex y no hace falta, pero acá la
      lámina deja de ser flex y un <span> suelto es inline — el margen lateral
      se aplicaba sólo al primer renglón y el título quedaba contra el borde */
-  .sre-cuerpo,
-  .sre-accion {
-    display: block;
-  }
   .sre-cuerpo {
+    display: block;
     max-width: none;
     padding-top: clamp(1.2rem, 3vw, 1.8rem);
     padding-bottom: clamp(1.8rem, 4vw, 2.4rem);
