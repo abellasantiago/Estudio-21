@@ -5404,6 +5404,131 @@ let DEMO = null;   // el modo de grabación es sólo del showroom completo
 </script>
 
 <!-- ════════════════════════════════════════════════════════════════════════
+     e21: LA BARRA DE CRISTAL — parche local de Estudio 21 (ver CLAUDE.md →
+     "Showroom 3D"). Lo pega scripts/traer-showroom.mjs desde
+     scripts/showroom/e21-barra.html: se edita allá, no en la copia publicada.
+
+     La franja blanca de arriba desaparece y cada control queda en su propia
+     cápsula de vidrio, flotando sobre la escena. Entre Edificio y Unidades hay
+     una gota que se estira hasta la que tiene el mouse (o el foco) y vuelve a
+     la sección en la que uno está.
+
+     Es sólo una capa encima: los links, sus rutas y la clase `on` los sigue
+     manejando el showroom. Sin este script la sección activa se marca igual
+     (la regla `:not(.e21-gota)`).
+     ════════════════════════════════════════════════════════════════════════ -->
+<style>
+  #topbar{background:none;backdrop-filter:none;-webkit-backdrop-filter:none;border-bottom:0;pointer-events:none;
+    --v-fondo:linear-gradient(180deg,rgba(255,255,255,.76),rgba(255,255,255,.58));
+    --v-canto:inset 0 0 0 1px rgba(255,255,255,.5),inset 0 1px 0 rgba(255,255,255,.95),0 8px 28px rgba(20,25,35,.18),0 1px 3px rgba(20,25,35,.12);
+    --v-letra:#3d4149;--v-letra-on:#16181c;
+    --v-gota:linear-gradient(180deg,#fff,rgba(255,255,255,.78));
+    --v-gota-canto:inset 0 0 0 1px rgba(255,255,255,.9),0 3px 10px rgba(20,25,35,.18),0 1px 2px rgba(20,25,35,.14);
+    --v-luz:rgba(255,255,255,.75)}
+  /* De noche el vidrio se oscurece. Sólo en Edificio: en Unidades la planta
+     va siempre de día, sobre fondo claro, aunque afuera haya quedado de noche. */
+  body.night.r-edificio #topbar{
+    --v-fondo:linear-gradient(180deg,rgba(58,64,76,.62),rgba(24,28,36,.6));
+    --v-canto:inset 0 0 0 1px rgba(255,255,255,.14),inset 0 1px 0 rgba(255,255,255,.38),0 8px 28px rgba(0,0,0,.4);
+    --v-letra:rgba(255,255,255,.84);--v-letra-on:#fff;
+    --v-gota:linear-gradient(180deg,rgba(255,255,255,.32),rgba(255,255,255,.15));
+    --v-gota-canto:inset 0 0 0 1px rgba(255,255,255,.2),inset 0 1px 0 rgba(255,255,255,.55),0 3px 12px rgba(0,0,0,.35);
+    --v-luz:rgba(255,255,255,.22)}
+  #topbar #nav,#topbar .lightseg,#topbar .wm,#topbar #burger{pointer-events:auto;border:0;border-radius:999px;
+    background:var(--v-fondo);box-shadow:var(--v-canto);
+    backdrop-filter:blur(18px) saturate(1.7);-webkit-backdrop-filter:blur(18px) saturate(1.7);transition:box-shadow .4s}
+
+  /* centrada en la ventana, haya o no rótulo a la izquierda */
+  #topbar #nav{position:absolute;left:50%;top:8px;transform:translateX(-50%);flex:none;gap:0;padding:4px;isolation:isolate}
+  #topbar #nav a{z-index:2;font-size:13px;font-weight:550;line-height:18px;padding:8px 20px;color:var(--v-letra);background:none;transition:color .25s}
+  #topbar #nav a.on,#topbar #nav a:hover,#topbar #nav a:focus-visible{color:var(--v-letra-on)}
+  #topbar #nav a.on::after{display:none}
+  #topbar #nav:not(.e21-gota) a.on{background:var(--v-gota);box-shadow:var(--v-gota-canto)}
+  .e21-lente{position:absolute;z-index:1;top:4px;bottom:4px;border-radius:999px;pointer-events:none;background:var(--v-gota);box-shadow:var(--v-gota-canto)}
+  /* el reflejo que acompaña al mouse por adentro del vidrio */
+  .e21-luz{position:absolute;z-index:0;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none;opacity:0;transition:opacity .35s}
+  .e21-luz i{position:absolute;left:-90px;top:50%;width:180px;height:120px;margin-top:-60px;background:radial-gradient(closest-side,var(--v-luz),transparent)}
+
+  /* con las secciones fuera del flujo, nadie más lo empuja a la derecha
+     (en el celular lo reparte el space-between del showroom) */
+  @media (min-width:1021px){#topbar #topR{margin-left:auto}}
+  #topbar .lightseg{padding:4px}
+  #topbar .lightseg button{width:34px;height:32px;padding:0;font-size:13px;color:var(--v-letra);transition:background .3s,color .3s,box-shadow .3s}
+  #topbar .lightseg button.on{background:#fff;color:#16181c;box-shadow:0 2px 7px rgba(20,25,35,.2)}
+  #topbar .wm{display:inline-flex;align-items:center;height:40px;padding:0 18px;font-size:12px;letter-spacing:.2em;color:var(--v-letra-on)}
+  #topbar #burger i{background:var(--v-letra-on);box-shadow:0 -6px 0 var(--v-letra-on),0 6px 0 var(--v-letra-on)}
+  @media (hover:hover){
+    .e21-gota:hover .e21-luz{opacity:1}
+    #topbar .lightseg button:not(.on):hover{color:var(--v-letra-on);background:var(--v-luz)}
+  }
+  #topbar a:focus-visible,#topbar button:focus-visible{outline:2px solid #1E5C56;outline-offset:2px}
+  body.night.r-edificio #topbar :is(a,button):focus-visible{outline-color:#DEE8E5}
+  @media (max-width:1020px){#topbar{padding:0 10px}}
+  @media (prefers-reduced-motion:reduce){.e21-luz{display:none}}
+</style>
+<script>
+(function () {
+  var nav = document.getElementById('nav');
+  if (!nav) return;
+  var quieto = matchMedia('(prefers-reduced-motion: reduce)');
+  var lente = document.createElement('span'), luz = document.createElement('span');
+  lente.className = 'e21-lente'; luz.className = 'e21-luz';
+  luz.innerHTML = '<i></i>';
+  lente.setAttribute('aria-hidden', 'true'); luz.setAttribute('aria-hidden', 'true');
+  var mira = null;   /* el link que tiene el mouse o el foco */
+
+  function ir(a, seco) {
+    if (!a || !a.offsetWidth) { lente.style.width = '0'; return; }   /* sin sección (el vuelo) o menú de celular */
+    var l0 = lente.offsetLeft, w0 = lente.offsetWidth, l = a.offsetLeft, w = a.offsetWidth;
+    if (l0 === l && w0 === w) return;
+    /* si venía a mitad de camino, sigue desde donde está */
+    lente.getAnimations().forEach(function (x) { x.cancel(); });
+    lente.style.left = l + 'px'; lente.style.width = w + 'px';
+    if (seco || !w0 || quieto.matches) return;
+    var i = Math.min(l0, l), t = Math.max(l0 + w0, l + w) - i;
+    lente.animate([
+      { left: l0 + 'px', width: w0 + 'px', easing: 'cubic-bezier(.4,0,.6,1)' },
+      { left: i + t * .06 + 'px', width: t * .88 + 'px', offset: .38, easing: 'cubic-bezier(.2,.9,.25,1.15)' },
+      { left: l + 'px', width: w + 'px' }
+    ], { duration: 480 });
+  }
+  function acomodar(seco) {
+    var on = nav.querySelector('a.on');
+    nav.querySelectorAll('a').forEach(function (a) {
+      if (a === on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+    ir(mira || on, seco);
+  }
+  /* Los links los escribe el módulo del showroom, que corre después de esto:
+     la gota se arma cuando aparecen. */
+  function armar() {
+    if (lente.parentNode === nav || !nav.querySelector('a')) return;
+    nav.prepend(luz, lente);
+    nav.classList.add('e21-gota');
+    acomodar(true);
+  }
+  new MutationObserver(function (ms) {
+    armar();
+    if (ms.some(function (m) { return m.type === 'attributes' && m.target.nodeName === 'A'; })) acomodar();
+  }).observe(nav, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+  armar();
+
+  nav.addEventListener('pointerover', function (e) {
+    var a = e.pointerType === 'mouse' && e.target.closest('a');
+    if (a && a !== mira) { mira = a; ir(a); }
+  });
+  nav.addEventListener('pointermove', function (e) {
+    luz.firstChild.style.transform = 'translateX(' + (e.clientX - nav.getBoundingClientRect().left) + 'px)';
+  });
+  nav.addEventListener('pointerleave', function () { mira = null; acomodar(); });
+  nav.addEventListener('focusin', function (e) { if (e.target.matches('a:focus-visible')) { mira = e.target; ir(mira); } });
+  nav.addEventListener('focusout', function () { mira = null; acomodar(); });
+  addEventListener('resize', function () { acomodar(true); });
+  if (document.fonts) document.fonts.ready.then(function () { acomodar(true); });
+})();
+</script>
+
+<!-- ════════════════════════════════════════════════════════════════════════
      e21: MODO EMBEBIDO — parche local de Estudio 21 (ver CLAUDE.md →
      "Showroom 3D"). NO es código del showroom: es el único punto de contacto
      con el sitio que lo embebe (src/components/ShowroomMarco.astro). Lo pega

@@ -7,8 +7,9 @@
  * secciones y se manda por link a un interesado. El del sitio tiene dos:
  * Edificio y Unidades —que es la sección "Plantas" del completo, con otro
  * nombre—, además del vuelo de entrada. Este script copia lo que hace falta a
- * public/showroom/<slug>/, saca las otras secciones y pega los dos bloques
- * `e21:` que lo conectan con el sitio (scripts/showroom/).
+ * public/showroom/<slug>/, saca las otras secciones y pega los tres bloques
+ * `e21:` del sitio (scripts/showroom/): la cabeza, la barra de cristal y el pie
+ * que lo conecta con el marco.
  *
  * Se corre A MANO cuando cambia el showroom completo, y el resultado se
  * commitea; el build no lo toca. La copia publicada NO se edita a mano: lo que
@@ -61,12 +62,12 @@ const sacarRenglon = (t) => {
   h = h.slice(0, a) + h.slice(h.indexOf('\n', i) + 1);
 };
 
-/* ---------- los dos bloques del sitio ---------- */
+/* ---------- los tres bloques del sitio ---------- */
 const TITULO = '<title>Chaná I — Showroom</title>\n';
 cambiar(TITULO, TITULO + bloque('e21-cabeza.html'));
 sacarRenglon('<link rel="artifact-thumbnail"'); // la portada de claude.ai
 if (!h.endsWith('</script>\n</body>\n</html>\n')) throw new Error('El final de index.html cambió');
-h = h.slice(0, -'</body>\n</html>\n'.length) + '\n' + bloque('e21-pie.html');
+h = h.slice(0, -'</body>\n</html>\n'.length) + '\n' + bloque('e21-barra.html') + bloque('e21-pie.html');
 
 /* ---------- el HTML de las secciones que no van ---------- */
 sacarRenglon('<div id="ubiCard"');

@@ -1966,9 +1966,11 @@ ahí la vuelta la pone el propio showroom.
 - **Es código de terceros y se trata como tal.** No se refactoriza, no se le
   pasa el formateador y no se le corren las herramientas del sitio encima; los
   únicos cambios los hace `scripts/traer-showroom.mjs`: los recortes de abajo y
-  **tres bloques** marcados con un comentario `<!-- e21: … -->`:
+  **cuatro bloques** marcados con un comentario `<!-- e21: … -->`:
   · el favicon y el apple-touch-icon apuntan a los del sitio
     (`../../favicon-48.png`, etc.), así la pestaña no cambia de icono al entrar;
+  · el bloque **`e21: LA BARRA DE CRISTAL`** (`scripts/showroom/e21-barra.html`),
+    que viste la barra de arriba. Ver "La barra de cristal";
   · el bloque **`e21: MODO EMBEBIDO`**, al final del `<body>`: el único punto
     de contacto con el sitio que lo embebe. Ver "El bloque embebido";
   · y, en el `<head>`, **tres líneas** de ese mismo bloque que no podían
@@ -2266,6 +2268,24 @@ no entra— navegar con el telón.
   link y el showroom es una página. Con `prefers-reduced-motion` carga igual en
   la lámina, pero al estar listo pasa a la ventana de una, y cierra de una:
   sin fundidos, crecimiento ni telón.
+
+### La barra de cristal
+`scripts/showroom/e21-barra.html` (2026-12-28, elegida por el estudio entre
+tres). La franja blanca del showroom completo no existe en el del sitio: cada
+control —Edificio/Unidades al centro, día/noche a la derecha y, en el celular,
+la hamburguesa y el rótulo— va en su propia **cápsula de vidrio** sobre la escena.
+- Entre Edificio y Unidades hay una **gota** que se estira hasta la que tiene
+  el mouse (o el foco) y vuelve a la sección activa, con un reflejo que acompaña
+  al puntero. Con menos movimiento salta sin estirarse.
+- **Es sólo una capa**: links, rutas y la clase `on` los sigue manejando el
+  showroom; el bloque los observa (`MutationObserver`) porque el módulo que los
+  escribe corre después.
+- ⚠ **De noche el vidrio se oscurece sólo en Edificio** (`body.night.r-edificio`):
+  en Unidades la planta va siempre de día aunque `night` siga puesta.
+- ⚠ `#topbar` va con `pointer-events:none` y cada cápsula lo recupera: si no, la
+  franja invisible le roba el mouse a la escena. Y como la cápsula del centro va
+  `absolute`, `#topR` lleva `margin-left:auto` en el escritorio.
+- Contraste medido sobre la escena: 5,4:1 en el peor píxel de día, 9,5 de noche.
 
 ### El bloque embebido — el contrato
 Al final del `<body>` del showroom (marcador `e21: MODO EMBEBIDO`). Dos modos,
@@ -2833,7 +2853,7 @@ para otro ejecutable). Nada de Playwright ni Puppeteer.
   que sin cursor no se baje el video de la tarjeta del showroom,
   y que en siete tamaños —teléfonos, tablet y acostado— el hero entre entero y
   sin pisarse con el WhatsApp.
-  Y `tests/e2e/showroom.test.mjs`, el marco del showroom 3D: trece pruebas,
+  Y `tests/e2e/showroom.test.mjs`, el marco del showroom 3D: catorce pruebas,
   cada una reproduciendo un fallo que se confirmó en Chrome antes de
   corregirlo — que el showroom cargue en el rectángulo de la lámina y recién
   al avisar `listo` crezca (con recorrido intermedio, no de golpe), que abrir
@@ -2844,7 +2864,8 @@ para otro ejecutable). Nada de Playwright ni Puppeteer.
   menos movimiento, el camino que navega en un teléfono, y que el showroom
   suelto tenga vuelta al sitio sin taparse el menú, que la tarjeta del hero se
   expanda sin mover la marca y el marco nazca de ella, que el showroom del sitio
-  tenga sus dos secciones y los links viejos caigan en una que existe, y que `/showroom/<slug>/`
+  tenga sus dos secciones y los links viejos caigan en una que existe, que la gota
+  de su barra siga al mouse y vuelva, y que `/showroom/<slug>/`
   se sirva en `npm run dev` (esa última levanta su propio servidor de
   desarrollo, así que corre aunque no haya preview; ⚠ en Windows falla con
   `spawn npx ENOENT`, porque `npx` es un `.cmd` y sólo arranca con shell —

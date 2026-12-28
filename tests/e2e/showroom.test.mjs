@@ -549,3 +549,65 @@ test('el showroom del sitio: Edificio y Unidades, y los links viejos caen parado
     await pag.cerrarChrome();
   }
 });
+
+// ---------------------------------------------------------------------------
+// La barra de cristal (scripts/showroom/e21-barra.html): la gota va a donde
+// está el mouse, vuelve a la sección activa y la franja, ahora invisible, no
+// se queda con el puntero de la escena que se ve detrás.
+// ---------------------------------------------------------------------------
+test('la barra del showroom: la gota sigue al mouse y vuelve a la sección', { skip: saltear, timeout: 60000 }, async () => {
+  const pag = await pagina();
+  try {
+    await pag.ir(BASE + '/showroom/chana-i/', { esperaMs: 500 });
+    for (let i = 0; i < 300 && !(await pag.evaluar(`!!(window.__show && document.querySelector('.e21-gota .e21-lente'))`)); i++) {
+      await pag.esperar(100);
+    }
+    await pag.evaluar(`(async () => {
+      for (let i = 0; location.hash !== '#recorrido' && i < 80; i++) {
+        document.getElementById('enter').click();
+        await new Promise((r) => setTimeout(r, 250));
+      }
+      location.hash = 'edificio';
+    })()`);
+    // debajo de qué link está la gota, una vez quieta
+    const gota = () =>
+      pag.evaluar(`(async () => {
+        const l = document.querySelector('.e21-lente');
+        await new Promise((r) => setTimeout(r, 250));
+        await Promise.all(l.getAnimations().map((a) => a.finished.catch(() => {})));
+        const x = l.getBoundingClientRect();
+        const a = [...document.querySelectorAll('#nav a')].find((e) => {
+          const r = e.getBoundingClientRect();
+          return Math.abs(r.left - x.left) < 1 && Math.abs(r.width - x.width) < 1;
+        });
+        return a ? a.textContent : null;
+      })()`);
+    const mover = (x, y) => pag.enviar('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
+    // la portada termina de irse y la barra baja: recién ahí el mouse la toca
+    for (let i = 0; i < 100 && !(await pag.evaluar(`!!document.elementFromPoint(720, 28)?.closest('#nav')`)); i++) {
+      await pag.esperar(100);
+    }
+    assert.equal(await gota(), 'Edificio');
+    const [x, y] = await pag.evaluar(`(() => {
+      const r = document.querySelectorAll('#nav a')[1].getBoundingClientRect();
+      return [r.left + r.width / 2, r.top + r.height / 2];
+    })()`);
+    await mover(x, y);
+    assert.equal(await gota(), 'Unidades', 'la gota no fue a donde está el mouse');
+    await mover(x, 500);
+    assert.equal(await gota(), 'Edificio', 'la gota no volvió a la sección activa');
+    await pag.evaluar(`location.hash = 'plantas-n1'`);
+    assert.equal(await gota(), 'Unidades', 'la gota no siguió al cambio de sección');
+    const r = await pag.evaluar(`({
+      actual: document.querySelector('#nav [aria-current]')?.textContent,
+      vacio: !document.elementFromPoint(300, 28)?.closest('#topbar'),
+      luz: innerWidth - document.querySelector('#lightSeg').getBoundingClientRect().right,
+    })`);
+    assert.equal(r.actual, 'Unidades');
+    assert.equal(r.vacio, true, 'la barra, que ya no se ve, tapa la escena');
+    assert.ok(r.luz < 30, `el botón de día y noche se fue de la esquina (${r.luz}px)`);
+    assert.deepEqual(pag.errores, []);
+  } finally {
+    await pag.cerrarChrome();
+  }
+});
