@@ -15,7 +15,7 @@ portadaZoom: 1
 
 Vila Rodona es un edificio de baja altura en Mariano Soler 3326, en Brazo
 Oriental, a media cuadra de Av. Luis Alberto de Herrera y a pasos de Av. San
-Martín, a minutos del Shopping Nuevo Centro, del Parque del Prado y del Rosedal.
+Martín, a minutos del Nuevocentro Shopping, del Parque del Prado y del Rosedal.
 
 - **Tipologías:** apartamentos de un dormitorio con doble orientación y dúplex
   de dos dormitorios con dos baños.

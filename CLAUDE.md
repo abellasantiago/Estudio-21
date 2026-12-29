@@ -1631,6 +1631,10 @@ y al pie, sólo en los proyectos que lo tienen, la **entrada al showroom 3D**
     del régimen. Antes convivían tres redacciones distintas ("Ley de Vivienda
     Promovida", "Vivienda Promovida (ANV)" y la larga con los beneficios
     adentro) y dos fichas del mismo régimen no se podían comparar de un vistazo.
+    **La viñeta de beneficios hoy la lleva sólo Vila Rodona.** A Patios del
+    Vitraux (2021) se le sacó el 2026-12-29: el ITP se exonera sólo en la primera
+    venta, y alquileres y Patrimonio, el año en que termina la obra y los nueve
+    siguientes (Decreto 355/011), así que en una obra ya terminada promete de más.
   - ⚠ **Hay un dato que el estudio todavía no precisó**: en Patios Maldonado la
     memoria dice que "varias" unidades de planta alta son dúplex, sin decir
     cuántas, y la viñeta "Niveles" arrastra ese "parte de". Si el estudio da el

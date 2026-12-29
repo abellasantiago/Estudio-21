@@ -21,8 +21,8 @@ la zona. Se desarrolla en subsuelo, planta baja y tres niveles.
 - **Tipologías:** 5 monoambientes, 25 unidades de un dormitorio y 5 de dos
   dormitorios.
 - **Espacio exterior:** balcón o terraza privada en todas las unidades.
-- **Cocheras:** 14, en subsuelo.
-- **Amenities:** jardines y, en el último piso, salón de usos múltiples con
-  barbacoa y coworking.
+- **Cocheras:** 14 en subsuelo, dos de ellas accesibles.
+- **Amenities:** salón de usos múltiples con barbacoa, coworking y azotea
+  transitable, en el último piso.
 - **Estructura:** hormigón armado con muros de hormigón celular.
 - **Régimen:** Ley de Vivienda Promovida N.º 18.795.

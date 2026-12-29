@@ -18,8 +18,7 @@ portadaAspecto: "1/1" # la foto es apaisada (1.50): el 6/7 por defecto recortaba
 
 Patios del Regimiento es un edificio de baja altura, de dos niveles, en
 Regimiento 9 1761, a pasos de Av. Luis Alberto de Herrera y Av. San Martín, y a
-minutos del Shopping Nuevo Centro y del Parque del Prado. Las unidades se
-resuelven como casitas independientes.
+minutos del Nuevocentro Shopping y del Parque del Prado.
 
 - **Tipologías:** apartamentos tipo casita de uno y dos dormitorios, y dúplex de
   tres dormitorios con dos baños.
