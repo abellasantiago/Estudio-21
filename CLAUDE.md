@@ -1012,13 +1012,25 @@ la mano del cursor (`girar`) ya lo dice.
 - Las barandas de reja son un prisma de 4 cm **sin relleno** (estilo con las
   clases de cara vacías: el motor no dibuja una cara sin clase) más tres
   planchuelas; como prisma, el pintor las ordena bien en cualquier giro.
-- **Cambiar de obra** trae el SVG del giro 0 de la otra con `fetch` (se pide
-  antes, al apoyar el mouse o el foco en la flecha), corre la lámina 18px
-  hacia el lado al que se va mientras se apaga (`axo-sale`, 0,22 s),
-  reemplaza el dibujo y la nueva entra desde el otro lado (`axo-entra`;
-  `--axo-dir` dice el sentido). Entra completa (`axo-libre`), en el giro 0, y
-  el nombre, su link y el `aria-label` cambian con ella. Si la primera lámina todavía no se había montado cuando se
-  eligió la otra, el montaje por tandas no la pone (`inicial`).
+- **Cambiar de obra** corre la lámina 18px hacia el lado al que se va mientras
+  se apaga (`axo-sale`, 0,22 s), saca el dibujo y la nueva entra desde el otro
+  lado (`axo-entra`; `--axo-dir` dice el sentido). Entra completa
+  (`axo-libre`), en el giro 0, y el nombre, su link y el `aria-label` cambian
+  con el click. Las otras obras se piden apenas la lámina asoma en pantalla
+  (~15 KB cada una), así las flechas no esperan a la red.
+- ⚠ **El dibujo es SIEMPRE el de la obra que dice el rótulo, o ninguno**
+  (2026-12-28). Antes, si el SVG de Chaná I no llegaba, quedaba el nombre
+  "Chaná I" con Terrazas de Italia dibujada; si fallaba la primera carga la
+  columna quedaba vacía para siempre; y yendo y volviendo antes de que llegara
+  se dibujaba dos veces. Lo sostienen tres cosas de `Axonometria.astro`:
+  · **un solo camino para pedir un SVG** (`traer`), que nunca se rinde:
+    reintenta si falla, si se cuelga (tope de 8 s, que crece) o si lo que llegó
+    no es una lámina, y un click o la vuelta de la red lo despiertan;
+  · **un solo `turno`**, que sube con cada click: lo que llega con un turno
+    viejo (un SVG lento, el montaje por tandas) se tira;
+  · **el dibujo anterior se saca ANTES de esperar al nuevo**, y mientras tanto
+    no se puede girar (`giro.soltar()` / `giro.tomar(slug)`).
+  Lo cuida `tests/e2e/maquetas.test.mjs`.
 - Los helpers que comparten las escenas (caras visibles, ventanas,
   hiladas, `banda`, `recortaLinea`) viven en `maqueta.ts`.
 - ⚠ **`lamina.ts` no importa ninguna escena**: el navegador lo baja para
@@ -1161,8 +1173,10 @@ edita el modelo, no un SVG.
   los trazos (`t`, con `pathLength=1`) se dibujan con `stroke-dashoffset` y los
   rellenos (`r`) entran con fundido.
   - Con scroll-driven animations (`view-timeline` en `.axo-lamina`), el tramo va de
-    `cover 17%` a ~61% (`--r0`/`--rp`/`--rd`): arranca con ~3/4 de la lámina a la
-    vista y termina con la lámina un poco por encima del centro. **Al subir, se
+    `cover 17%` a ~51% (`--r0`/`--rp`/`--rd`): arranca con ~3/4 de la lámina a la
+    vista y termina con la lámina centrada. ⚠ No puede terminar más tarde: el
+    que entra por "Nosotros" queda parado en cover ≈ 52–60%, y cuando terminaba
+    en 61% veía la maqueta sin árboles, figuras ni escala. **Al subir, se
     desarma.**
   - Los números de esta animación se midieron con la vivienda tipo (814 nodos);
     las maquetas andan en el mismo orden (558 Chaná I, 774 Cajal).
@@ -1232,7 +1246,7 @@ edita el modelo, no un SVG.
 - **Peso y entrega:** la lámina del giro 0 son 14–17 KB de SVG con gzip, según la
   maqueta, y **no viaja en el HTML**. Se sirve como archivo propio
   —`src/pages/maquetas/<slug>.svg.ts` → `/maquetas/<slug>.svg`, que Astro
-  prerenderiza en el build— y `Axonometria.astro` la trae con `fetch` **sólo si
+  prerenderiza en el build— y `Axonometria.astro` la trae **sólo si
   `(min-width: 901px)`**, que es donde se ve; se queda escuchando la media query por si se
   agranda la ventana. Antes iba inline y la bajaba todo el mundo: era el **55% del HTML de
   la home** y en mobile, donde la columna va `display:none`, no se veía nunca. Con el
@@ -2649,7 +2663,7 @@ de ancho (y en alturas de 390 a 1440), en la home y en la ficha de proyecto.
   `prefers-reduced-motion`; debajo, el `<html>` no lleva `is-immersive`). Es
   también donde el hero pasa de dos columnas a la foto a sangre con la marca
   arriba y el índice abajo, donde "Quiénes somos" pasa a una columna y donde **la
-  axonometría ni siquiera se descarga** (se pide con `fetch` a partir de 901px,
+  axonometría ni siquiera se descarga** (se pide a partir de 901px,
   ver su sección).
 - **760px** → navbar horizontal ⇄ menú hamburguesa (`header.css`): sale del
   ancho del wordmark + los 5 links.
@@ -2843,6 +2857,11 @@ para otro ejecutable). Nada de Playwright ni Puppeteer.
   y el ancho del documento con emulación TÁCTIL en 320, 768, 844×390 y 1024, que
   es donde un elemento oculto fuera de pantalla ensancha la página y el
   escritorio no lo muestra).
+  `tests/e2e/maquetas.test.mjs`, las maquetas de "Quiénes somos" con la red
+  cortada, colgada o lenta a propósito: que las flechas vayan siempre a la
+  siguiente o a la anterior, que el dibujo sea el del rótulo (también con 80
+  clicks al azar), que girar y cambiar de obra no se mezclen, y que al llegar a
+  `#nosotros` la maqueta esté terminada.
   `tests/e2e/movil.test.mjs`, el sitio con el dedo: el primer y el segundo toque
   del hero (con toques de verdad, `Input.synthesizeTapGesture`: `.click()` no
   arma la secuencia que hay que probar), que con mouse siga entrando en un click,

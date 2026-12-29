@@ -212,12 +212,16 @@
    ============================================================ */
 /* Tramo de la obra dentro del `cover` de la lámina (0% = asoma por abajo,
    100% = se fue por arriba): arranca con ~3/4 de la lámina a la vista y termina
-   (cover ≈ 61%) con la lámina un poco por encima del centro de la pantalla.
-   Medido en 1024×768 y 1920×1080: si arrancara antes, casi toda la obra se
-   dibujaría con la lámina todavía cortada contra el borde de abajo. */
+   en cover ≈ 51%, con la lámina centrada en la pantalla.
+   ⚠ No puede terminar más tarde: el que llega con "Nosotros" del navbar queda
+   parado en cover ≈ 52–60% según el alto de la ventana (medido de 600 a 900px),
+   y con el final en 61% veía la maqueta SIN TERMINAR —faltaban los árboles, las
+   figuras y la escala— hasta que volvía a scrollear.
+   Si arrancara antes, casi toda la obra se dibujaría con la lámina todavía
+   cortada contra el borde de abajo. */
 .axo {
   --r0: 17%; /* arranque */
-  --rp: 0.8%; /* recorrido de scroll entre un tramo y el siguiente (48 tramos) */
+  --rp: 0.6%; /* recorrido de scroll entre un tramo y el siguiente (48 tramos) */
   --rd: 5%; /* lo que tarda en completarse cada trazo */
 }
 @keyframes axo-trazo {
@@ -248,7 +252,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   /* atada al scroll: termina de dibujarse con la lámina a mitad de pantalla
-     (cover ≈ 57%) y al subir se desarma sola */
+     (cover ≈ 51%) y al subir se desarma sola */
   @supports (animation-timeline: view()) {
     .axo-lamina {
       view-timeline: --axo block;

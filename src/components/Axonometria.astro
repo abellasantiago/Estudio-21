@@ -51,11 +51,10 @@ const [primera] = maquetas;
 const varias = maquetas.length > 1;
 ---
 
-<div class="axo-marco" data-axo-obras={varias ? JSON.stringify(maquetas) : undefined}>
+<div class="axo-marco" data-axo-obras={JSON.stringify(maquetas)}>
   <div
     class="axo-lamina"
     data-axo
-    data-axo-src={primera.src}
     data-axo-slug={primera.slug}
     data-axo-giro
     tabindex="0"
@@ -87,172 +86,94 @@ const varias = maquetas.length > 1;
 
 <script>
   /*
-   * Trae la lámina y la dibuja. El fetch arranca recién si el dibujo se va a
-   * ver: por debajo de 900px la columna está oculta y no hay nada que pedir.
-   * Se queda escuchando la media query para el caso de agrandar la ventana.
+   * Las maquetas de "Quiénes somos": traerlas, montarlas, girarlas y pasar de
+   * una a otra con las flechas.
+   *
+   * ⚠ LA REGLA: el dibujo que se ve es SIEMPRE el de la obra que dice el
+   * rótulo, o ninguno (salvo el cuarto de segundo en que la anterior se está
+   * apagando). La sostienen tres cosas:
+   *   · un solo camino para pedir un SVG (`traer`), que NO se rinde: si falla o
+   *     se cuelga, reintenta hasta que llega;
+   *   · un solo turno (`turno`): cada click lo sube, y todo lo que venía en
+   *     camino de antes —un SVG lento, un montaje por tandas, un arrastre— se
+   *     tira al ver que ya no es el suyo;
+   *   · al cambiar de obra, el dibujo anterior se SACA antes de esperar al
+   *     nuevo. Hasta el 2026-12-28 se quedaba puesto: si el pedido fallaba se
+   *     leía "Chaná I" con Terrazas de Italia arriba.
    */
+  type Obra = { slug: string; nombre: string; src: string; href: string; aria: string };
+
   const lamina = document.querySelector<HTMLElement>('[data-axo]');
-  const src = lamina?.dataset.axoSrc;
+  const marco = document.querySelector<HTMLElement>('[data-axo-obras]');
+  const obras: Obra[] = JSON.parse(marco?.dataset.axoObras ?? '[]');
+  const quieto = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-  if (lamina && src) {
-    const dosColumnas = window.matchMedia('(min-width: 901px)');
-    let pedida = false;
+  // ---- traer los SVG --------------------------------------------------------
+  const espera = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
-    const animar = () => {
-      const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /** Los reintentos que están esperando su turno: volvió la red, o alguien
+   *  acaba de pedir esa obra → no se espera más. */
+  const dormidos = new Set<() => void>();
+  const despertar = () => {
+    for (const f of [...dormidos]) f();
+  };
+  window.addEventListener('online', despertar);
 
-      /*
-       * Con scroll-driven animations no hay nada que hacer acá: las reglas de
-       * axonometria.css atan cada tramo al recorrido de la lámina y valen
-       * desde que el SVG entra al documento. Antes se enganchaban y
-       * desenganchaban con una clase (`axo-cerca`) según la lámina estuviera
-       * cerca o lejos, porque eran ~800 animaciones —una por path— y el
-       * compositor las recorría en cada frame de la página. Hoy son 98, una
-       * por tramo de obra (ver lamina.ts), y conviene dejarlas puestas: el
-       * ENGANCHE costaba un recálculo de estilo del documento entero en un
-       * solo frame —285 ms con la CPU frenada 4×— y caía justo al salir del
-       * hero, que es donde se sentía el tirón.
-       */
-      if (typeof CSS !== 'undefined' && CSS.supports('animation-timeline: view()')) return;
-
-      // Plan B para navegadores sin scroll-driven animations: la lámina se
-      // dibuja por tiempo la primera vez que entra en pantalla.
-      if (quieto || !('IntersectionObserver' in window)) return;
-
-      lamina.classList.add('axo-pendiente');
-      const io = new IntersectionObserver(
-        (entradas) => {
-          if (!entradas.some((e) => e.isIntersecting)) return;
-          lamina.classList.add('axo-dibujando');
-          io.disconnect();
-        },
-        { threshold: 0.3 },
-      );
-      io.observe(lamina);
-    };
-
-    /*
-     * ⚠ Bajar los bytes y METERLOS EN LA PÁGINA son dos cosas distintas, y se
-     * hacen en momentos distintos a propósito:
-     *   · el pedido arranca cuando el navegador está ocioso (requestIdleCallback),
-     *     así no compite con las fuentes, las fotos y el arranque del motor;
-     *   · la lámina se MONTA cuando está a dos pantallas, y se monta POR
-     *     TANDAS (ver `poner`). Dos pantallas de anticipación alcanzan: el
-     *     dibujo recién empieza a trazarse cuando la lámina asoma por abajo.
-     * Metidos desde el principio, esos 814 nodos le suman trabajo de estilo y
-     * de capas a cada frame del hero, que está tres pantallas más arriba.
-     */
-    let docGuardado: XMLDocument | null = null;
-    let puesta = false;
-
-    /*
-     * ⚠ El SVG NO se mete de una. `lamina.innerHTML = svg` son 814 nodos en un
-     * solo frame: medido con la CPU frenada 4×, una tarea de ~100 ms que caía a
-     * los ~900 ms de cargar la home —justo cuando se levanta el telón del
-     * preloader y uno hace el primer scroll— y se sentía como un tirón.
-     * Así que se parte en dos mitades que cuestan distinto:
-     *   · el PARSEO lo hace el propio pedido. Por eso la lámina se trae con
-     *     XMLHttpRequest y `responseType = 'document'` y no con `fetch`: así el
-     *     navegador arma el árbol A MEDIDA QUE LLEGAN LOS BYTES, repartido
-     *     entre los trozos de la respuesta, en vez de parsear los 89 KB de una
-     *     cuando ya está todo. Medido con la CPU frenada 4×: 32 ms contra los
-     *     50 de `fetch().text()` + `DOMParser`, y 16 menos en el frame. El
-     *     árbol sale fuera de la página, así que no hay estilo ni layout que
-     *     calcular todavía;
-     *   · el MONTAJE va de a tandas de 12 hijos por frame. El costo total es el
-     *     mismo, pero repartido en ~10 frames de unos pocos ms en vez de uno
-     *     solo de 100: el navegador recalcula estilo una vez por frame, así que
-     *     lo que importa no es cuánto trabajo hay sino cuánto cae junto.
-     * ⚠ El `<style>` del SVG es su primer hijo y entra en la primera tanda: si
-     * entrara al final, las tandas anteriores se pintarían sin sus reglas.
-     * ⚠ Y si la lámina llega a asomar antes de terminar, se vuelca lo que queda
-     * de una: más vale un frame largo que medio dibujo a la vista.
-     */
-    const TANDA = 12;
-
-    const inicial = lamina.dataset.axoSlug;
-    const poner = () => {
-      if (puesta || docGuardado === null || !dosColumnas.matches) return;
-      // si ya se eligió otra obra antes de que llegara ésta, no va
-      if (lamina.dataset.axoSlug !== inicial) return;
-      puesta = true;
-      const raiz = document.adoptNode(docGuardado.documentElement) as unknown as SVGElement;
-      docGuardado = null;
-
-      const resto = document.createDocumentFragment();
-      while (raiz.firstChild) resto.appendChild(raiz.firstChild);
-      lamina.appendChild(raiz);
-
-      const vaciar = () => {
-        raiz.appendChild(resto);
-        animar();
-      };
-
-      const tanda = () => {
-        if (!resto.firstChild) {
-          animar();
-          return;
-        }
-        // Si ya asoma, se termina de montar de una: nunca se ve a medio armar.
-        if (lamina.getBoundingClientRect().top < window.innerHeight) {
-          vaciar();
-          return;
-        }
-        for (let i = 0; i < TANDA && resto.firstChild; i++) raiz.appendChild(resto.firstChild);
-        requestAnimationFrame(tanda);
-      };
-      requestAnimationFrame(tanda);
-    };
-
-    let cerca = !('IntersectionObserver' in window);
-    if (!cerca) {
-      const io = new IntersectionObserver(
-        (entradas) => {
-          if (!entradas.some((e) => e.isIntersecting)) return;
-          cerca = true;
-          io.disconnect();
-          poner();
-        },
-        { rootMargin: '200% 0px' },
-      );
-      io.observe(lamina);
-    }
-
-    const traer = () => {
-      if (pedida || !dosColumnas.matches) return;
-      pedida = true;
-      // Sin lámina la sección se lee igual: el texto es el contenido. Si algo
-      // falla se deja reintentar, por si fue un corte de red momentáneo.
-      const fallo = () => {
-        pedida = false;
-      };
+  /**
+   * Un intento. Con XMLHttpRequest y `responseType = 'document'`, no `fetch`: así
+   * el navegador arma el árbol a medida que llegan los bytes en vez de parsear
+   * los 70 KB de una (medido con la CPU frenada 4×: 32 ms contra 50).
+   * ⚠ Se mira que lo que llegó SEA una lámina: un 200 con otra cosa adentro (la
+   * página de error de un servidor) cuenta como falla.
+   */
+  const intentar = (src: string, n: number) =>
+    new Promise<Element>((ok, mal) => {
       const xhr = new XMLHttpRequest();
       xhr.open('GET', src);
+      // en un reintento no vale lo que haya quedado guardado del que falló
+      if (n > 0) xhr.setRequestHeader('Cache-Control', 'no-cache');
       xhr.responseType = 'document';
-      xhr.onerror = fallo;
+      // un pedido colgado no puede dejar la columna vacía; el tope crece, por
+      // si lo que pasa es que la conexión es lenta de verdad
+      xhr.timeout = 8000 * (n + 1);
+      xhr.onerror = xhr.ontimeout = xhr.onabort = () => mal(new Error(src));
       xhr.onload = () => {
-        const doc = xhr.responseXML;
-        if (xhr.status >= 200 && xhr.status < 300 && doc && !doc.querySelector('parsererror')) {
-          docGuardado = doc;
-          if (cerca) poner();
-        } else {
-          fallo();
-        }
+        const svg = xhr.responseXML?.documentElement;
+        if (xhr.status >= 200 && xhr.status < 300 && svg?.matches('svg.axo')) ok(svg);
+        else mal(new Error(`${xhr.status} ${src}`));
       };
       xhr.send();
-    };
-
-    const ocioso = (window as unknown as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => void })
-      .requestIdleCallback;
-    if (ocioso) ocioso(() => traer(), { timeout: 2500 });
-    else window.setTimeout(traer, 600);
-    dosColumnas.addEventListener('change', () => {
-      traer();
-      poner();
     });
 
-  }
+  const pedidos = new Map<string, Promise<Element>>();
+  /** El SVG de una obra (el del giro 0). Se pide una vez, se guarda, y nunca
+   *  rechaza: reintenta a los 0,4 s, 0,8, 1,6… hasta cada 10 s. */
+  const traer = (o: Obra) => {
+    let p = pedidos.get(o.slug);
+    if (!p) {
+      p = (async () => {
+        for (let n = 0; ; n++) {
+          try {
+            return await intentar(o.src, n);
+          } catch {
+            await new Promise<void>((r) => {
+              const seguir = () => {
+                clearTimeout(reloj);
+                dormidos.delete(seguir);
+                r();
+              };
+              const reloj = window.setTimeout(seguir, Math.min(10000, 400 * 2 ** n));
+              dormidos.add(seguir);
+            });
+          }
+        }
+      })();
+      pedidos.set(o.slug, p);
+    }
+    return p;
+  };
 
+  // ---- girar ----------------------------------------------------------------
   /*
    * Las escenas que el navegador sabe volver a armar, una por obra. Cada una
    * es un chunk propio: se baja sólo la de la maqueta que se toca.
@@ -272,21 +193,17 @@ const varias = maquetas.length > 1;
    * (Terrazas de Cajal). El SVG que llega por la red es el del giro 0, así que
    * hasta que alguien la toca no se baja nada más; el módulo se pide al apoyar
    * el mouse encima.
-   * Al tocarla por primera vez queda `axo-libre`: se apagan las animaciones
-   * atadas al scroll, porque un dibujo recién armado a mitad del recorrido
-   * saldría a medio trazar.
-   * Devuelve `cambiar(slug)`, que las flechas usan para pasar de una obra a otra.
+   * `soltar()` la deja quieta (se está yendo) y `tomar(slug)` la pone en manos
+   * del visitante: entre una y otra no se puede girar, porque lo que hay en
+   * pantalla todavía no es esa obra.
    */
-  function girable(lamina: HTMLElement) {
+  function girable(lamina: HTMLElement, liberar: () => void) {
     type Armar = (giro: number) => string;
     const armados = new Map<string, Promise<Armar>>();
-    const cargar = () => {
-      const slug = lamina.dataset.axoSlug ?? '';
+    const cargar = (slug: string) => {
       let p = armados.get(slug);
       if (!p) {
-        const escena = ESCENAS[slug];
-        if (!escena) return Promise.reject(new Error(`sin escena: ${slug}`));
-        p = Promise.all([escena(), import('../lib/axonometria/lamina.ts')]).then(
+        p = Promise.all([ESCENAS[slug](), import('../lib/axonometria/lamina.ts')]).then(
           ([giro, l]) =>
             (g: number) =>
               l.armarLamina({ ...giro(g), compacta: false }),
@@ -296,19 +213,25 @@ const varias = maquetas.length > 1;
       }
       return p;
     };
-    const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+    /** La obra que se puede girar ahora; null mientras se cambia de una a otra. */
+    let obra: string | null = null;
+    let fn: Armar | null = null;
     let giro = 0;
     let dibujado = 0;
     let pendiente = false;
-    let fn: Armar | null = null;
-    /** Sube con cada cambio de obra: lo que llega tarde de la anterior se tira. */
-    let vuelta = 0;
+    let vel = 0;
+    let inercia = 0;
+    /** Corta el arrastre en curso (sus oyentes viven atados a esta señal). */
+    let arrastre: AbortController | null = null;
 
     const pintar = () => {
       pendiente = false;
       if (!fn || Math.abs(giro - dibujado) < 0.4) return;
       dibujado = giro;
+      // al tocarla se apagan las animaciones atadas al scroll: un dibujo recién
+      // armado a mitad del recorrido saldría a medio trazar
+      liberar();
       lamina.innerHTML = fn(((giro % 360) + 360) % 360);
     };
     const pedir = () => {
@@ -316,36 +239,51 @@ const varias = maquetas.length > 1;
       pendiente = true;
       requestAnimationFrame(pintar);
     };
-    const tomar = async () => {
-      if (!lamina.querySelector('svg')) return false;
-      const v = vuelta;
-      const f = await cargar();
-      if (v !== vuelta) return false;
-      fn = f;
-      lamina.classList.add('axo-libre');
-      return true;
+    /** Trae la escena de la obra que está puesta; lo que se haya girado
+     *  mientras tanto se pinta cuando llega. */
+    const preparar = async () => {
+      const slug = obra;
+      if (!slug || fn) return;
+      try {
+        const f = await cargar(slug);
+        if (slug !== obra) return;
+        fn = f;
+        pedir();
+      } catch {
+        /* sin el módulo la maqueta queda quieta; se reintenta al volver a tocarla */
+      }
     };
 
     // inercia: al soltar sigue girando con la velocidad que llevaba y frena
-    let vel = 0;
-    let inercia = 0;
     const frenar = () => {
       vel *= 0.92;
       giro += vel;
       pedir();
       if (Math.abs(vel) > 0.05) inercia = requestAnimationFrame(frenar);
     };
-
-    lamina.addEventListener('pointerenter', () => void cargar().catch(() => {}));
-    lamina.addEventListener('pointerdown', async (e) => {
-      if (e.button !== 0 || !(await tomar())) return;
+    const parar = () => {
       cancelAnimationFrame(inercia);
+      vel = 0;
+      arrastre?.abort();
+      arrastre = null;
+      lamina.classList.remove('axo-girando');
+    };
+
+    lamina.addEventListener('pointerenter', () => void preparar());
+    lamina.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || !e.isPrimary || !obra) return;
+      parar();
+      void preparar();
+      // ⚠ Los oyentes van YA, sin esperar al módulo: puestos después, un click
+      // corto soltaba antes de que existieran y la maqueta quedaba pegada al
+      // mouse, girando sin que nadie la agarrara.
+      const señal = (arrastre = new AbortController()).signal;
       lamina.setPointerCapture(e.pointerId);
       lamina.classList.add('axo-girando');
       let x = e.clientX;
       let t = e.timeStamp;
-      vel = 0;
       const mover = (m: PointerEvent) => {
+        if (m.pointerId !== e.pointerId) return;
         const dx = m.clientX - x;
         const dt = Math.max(1, m.timeStamp - t);
         x = m.clientX;
@@ -354,116 +292,215 @@ const varias = maquetas.length > 1;
         vel = vel * 0.6 + ((dx * 0.45) / dt) * 16 * 0.4;
         pedir();
       };
-      const soltar = () => {
-        lamina.removeEventListener('pointermove', mover);
-        lamina.classList.remove('axo-girando');
-        if (!quieto && performance.now() - t < 90) inercia = requestAnimationFrame(frenar);
+      const dejar = (m: PointerEvent) => {
+        if (m.pointerId !== e.pointerId) return;
+        const v = vel;
+        parar();
+        if (quieto.matches || !fn || performance.now() - t >= 90) return;
+        vel = v;
+        inercia = requestAnimationFrame(frenar);
       };
-      lamina.addEventListener('pointermove', mover);
-      lamina.addEventListener('pointerup', soltar, { once: true });
-      lamina.addEventListener('pointercancel', soltar, { once: true });
+      lamina.addEventListener('pointermove', mover, { signal: señal });
+      lamina.addEventListener('pointerup', dejar, { signal: señal });
+      lamina.addEventListener('pointercancel', dejar, { signal: señal });
     });
-    lamina.addEventListener('keydown', async (e) => {
+    lamina.addEventListener('keydown', (e) => {
       if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
       e.preventDefault();
-      if (!(await tomar())) return;
+      if (!obra) return;
       giro += e.key === 'ArrowLeft' ? -15 : 15;
       pedir();
+      void preparar();
     });
 
-    /** Otra obra: vuelve al giro 0 y suelta la escena anterior. */
     return {
-      cambiar(slug: string) {
-        vuelta++;
-        cancelAnimationFrame(inercia);
-        vel = 0;
+      soltar() {
+        parar();
+        obra = null;
+        fn = null;
+      },
+      tomar(slug: string) {
         giro = 0;
         dibujado = 0;
-        fn = null;
-        lamina.dataset.axoSlug = slug;
+        obra = slug;
+        if (lamina.matches(':hover')) void preparar();
       },
     };
   }
 
-  /*
-   * Las flechas del pie: pasan a la maqueta anterior o a la siguiente, EN
-   * CICLO (después de la última viene la primera, y antes de la primera, la
-   * última). Cambiar de obra es traer el SVG del giro 0 de la otra (el mismo
-   * archivo prerenderizado, ~15 KB gzip) y cruzarlo con el que está: se corre
-   * un poco hacia el lado al que se va y se apaga, se reemplaza, y la nueva
-   * entra desde el otro lado. Se pide antes, al apoyar el mouse o el foco en
-   * la flecha, así el click casi nunca espera a la red.
-   * La maqueta nueva entra ya dibujada (`axo-libre`): el que la pidió está
-   * mirando la columna, no recorriéndola con el scroll.
-   */
-  type Obra = { slug: string; nombre: string; src: string; href: string; aria: string };
-  const marco = document.querySelector<HTMLElement>('[data-axo-obras]');
-  const obras: Obra[] = marco ? JSON.parse(marco.dataset.axoObras ?? '[]') : [];
-  if (lamina && marco && obras.length > 1) {
-    const giro = girable(lamina);
-    const svgs = new Map<string, Promise<string>>();
-    const traerSvg = (o: Obra) => {
-      let p = svgs.get(o.slug);
-      if (!p) {
-        p = fetch(o.src).then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))));
-        p.catch(() => svgs.delete(o.slug));
-        svgs.set(o.slug, p);
-      }
-      return p;
-    };
+  // ---- la columna -----------------------------------------------------------
+  if (lamina && marco && obras.length) {
+    /*
+     * El SVG NO viaja en el HTML y se pide sólo si se va a ver: por debajo de
+     * 900px la columna está oculta. Se queda escuchando la media query para el
+     * caso de agrandar la ventana.
+     */
+    const dosColumnas = window.matchMedia('(min-width: 901px)');
     const nombre = marco.querySelector<HTMLAnchorElement>('.axo-nombre');
-    const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let actual = 0;
-    let pedido = 0;
-    const vecina = (paso: number) => obras[(actual + paso + obras.length) % obras.length];
+    /** Sube con cada click en una flecha: lo que llega con un turno viejo se tira. */
+    let turno = 0;
 
+    // ---- cómo entra la primera: dibujándose ----
+    let ioDibujo: IntersectionObserver | null = null;
+    /** Con scroll-driven animations no hay nada que hacer: las reglas de
+     *  axonometria.css atan cada tramo al recorrido de la lámina. Sin ellas, se
+     *  dibuja por tiempo la primera vez que entra en pantalla. */
+    const animar = () => {
+      if (CSS.supports('animation-timeline: view()') || quieto.matches) return;
+      lamina.classList.add('axo-pendiente');
+      ioDibujo = new IntersectionObserver(
+        (entradas) => {
+          if (!entradas.some((e) => e.isIntersecting)) return;
+          lamina.classList.add('axo-dibujando');
+          ioDibujo?.disconnect();
+        },
+        { threshold: 0.3 },
+      );
+      ioDibujo.observe(lamina);
+    };
+    /** Completa y sin animaciones de entrada, desde ahora. ⚠ Saca también las
+     *  clases del plan B: esconden los trazos hasta que corre su animación, y
+     *  un dibujo rearmado en cada giro la arrancaría de cero cada vez. */
+    const liberar = () => {
+      ioDibujo?.disconnect();
+      lamina.classList.remove('axo-pendiente', 'axo-dibujando');
+      lamina.classList.add('axo-libre');
+    };
+
+    const giro = girable(lamina, liberar);
+    const copia = (svg: Element) => document.importNode(svg, true);
+
+    /*
+     * ⚠ La primera lámina NO se monta de una: son ~600 nodos, y en un solo frame
+     * eran ~100 ms con la CPU frenada 4×, justo cuando se levanta el preloader
+     * y uno hace el primer scroll. Van de a 12 hijos por frame: el navegador
+     * recalcula estilo una vez por frame, así que lo que duele no es cuánto hay
+     * sino cuánto cae junto. El `<style>` del SVG es de los primeros hijos y
+     * entra en la primera tanda. Si la lámina ya asoma, se vuelca lo que queda
+     * de una: más vale un frame largo que medio dibujo a la vista.
+     */
+    const TANDA = 12;
+    const montarDeATandas = (svg: Element) => {
+      const raiz = copia(svg);
+      const resto = document.createDocumentFragment();
+      resto.append(...raiz.childNodes);
+      lamina.replaceChildren(raiz);
+      const tanda = () => {
+        // eligieron otra obra a mitad del montaje: esta lámina ya no está
+        if (turno !== 0) return;
+        const asoma = lamina.getBoundingClientRect().top < window.innerHeight;
+        for (let i = 0; resto.firstChild && (asoma || i < TANDA); i++) raiz.appendChild(resto.firstChild);
+        if (resto.firstChild) {
+          requestAnimationFrame(tanda);
+          return;
+        }
+        animar();
+        giro.tomar(obras[0].slug);
+      };
+      requestAnimationFrame(tanda);
+    };
+
+    /*
+     * Bajar los bytes y meterlos en la página son dos cosas distintas:
+     *   · el pedido arranca con el navegador ocioso, así no compite con las
+     *     fuentes, las fotos y el arranque del hero;
+     *   · la lámina se monta cuando está a dos pantallas. Metidos desde el
+     *     principio, esos nodos le suman trabajo a cada frame del hero.
+     */
+    let cerca = false;
+    let empezada = false;
+    const empezar = async () => {
+      if (empezada || turno !== 0 || !dosColumnas.matches) return;
+      const svg = await traer(obras[0]);
+      if (empezada || turno !== 0 || !cerca || !dosColumnas.matches) return;
+      empezada = true;
+      montarDeATandas(svg);
+    };
+    const mirar = (margen: string, alVer: () => void) => {
+      const io = new IntersectionObserver(
+        (entradas) => {
+          if (!entradas.some((e) => e.isIntersecting)) return;
+          io.disconnect();
+          alVer();
+        },
+        { rootMargin: margen },
+      );
+      io.observe(lamina);
+    };
+    let ocioso = false;
+    mirar('200% 0px', () => {
+      cerca = true;
+      if (ocioso) void empezar();
+    });
+    // Ya está a la vista: no se espera a nada más. Y se dejan pedidas las otras
+    // obras (~15 KB cada una), así las flechas no esperan nunca a la red.
+    mirar('0px', async () => {
+      cerca = true;
+      despertar();
+      void empezar();
+      await traer(obras[0]);
+      for (const o of obras.slice(1)) await traer(o);
+    });
+    const alOcio = () => {
+      ocioso = true;
+      void empezar();
+    };
+    // Safari no tuvo requestIdleCallback hasta hace poco
+    if ('requestIdleCallback' in window) window.requestIdleCallback(alOcio, { timeout: 2500 });
+    else setTimeout(alOcio, 600);
+    dosColumnas.addEventListener('change', () => void empezar());
+
+    /*
+     * Las flechas del pie: la maqueta anterior o la siguiente, EN CICLO (después
+     * de la última viene la primera, y antes de la primera, la última). La que
+     * está se corre un poco hacia el lado al que se va y se apaga; la nueva
+     * entra desde el otro. Entra ya dibujada (`axo-libre`): el que la pidió está
+     * mirando la columna, no recorriéndola con el scroll.
+     */
+    const vecina = (paso: number) => (actual + paso + obras.length) % obras.length;
     const pasar = async (paso: number) => {
-      actual = (actual + paso + obras.length) % obras.length;
+      actual = vecina(paso);
       const o = obras[actual];
-      const n = ++pedido;
+      const t = ++turno;
+      giro.soltar();
       if (nombre) {
         nombre.textContent = o.nombre;
         nombre.href = o.href;
       }
       lamina.setAttribute('aria-label', o.aria);
-      giro.cambiar(o.slug);
+      lamina.dataset.axoSlug = o.slug;
+      const llega = traer(o);
+      despertar();
 
-      const svg = traerSvg(o);
       lamina.style.setProperty('--axo-dir', String(paso));
-      if (!quieto) {
+      if (!quieto.matches) {
         lamina.classList.remove('axo-entra');
         lamina.classList.add('axo-sale');
-        await new Promise((r) => setTimeout(r, 220));
+        await espera(220);
+        if (t !== turno) return;
       }
-      let texto: string;
-      try {
-        texto = await svg;
-      } catch {
-        lamina.classList.remove('axo-sale');
-        return;
-      }
-      if (n !== pedido) return;
-      lamina.classList.add('axo-libre');
-      lamina.innerHTML = texto;
-      if (quieto) return;
-      // entra desde el otro lado: se la pone ahí sin transición y, al cuadro
-      // siguiente, se la suelta para que vuelva a su lugar
+      // la anterior se va ANTES de esperar a la nueva (ver LA REGLA, arriba)
+      lamina.replaceChildren();
+      const svg = await llega;
+      if (t !== turno) return;
+      liberar();
+      lamina.replaceChildren(copia(svg));
+      giro.tomar(o.slug);
+      if (!lamina.classList.contains('axo-sale')) return;
+      // entra desde el otro lado: se la pone ahí sin transición y, con ese
+      // estado ya calculado, se la suelta para que vuelva a su lugar
       lamina.classList.replace('axo-sale', 'axo-entra');
-      requestAnimationFrame(() =>
-        requestAnimationFrame(() => {
-          if (n === pedido) lamina.classList.remove('axo-entra');
-        }),
-      );
+      void lamina.offsetWidth;
+      lamina.classList.remove('axo-entra');
     };
 
     for (const b of marco.querySelectorAll<HTMLButtonElement>('[data-axo-paso]')) {
       const paso = Number(b.dataset.axoPaso) || 1;
-      const antes = () => void traerSvg(vecina(paso)).catch(() => {});
+      const antes = () => void traer(obras[vecina(paso)]);
       b.addEventListener('pointerenter', antes);
       b.addEventListener('focus', antes);
       b.addEventListener('click', () => void pasar(paso));
     }
-  } else if (lamina?.hasAttribute('data-axo-giro')) {
-    girable(lamina);
   }
 </script>
