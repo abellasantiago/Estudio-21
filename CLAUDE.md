@@ -216,6 +216,13 @@ en una copia que no viva en la raíz del dominio. Las imágenes que pasan por
   estudio: la quería más centrada); más de ~18% empieza a cortar el cartel.
   En la vista previa del menú va apaisada (ver "Home — secciones"), también
   con foco propio: **`menuFoco: "28% 50%"`**.
+- **La portada de Cavas de Haedo es un render retocado, no una foto de la
+  obra** (el portón, las rejas y los faroles no son los construidos). Desde el
+  2026-12-29 va en una versión más natural, pedido del estudio: cielo más claro,
+  verdes menos saturados y sombras más suaves (AVIF q80, 1254×1254). La única
+  foto real de la fachada completa es nocturna y **cierra la galería**
+  (`galeria-08`): abriéndola chocaba con la portada. Lo que falta es una foto de
+  frente, de día.
 - **Terrazas de Italia** está terminado y desde el 2026-12-06 **se muestra
   construido**: el estudio mandó tres fotos reales de la fachada y con eso se
   rehízo la ficha entera. La **portada es la foto frontal** —antes era un render
